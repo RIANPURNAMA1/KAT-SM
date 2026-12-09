@@ -1,0 +1,40 @@
+import { prisma } from "../db";
+import { isVideoUrl, videoKind, type OnboardingVideo } from "./onboarding";
+
+export type LessonView = { id: number; title: string; description: string | null; durationMin: number | null; url: string; done: boolean } & Pick<OnboardingVideo, "kind" | "youtubeId">;
+
+/** Daftar kelas aktif + progres affiliate (video selesai / total). */
+export async function coursesFor(affiliateId: number) {
+  const [courses, done] = await Promise.all([
+    prisma.course.findMany({
+      where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      include: { lessons: { where: { isActive: true }, select: { id: true, url: true, durationMin: true } } },
+    }),
+    prisma.lessonProgress.findMany({ where: { affiliateId }, select: { lessonId: true } }),
+  ]);
+  const doneIds = new Set(done.map((d) => d.lessonId));
+  return courses.map((c) => {
+    const ls = c.lessons.filter((l) => isVideoUrl(l.url));
+    return {
+      id: c.id, title: c.title, description: c.description, coverUrl: c.coverUrl,
+      total: ls.length, done: ls.filter((l) => doneIds.has(l.id)).length,
+      minutes: ls.reduce((a, l) => a + (l.durationMin ?? 0), 0),
+    };
+  });
+}
+
+/** Satu kelas beserta daftar videonya (urut) dan status selesai tiap video. */
+export async function courseFor(affiliateId: number, id: number) {
+  const c = await prisma.course.findFirst({
+    where: { id, isActive: true },
+    include: { files: { orderBy: { id: "asc" } }, lessons: { where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] } },
+  });
+  if (!c) return null;
+  const done = await prisma.lessonProgress.findMany({ where: { affiliateId, lessonId: { in: c.lessons.map((l) => l.id) } }, select: { lessonId: true } });
+  const doneIds = new Set(done.map((d) => d.lessonId));
+  const lessons: LessonView[] = c.lessons
+    .filter((l) => isVideoUrl(l.url))
+    .map((l) => ({ id: l.id, title: l.title, description: l.description, durationMin: l.durationMin, url: l.url.trim(), done: doneIds.has(l.id), ...videoKind(l.url.trim()) }));
+  const files = c.files.map((f) => ({ id: f.id, name: f.name, size: f.size, href: `/api/media/files/${f.stored}` }));
+  return { id: c.id, title: c.title, description: c.description, coverUrl: c.coverUrl, lessons, files };
+}

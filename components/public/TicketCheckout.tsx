@@ -1,0 +1,168 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Lock, ShieldCheck, Ticket } from "lucide-react";
+import { ActionForm, SubmitButton } from "@/components/forms";
+import { Field, Input, Select, Textarea } from "@/components/ui";
+import { buyTicket } from "@/app/tiket/[slug]/actions";
+import { cn } from "@/lib/utils";
+import { BUILTIN_META, type FormField } from "@/lib/event-form";
+
+const rp = (n: number) => "Rp" + new Intl.NumberFormat("id-ID").format(n);
+type Opt = { id: number; name: string; price: number; available: number };
+type Area = { code: string; name: string };
+
+/** Ambil daftar wilayah (provinsi → kabupaten/kota → kecamatan) dari proxy wilayah.id. */
+function useAreas(path: string | null) {
+  const [list, setList] = useState<Area[]>([]);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    if (!path) { setList([]); return; }
+    let live = true;
+    setLoading(true);
+    fetch(`/api/wilayah/${path}`).then((r) => r.json()).then((j) => live && setList(j.data ?? [])).catch(() => live && setList([])).finally(() => live && setLoading(false));
+    return () => { live = false; };
+  }, [path]);
+  return [list, loading] as const;
+}
+
+/** Checkout tiket publik: pilih tiket → data pembeli, dengan ringkasan pesanan di kanan (gaya checkout modern). */
+export function TicketCheckout({ options, fields, refCode, eventName, via, notice }: { options: Opt[]; fields: FormField[]; refCode: string; eventName: string; via?: string; notice?: string }) {
+  const firstOk = options.find((o) => o.available > 0) ?? options[0];
+  const [sel, setSel] = useState(firstOk?.id);
+  const cur = options.find((o) => o.id === sel) ?? firstOk;
+  const q = 1; // setiap pembelian = 1 tiket
+  const total = (cur?.price ?? 0) * q;
+  const showPicker = !via && options.filter((o) => o.available > 0).length > 1;
+  const [gender, setGender] = useState("");
+  const [prov, setProv] = useState<Area | null>(null);
+  const [reg, setReg] = useState<Area | null>(null);
+  const [provs, loadingProv] = useAreas("provinces.json");
+  const [regs, loadingReg] = useAreas(prov ? `regencies/${prov.code}.json` : null);
+
+  return (
+    <ActionForm action={buyTicket} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <input type="hidden" name="ref" value={refCode} />
+      <input type="hidden" name="ticketTypeId" value={sel} />
+      <input type="hidden" name="quantity" value={q} />
+      <input type="hidden" name="gender" value={gender} />
+      <input type="hidden" name="province" value={prov?.name ?? ""} />
+      <input type="hidden" name="regency" value={reg?.name ?? ""} />
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
+
+      <div className="space-y-5">
+        {notice && <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{notice}</div>}
+
+        {showPicker && (
+        <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="flex items-center gap-2.5 text-base font-bold text-slate-900"><span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-xs text-white">1</span> Pilih tiket</h2>
+          <div className="mt-4 space-y-2.5">
+            {options.map((o) => {
+              const on = o.id === sel, off = o.available <= 0;
+              return (
+                <label key={o.id} className={cn("flex cursor-pointer items-center gap-3 rounded-lg border-2 p-4 transition", on ? "border-primary bg-primary/5" : "border-slate-200 hover:border-slate-300", off && "cursor-not-allowed opacity-50")}>
+                  <input type="radio" className="sr-only" disabled={off} checked={on} onChange={() => setSel(o.id)} />
+                  <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-full border-2", on ? "border-primary" : "border-slate-300")}>{on && <span className="h-2.5 w-2.5 rounded-full bg-primary" />}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-slate-900">{o.name}</p>
+                    <p className="text-xs text-slate-500">{off ? "Habis" : o.available <= 10 ? `Sisa ${o.available} tiket` : "Tersedia"}</p>
+                  </div>
+                  <p className="text-base font-bold text-primary">{rp(o.price)}</p>
+                </label>
+              );
+            })}
+          </div>
+        </section>
+        )}
+
+        <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-base font-bold text-slate-900">Data diri</h2>
+          <p className="mt-0.5 text-xs text-slate-500">Isi sesuai identitas. Data dipakai untuk pendaftaran peserta dan penerbitan tiket.</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {fields.map((f) => {
+              const wide = f.key === "custom" ? f.type === "textarea" || f.type === "radio" || f.type === "checkbox" : BUILTIN_META[f.key].wide;
+              const span = wide ? "sm:col-span-2" : "";
+              const hint = f.hint;
+              if (f.key === "name") return <Field key={f.id} label={f.label} required hint={hint} className={span}><Input name="name" required minLength={2} placeholder={f.placeholder} autoComplete="name" /></Field>;
+              if (f.key === "whatsapp") return <Field key={f.id} label={f.label} required hint={hint} className={span}><Input name="whatsapp" required placeholder={f.placeholder} inputMode="tel" autoComplete="tel" /></Field>;
+              if (f.key === "email") return <Field key={f.id} label={f.label} required={f.required} hint={hint} className={span}><Input name="email" type="email" required={f.required} placeholder={f.placeholder} autoComplete="email" /></Field>;
+              if (f.key === "gender") return (
+                <div key={f.id} className={span}>
+                  <span className="mb-1.5 block text-xs font-semibold text-ink-700">{f.label} {f.required && <span className="text-rose-500">*</span>}</span>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {[["L", "Laki-laki"], ["P", "Perempuan"]].map(([v, l]) => (
+                      <button key={v} type="button" onClick={() => setGender(v)} aria-pressed={gender === v} className={cn("h-10 rounded-lg border-2 text-sm font-semibold transition", gender === v ? "border-primary bg-primary/5 text-primary" : "border-slate-200 text-slate-600 hover:border-slate-300")}>{l}</button>
+                    ))}
+                  </div>
+                </div>
+              );
+              if (f.key === "location") return (
+                <div key={f.id} className={cn("grid gap-4 sm:grid-cols-2", span)}>
+                  <Field label="Provinsi" required={f.required}>
+                    <Select required={f.required} value={prov?.code ?? ""} onChange={(e) => { setProv(provs.find((x) => x.code === e.target.value) ?? null); setReg(null); }}>
+                      <option value="">{loadingProv ? "Memuat..." : "Pilih provinsi"}</option>
+                      {provs.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
+                    </Select>
+                  </Field>
+                  <Field label="Kabupaten / Kota" required={f.required}>
+                    <Select required={f.required} disabled={!prov} value={reg?.code ?? ""} onChange={(e) => { setReg(regs.find((x) => x.code === e.target.value) ?? null); }}>
+                      <option value="">{loadingReg ? "Memuat..." : prov ? "Pilih kabupaten/kota" : "Pilih provinsi dulu"}</option>
+                      {regs.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
+                    </Select>
+                  </Field>
+                </div>
+              );
+              if (f.key === "address") return <Field key={f.id} label={f.label} required={f.required} hint={hint} className={span}><Textarea name="address" required={f.required} minLength={f.required ? 8 : undefined} maxLength={300} placeholder={f.placeholder} className="min-h-[80px]" /></Field>;
+              if (f.key === "motivation") return <Field key={f.id} label={f.label} required={f.required} hint={hint} className={span}><Textarea name="motivation" required={f.required} maxLength={1000} placeholder={f.placeholder} className="min-h-[90px]" /></Field>;
+              // ---- bidang custom
+              const n = `x_${f.id}`;
+              if (f.type === "textarea") return <Field key={f.id} label={f.label} required={f.required} hint={hint} className={span}><Textarea name={n} required={f.required} maxLength={1000} placeholder={f.placeholder} className="min-h-[90px]" /></Field>;
+              if (f.type === "select") return (
+                <Field key={f.id} label={f.label} required={f.required} hint={hint} className={span}>
+                  <Select name={n} required={f.required} defaultValue=""><option value="">{f.placeholder || "Pilih"}</option>{f.options?.map((o) => <option key={o} value={o}>{o}</option>)}</Select>
+                </Field>
+              );
+              if (f.type === "radio" || f.type === "checkbox") return (
+                <div key={f.id} className={span}>
+                  <span className="mb-1.5 block text-xs font-semibold text-ink-700">{f.label} {f.required && <span className="text-rose-500">*</span>}</span>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {f.options?.map((o, i) => (
+                      <label key={o} className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-700 hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+                        <input type={f.type} name={n} value={o} required={f.required && f.type === "radio" && i === 0} className="h-4 w-4 accent-[#3A5ADB]" />
+                        {o}
+                      </label>
+                    ))}
+                  </div>
+                  {hint && <p className="mt-1 text-[11px] text-slate-400">{hint}</p>}
+                </div>
+              );
+              return <Field key={f.id} label={f.label} required={f.required} hint={hint} className={span}><Input name={n} type={f.type === "number" ? "number" : f.type === "date" ? "date" : "text"} required={f.required} maxLength={200} placeholder={f.placeholder} /></Field>;
+            })}
+          </div>
+        </section>
+      </div>
+
+      {/* Ringkasan pesanan */}
+      <aside className="lg:sticky lg:top-6">
+        <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-100 px-5 py-4"><h2 className="text-base font-bold text-slate-900">Ringkasan pesanan</h2></div>
+          <div className="space-y-3 px-5 py-4 text-sm">
+            <div className="flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><Ticket className="h-5 w-5" /></span>
+              <div className="min-w-0"><p className="font-semibold leading-snug text-slate-900">{eventName}</p><p className="text-xs text-slate-500">{cur?.name} · 1 tiket</p></div>
+            </div>
+            <div className="space-y-1.5 border-t border-slate-100 pt-3 text-slate-600">
+              <div className="flex justify-between"><span>Harga tiket</span><span>{rp(cur?.price ?? 0)}</span></div>
+            </div>
+            <div className="flex items-center justify-between border-t border-slate-200 pt-3"><span className="font-semibold text-slate-900">Total</span><span className="text-xl font-bold text-primary">{rp(total)}</span></div>
+            {via && <p className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-500">Melalui affiliate <b className="text-slate-700">{via}</b></p>}
+          </div>
+          <div className="space-y-3 rounded-b-lg bg-slate-50 px-5 py-4">
+            <SubmitButton className="w-full" size="lg" pendingText="Membuat invoice..." disabled={!cur || cur.available <= 0}><Lock className="h-4 w-4" /> Lanjut ke pembayaran</SubmitButton>
+            <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-500"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> Tiket diterbitkan setelah pembayaran terverifikasi. Anda punya waktu 24 jam untuk membayar.</p>
+          </div>
+        </div>
+      </aside>
+    </ActionForm>
+  );
+}

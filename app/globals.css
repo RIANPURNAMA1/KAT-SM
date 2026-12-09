@@ -1,0 +1,248 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+html, body { background: #F4F6FA; }
+body { @apply text-slate-800 antialiased; }
+::selection { background: #DCE8FF; }
+.scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
+.scrollbar-none { scrollbar-width: none; }
+.prose-lp p { margin: .5rem 0; }
+
+/* Latar aplikasi: putih dengan semburat biru utama #3A5ADB */
+.app-backdrop {
+  background:
+    radial-gradient(1100px 700px at 110% 115%, rgba(58,90,219,.28), transparent 60%),
+    linear-gradient(180deg, #FFFFFF 0%, #EEF1FD 100%);
+  background-attachment: fixed;
+}
+/* Bingkai kaca */
+.app-frame {
+  background: rgba(255, 255, 255, .9);
+  /* Jangan pakai backdrop-filter di sini: membuat header position:fixed ikut ter-scroll */
+}
+/* Bar bergaris (progress) */
+.bar-stripes {
+  background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.22) 0 2px, transparent 2px 6px);
+}
+.track-stripes {
+  background-color: #E4E7EC;
+  background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.55) 0 2px, transparent 2px 6px);
+}
+
+/* ---- Animasi masuk dashboard: muncul bertahap, halus ---- */
+@keyframes rv-rise {
+  from { opacity: 0; transform: translateY(22px) scale(.985); filter: blur(4px); }
+  to   { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes rv-grow {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+@keyframes rv-pop {
+  from { opacity: 0; transform: scale(.9) translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+.rv { animation: rv-rise .75s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: var(--d, 0ms); }
+.rv-pop { animation: rv-pop .6s cubic-bezier(.34, 1.56, .64, 1) backwards; animation-delay: var(--d, 0ms); }
+.rv-grow { transform-origin: left center; animation: rv-grow 1s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: var(--d, 0ms); }
+/* Kartu sedikit terangkat saat disorot */
+.lift { transition: transform .35s cubic-bezier(.22, 1, .36, 1), box-shadow .35s ease; }
+.lift:hover { transform: translateY(-3px); box-shadow: 0 14px 34px -16px rgba(58, 90, 219, .35); }
+@media (prefers-reduced-motion: reduce) {
+  .rv, .rv-pop, .rv-grow { animation: none; }
+  .lift, .lift:hover { transition: none; transform: none; }
+}
+
+/* Dashboard BDK: garis grafik & fade */
+@keyframes draw-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.draw-line { stroke-dasharray: 1; animation: draw-line 1.2s cubic-bezier(.22, 1, .36, 1) both; }
+.fade-in { animation: fade-in .8s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .draw-line, .fade-in { animation: none; } }
+
+/* ============ Mode gelap (portal affiliate & admin) (hitam #000000) ============
+   Diaktifkan lewat class "app-dark" pada <html> (tombol di topbar; tersimpan di localStorage). */
+html.app-dark { color-scheme: dark; }
+html.app-dark, html.app-dark body, html.app-dark .app-backdrop { background: #000 !important; }
+html.app-dark .app-frame { background: #000 !important; }
+html.app-dark body { color: #e4e4e7; }
+
+/* Permukaan (kartu, topbar, input) */
+html.app-dark .bg-white,
+html.app-dark .bg-white\/95, html.app-dark .bg-white\/90, html.app-dark .bg-white\/85, html.app-dark .bg-white\/80,
+html.app-dark .bg-white\/70, html.app-dark .bg-white\/60, html.app-dark .bg-white\/50,
+html.app-dark .hover\:bg-white:hover, html.app-dark .hover\:bg-white\/90:hover { background-color: #0d0d0f !important; }
+html.app-dark .bg-slate-50, html.app-dark .bg-slate-50\/60, html.app-dark .bg-slate-100, html.app-dark .bg-slate-200,
+html.app-dark .hover\:bg-slate-50:hover, html.app-dark .hover\:bg-slate-100:hover { background-color: #17171a !important; }
+html.app-dark .bg-primary-50, html.app-dark .bg-brand-50, html.app-dark .bg-primary\/10, html.app-dark .bg-primary-100,
+html.app-dark .hover\:bg-primary-50:hover, html.app-dark .hover\:bg-primary-100:hover { background-color: rgba(58, 90, 219, .22) !important; }
+html.app-dark table td, html.app-dark table th { background-color: transparent; }
+html.app-dark [class*="tbody_tr:hover_td"] { background-color: transparent !important; }
+
+/* Teks */
+html.app-dark .text-ink, html.app-dark .text-slate-900, html.app-dark .text-slate-800 { color: #f4f4f5 !important; }
+html.app-dark .text-ink-700, html.app-dark .text-slate-700 { color: #d4d4d8 !important; }
+html.app-dark .text-ink-500, html.app-dark .text-slate-600, html.app-dark .text-slate-500 { color: #a1a1aa !important; }
+html.app-dark .text-slate-400 { color: #8b8b94 !important; }
+html.app-dark .text-primary, html.app-dark .text-brand-600, html.app-dark .text-brand-700, html.app-dark .text-brand-500 { color: #8fa3f8 !important; }
+html.app-dark input, html.app-dark select, html.app-dark textarea { color: #f4f4f5; }
+html.app-dark input::placeholder, html.app-dark textarea::placeholder { color: #71717a; }
+
+/* Garis */
+html.app-dark .border-slate-100, html.app-dark .border-slate-200, html.app-dark .border-slate-300,
+html.app-dark .border-slate-200\/80, html.app-dark .border-slate-200\/70, html.app-dark .border-slate-300\/70,
+html.app-dark .border-white, html.app-dark .border-white\/80, html.app-dark .border-primary-100 { border-color: #27272a !important; }
+html.app-dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]), html.app-dark .divide-slate-200\/60 > :not([hidden]) ~ :not([hidden]) { border-color: #27272a !important; }
+html.app-dark .ring-white { --tw-ring-color: #000; }
+html.app-dark .shadow-card, html.app-dark .shadow-soft { box-shadow: 0 0 0 1px #1f1f23; }
+
+/* Lencana berwarna */
+html.app-dark .bg-emerald-50 { background-color: rgba(16, 185, 129, .16) !important; }
+html.app-dark .bg-amber-50 { background-color: rgba(245, 158, 11, .16) !important; }
+html.app-dark .bg-rose-50, html.app-dark .bg-red-50 { background-color: rgba(244, 63, 94, .16) !important; }
+html.app-dark .bg-violet-50 { background-color: rgba(139, 92, 246, .18) !important; }
+html.app-dark .bg-sky-50, html.app-dark .bg-cyan-50 { background-color: rgba(14, 165, 233, .16) !important; }
+html.app-dark .text-emerald-700, html.app-dark .text-emerald-600 { color: #6ee7b7 !important; }
+html.app-dark .text-amber-700, html.app-dark .text-amber-800, html.app-dark .text-amber-600 { color: #fcd34d !important; }
+html.app-dark .text-rose-700, html.app-dark .text-rose-600, html.app-dark .text-red-700 { color: #fda4af !important; }
+html.app-dark .text-violet-700 { color: #c4b5fd !important; }
+html.app-dark .text-sky-700, html.app-dark .text-cyan-700 { color: #7dd3fc !important; }
+html.app-dark .border-emerald-200, html.app-dark .border-amber-200, html.app-dark .border-rose-200, html.app-dark .border-violet-200 { border-color: #3f3f46 !important; }
+html.app-dark .track-stripes { background-color: #1f1f23; }
+html.app-dark .scrollbar-thin::-webkit-scrollbar-thumb { background: #3f3f46; }
+/* Bottom nav mengambang: tetap transparan + blur di mode gelap */
+html.app-dark .bg-white\/40 { background-color: rgba(13, 13, 15, .45) !important; }
+html.app-dark .border-white\/50 { border-color: rgba(255, 255, 255, .12) !important; }
+
+/* Warna pastel (kartu tugas, lencana, alert) di mode gelap: latar tipis bernuansa + teks terang */
+html.app-dark .bg-orange-50, html.app-dark .bg-orange-100, html.app-dark .bg-orange-50\/80, html.app-dark .bg-orange-50\/60, html.app-dark .bg-orange-50\/50 { background-color: rgba(249,115,22, .15) !important; }
+html.app-dark .border-orange-100, html.app-dark .border-orange-200, html.app-dark .border-orange-300 { border-color: rgba(249,115,22, .32) !important; }
+html.app-dark .text-orange-500, html.app-dark .text-orange-600, html.app-dark .text-orange-700, html.app-dark .text-orange-800, html.app-dark .text-orange-900 { color: #fdba74 !important; }
+html.app-dark .bg-pink-50, html.app-dark .bg-pink-100, html.app-dark .bg-pink-50\/80, html.app-dark .bg-pink-50\/60, html.app-dark .bg-pink-50\/50 { background-color: rgba(236,72,153, .15) !important; }
+html.app-dark .border-pink-100, html.app-dark .border-pink-200, html.app-dark .border-pink-300 { border-color: rgba(236,72,153, .32) !important; }
+html.app-dark .text-pink-500, html.app-dark .text-pink-600, html.app-dark .text-pink-700, html.app-dark .text-pink-800, html.app-dark .text-pink-900 { color: #f9a8d4 !important; }
+html.app-dark .bg-blue-50, html.app-dark .bg-blue-100, html.app-dark .bg-blue-50\/80, html.app-dark .bg-blue-50\/60, html.app-dark .bg-blue-50\/50 { background-color: rgba(59,130,246, .15) !important; }
+html.app-dark .border-blue-100, html.app-dark .border-blue-200, html.app-dark .border-blue-300 { border-color: rgba(59,130,246, .32) !important; }
+html.app-dark .text-blue-500, html.app-dark .text-blue-600, html.app-dark .text-blue-700, html.app-dark .text-blue-800, html.app-dark .text-blue-900 { color: #93c5fd !important; }
+html.app-dark .bg-indigo-50, html.app-dark .bg-indigo-100, html.app-dark .bg-indigo-50\/80, html.app-dark .bg-indigo-50\/60, html.app-dark .bg-indigo-50\/50 { background-color: rgba(99,102,241, .15) !important; }
+html.app-dark .border-indigo-100, html.app-dark .border-indigo-200, html.app-dark .border-indigo-300 { border-color: rgba(99,102,241, .32) !important; }
+html.app-dark .text-indigo-500, html.app-dark .text-indigo-600, html.app-dark .text-indigo-700, html.app-dark .text-indigo-800, html.app-dark .text-indigo-900 { color: #a5b4fc !important; }
+html.app-dark .bg-purple-50, html.app-dark .bg-purple-100, html.app-dark .bg-purple-50\/80, html.app-dark .bg-purple-50\/60, html.app-dark .bg-purple-50\/50 { background-color: rgba(168,85,247, .15) !important; }
+html.app-dark .border-purple-100, html.app-dark .border-purple-200, html.app-dark .border-purple-300 { border-color: rgba(168,85,247, .32) !important; }
+html.app-dark .text-purple-500, html.app-dark .text-purple-600, html.app-dark .text-purple-700, html.app-dark .text-purple-800, html.app-dark .text-purple-900 { color: #d8b4fe !important; }
+html.app-dark .bg-teal-50, html.app-dark .bg-teal-100, html.app-dark .bg-teal-50\/80, html.app-dark .bg-teal-50\/60, html.app-dark .bg-teal-50\/50 { background-color: rgba(20,184,166, .15) !important; }
+html.app-dark .border-teal-100, html.app-dark .border-teal-200, html.app-dark .border-teal-300 { border-color: rgba(20,184,166, .32) !important; }
+html.app-dark .text-teal-500, html.app-dark .text-teal-600, html.app-dark .text-teal-700, html.app-dark .text-teal-800, html.app-dark .text-teal-900 { color: #5eead4 !important; }
+html.app-dark .bg-lime-50, html.app-dark .bg-lime-100, html.app-dark .bg-lime-50\/80, html.app-dark .bg-lime-50\/60, html.app-dark .bg-lime-50\/50 { background-color: rgba(132,204,22, .15) !important; }
+html.app-dark .border-lime-100, html.app-dark .border-lime-200, html.app-dark .border-lime-300 { border-color: rgba(132,204,22, .32) !important; }
+html.app-dark .text-lime-500, html.app-dark .text-lime-600, html.app-dark .text-lime-700, html.app-dark .text-lime-800, html.app-dark .text-lime-900 { color: #bef264 !important; }
+html.app-dark .bg-yellow-50, html.app-dark .bg-yellow-100, html.app-dark .bg-yellow-50\/80, html.app-dark .bg-yellow-50\/60, html.app-dark .bg-yellow-50\/50 { background-color: rgba(234,179,8, .15) !important; }
+html.app-dark .border-yellow-100, html.app-dark .border-yellow-200, html.app-dark .border-yellow-300 { border-color: rgba(234,179,8, .32) !important; }
+html.app-dark .text-yellow-500, html.app-dark .text-yellow-600, html.app-dark .text-yellow-700, html.app-dark .text-yellow-800, html.app-dark .text-yellow-900 { color: #fde047 !important; }
+html.app-dark .bg-fuchsia-50, html.app-dark .bg-fuchsia-100, html.app-dark .bg-fuchsia-50\/80, html.app-dark .bg-fuchsia-50\/60, html.app-dark .bg-fuchsia-50\/50 { background-color: rgba(217,70,239, .15) !important; }
+html.app-dark .border-fuchsia-100, html.app-dark .border-fuchsia-200, html.app-dark .border-fuchsia-300 { border-color: rgba(217,70,239, .32) !important; }
+html.app-dark .text-fuchsia-500, html.app-dark .text-fuchsia-600, html.app-dark .text-fuchsia-700, html.app-dark .text-fuchsia-800, html.app-dark .text-fuchsia-900 { color: #f0abfc !important; }
+html.app-dark .bg-green-50, html.app-dark .bg-green-100, html.app-dark .bg-green-50\/80, html.app-dark .bg-green-50\/60, html.app-dark .bg-green-50\/50 { background-color: rgba(34,197,94, .15) !important; }
+html.app-dark .border-green-100, html.app-dark .border-green-200, html.app-dark .border-green-300 { border-color: rgba(34,197,94, .32) !important; }
+html.app-dark .text-green-500, html.app-dark .text-green-600, html.app-dark .text-green-700, html.app-dark .text-green-800, html.app-dark .text-green-900 { color: #86efac !important; }
+html.app-dark .bg-emerald-50, html.app-dark .bg-emerald-100, html.app-dark .bg-emerald-50\/80, html.app-dark .bg-emerald-50\/60, html.app-dark .bg-emerald-50\/50 { background-color: rgba(16,185,129, .15) !important; }
+html.app-dark .border-emerald-100, html.app-dark .border-emerald-200, html.app-dark .border-emerald-300 { border-color: rgba(16,185,129, .32) !important; }
+html.app-dark .text-emerald-500, html.app-dark .text-emerald-600, html.app-dark .text-emerald-700, html.app-dark .text-emerald-800, html.app-dark .text-emerald-900 { color: #6ee7b7 !important; }
+html.app-dark .bg-amber-50, html.app-dark .bg-amber-100, html.app-dark .bg-amber-50\/80, html.app-dark .bg-amber-50\/60, html.app-dark .bg-amber-50\/50 { background-color: rgba(245,158,11, .15) !important; }
+html.app-dark .border-amber-100, html.app-dark .border-amber-200, html.app-dark .border-amber-300 { border-color: rgba(245,158,11, .32) !important; }
+html.app-dark .text-amber-500, html.app-dark .text-amber-600, html.app-dark .text-amber-700, html.app-dark .text-amber-800, html.app-dark .text-amber-900 { color: #fcd34d !important; }
+html.app-dark .bg-rose-50, html.app-dark .bg-rose-100, html.app-dark .bg-rose-50\/80, html.app-dark .bg-rose-50\/60, html.app-dark .bg-rose-50\/50 { background-color: rgba(244,63,94, .15) !important; }
+html.app-dark .border-rose-100, html.app-dark .border-rose-200, html.app-dark .border-rose-300 { border-color: rgba(244,63,94, .32) !important; }
+html.app-dark .text-rose-500, html.app-dark .text-rose-600, html.app-dark .text-rose-700, html.app-dark .text-rose-800, html.app-dark .text-rose-900 { color: #fda4af !important; }
+html.app-dark .bg-red-50, html.app-dark .bg-red-100, html.app-dark .bg-red-50\/80, html.app-dark .bg-red-50\/60, html.app-dark .bg-red-50\/50 { background-color: rgba(239,68,68, .15) !important; }
+html.app-dark .border-red-100, html.app-dark .border-red-200, html.app-dark .border-red-300 { border-color: rgba(239,68,68, .32) !important; }
+html.app-dark .text-red-500, html.app-dark .text-red-600, html.app-dark .text-red-700, html.app-dark .text-red-800, html.app-dark .text-red-900 { color: #fca5a5 !important; }
+html.app-dark .bg-violet-50, html.app-dark .bg-violet-100, html.app-dark .bg-violet-50\/80, html.app-dark .bg-violet-50\/60, html.app-dark .bg-violet-50\/50 { background-color: rgba(139,92,246, .15) !important; }
+html.app-dark .border-violet-100, html.app-dark .border-violet-200, html.app-dark .border-violet-300 { border-color: rgba(139,92,246, .32) !important; }
+html.app-dark .text-violet-500, html.app-dark .text-violet-600, html.app-dark .text-violet-700, html.app-dark .text-violet-800, html.app-dark .text-violet-900 { color: #c4b5fd !important; }
+html.app-dark .bg-sky-50, html.app-dark .bg-sky-100, html.app-dark .bg-sky-50\/80, html.app-dark .bg-sky-50\/60, html.app-dark .bg-sky-50\/50 { background-color: rgba(14,165,233, .15) !important; }
+html.app-dark .border-sky-100, html.app-dark .border-sky-200, html.app-dark .border-sky-300 { border-color: rgba(14,165,233, .32) !important; }
+html.app-dark .text-sky-500, html.app-dark .text-sky-600, html.app-dark .text-sky-700, html.app-dark .text-sky-800, html.app-dark .text-sky-900 { color: #7dd3fc !important; }
+html.app-dark .bg-cyan-50, html.app-dark .bg-cyan-100, html.app-dark .bg-cyan-50\/80, html.app-dark .bg-cyan-50\/60, html.app-dark .bg-cyan-50\/50 { background-color: rgba(6,182,212, .15) !important; }
+html.app-dark .border-cyan-100, html.app-dark .border-cyan-200, html.app-dark .border-cyan-300 { border-color: rgba(6,182,212, .32) !important; }
+html.app-dark .text-cyan-500, html.app-dark .text-cyan-600, html.app-dark .text-cyan-700, html.app-dark .text-cyan-800, html.app-dark .text-cyan-900 { color: #67e8f9 !important; }
+html.app-dark .border-primary-100 { border-color: rgba(58, 90, 219, .4) !important; }
+
+
+/* ===== Dashboard affiliate: gaya referensi (ungu, Inter, kartu bulat lembut). Hanya di dalam .dash-ref. ===== */
+.dash-ref {
+  --dp: #3A5ADB; --dp-dark: #2F49B8; --dp-light: #6B84E8; --dp-soft: #EEF1FD; --dp-navy: #1B2A6B; --dp-ink: #141B3D;
+  font-family: var(--font-inter), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+.dash-ref h1, .dash-ref h2, .dash-ref h3 { color: var(--dp-ink); font-weight: 700; letter-spacing: -0.02em; }
+.dash-ref .text-ink, .dash-ref .text-slate-900 { color: var(--dp-ink); }
+.dash-ref .text-ink-500 { color: #667096; }
+.dash-ref .text-primary, .dash-ref .hover\:text-primary:hover { color: var(--dp); }
+.dash-ref .bg-primary { background-color: var(--dp); }
+.dash-ref .bg-primary\/10 { background-color: var(--dp-soft); }
+.dash-ref .bg-brand-500 { background-color: var(--dp); }
+.dash-ref .border-primary, .dash-ref .hover\:border-primary:hover { border-color: var(--dp); }
+.dash-ref .focus\:border-primary:focus { border-color: var(--dp); }
+.dash-ref .bg-sky-50 { background-color: var(--dp-soft); }
+.dash-ref .text-sky-700 { color: var(--dp); }
+
+/* Kartu: putih bersih, sudut bulat, bayangan ungu tipis */
+html:not(.app-dark) .dash-ref [data-card] {
+  background: #fff !important; border: 1px solid #E9EDF8 !important; border-radius: 24px !important;
+  box-shadow: 0 10px 28px -16px rgba(47, 73, 184, .28) !important; backdrop-filter: none;
+}
+html:not(.app-dark) .dash-ref [data-card] .rounded-md { border-radius: 16px; }
+html:not(.app-dark) .dash-ref .bg-slate-50 { background-color: #F4F6FB; }
+
+/* Hero (Data Join Program) & kartu gelap: gradasi ungu / navy */
+.dash-ref [class*="from-primary-700"] {
+  background-image: linear-gradient(135deg, var(--dp-dark) 0%, var(--dp) 58%, var(--dp-light) 100%) !important;
+  box-shadow: 0 20px 40px -18px rgba(58, 90, 219, .7) !important; border-radius: 28px !important;
+}
+.dash-ref [class*="from-primary-700"] button.bg-white { color: var(--dp); }
+
+/* Input & pil: abu lembut ala kolom cari referensi */
+html:not(.app-dark) .dash-ref input, html:not(.app-dark) .dash-ref select {
+  background: #F3F5FA !important; border-color: transparent !important; color: var(--dp-ink);
+}
+.dash-ref input:focus, .dash-ref select:focus { background: #fff !important; border-color: var(--dp) !important; box-shadow: 0 0 0 3px rgba(58, 90, 219, .14); }
+.dash-ref button.rounded-full.border { background: var(--dp-soft); border-color: transparent; color: var(--dp); }
+.dash-ref button.rounded-full.border:hover { background: var(--dp); color: #fff; }
+
+/* Tile Menu Cepat: lebih bulat */
+.dash-ref [class*="rounded-[20px]"] { border-radius: 22px; }
+.dash-ref details > summary { color: var(--dp-ink); }
+
+/* Mobile: pita header berwarna + lembar putih melengkung (ala referensi) */
+.dash-ref .dash-band { background: linear-gradient(160deg, var(--dp-dark) 0%, var(--dp) 60%, var(--dp-light) 130%); position: relative; z-index: 2; clip-path: inset(0 0 -400px 0); }
+.dash-ref .dash-band::before, .dash-ref .dash-band::after { content: ""; position: absolute; border-radius: 9999px; background: rgba(255,255,255,.09); pointer-events: none; }
+.dash-ref .dash-band::before { width: 220px; height: 220px; right: -70px; top: -90px; }
+.dash-ref .dash-band::after { width: 150px; height: 150px; left: -50px; bottom: -70px; }
+.dash-ref .dash-sheet { box-shadow: 0 -10px 30px -18px rgba(20, 27, 61, .35); }
+.dash-ref .dash-sheet h2 { font-size: 16px; }
+html.app-dark .dash-ref .dash-sheet { background: #0b0b0d; }
+html:not(.app-dark) .dash-ref .dash-band input { background: #fff !important; }
+
+/* ===== Mode gelap: tampilan mobile affiliate (pita biru, lembar putih, kartu) ===== */
+html.app-dark .app-frame { background: #000 !important; }
+html.app-dark [class*="max-lg:!bg-[#F3F5F9]"], html.app-dark .app-frame[class*="F3F5F9"] { background: #000 !important; }
+html.app-dark [class*="max-lg:bg-white"] { background-color: #0a0a0c !important; }
+html.app-dark [class*="max-lg:[&_[data-card]]:!bg-white"] [data-card] { background-color: #0d0d0f !important; }
+html.app-dark .\!bg-white { background-color: #17171a !important; }
+html.app-dark .\!bg-white, html.app-dark .\!bg-white::placeholder { color: #f4f4f5; }
+html.app-dark .bg-primary { background-color: #1c2556; }
+html.app-dark .bg-white\/10, html.app-dark .bg-white\/15 { background-color: rgba(255, 255, 255, .1) !important; }
+html.app-dark [class*="bg-primary-50"] { background-color: #12162e !important; }
+html.app-dark .border-primary\/25 { border-color: rgba(143, 163, 248, .25) !important; }
+html.app-dark .rounded-t-\[30px\] { box-shadow: 0 -1px 0 #1f1f23; }
+
+/* Beranda affiliate (mobile): area di bawah lembar konten ikut putih, bukan abu */
+@media (max-width: 1023px) {
+  html:not(.app-dark) .app-frame:has(.dash-sheet-root) { background: #fff !important; }
+  html.app-dark .app-frame:has(.dash-sheet-root) { background: #0a0a0c !important; }
+}

@@ -1,0 +1,42 @@
+import { prisma } from "../db";
+import { isUploadedVideoUrl } from "../video-storage";
+
+export type OnboardingVideo = {
+  id: number; title: string; description: string | null; url: string;
+  kind: "youtube" | "file" | "embed";
+  youtubeId?: string;
+};
+
+const YT = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/;
+
+export const isHttpUrl = (u: string) => /^https?:\/\//i.test(u.trim());
+/** URL video yang valid: link http(s) atau file hasil upload admin. */
+export const isVideoUrl = (u: string) => isHttpUrl(u) || isUploadedVideoUrl(u.trim());
+
+export function videoKind(url: string): Pick<OnboardingVideo, "kind" | "youtubeId"> {
+  if (isUploadedVideoUrl(url)) return { kind: "file" };
+  const yt = url.match(YT);
+  if (yt) return { kind: "youtube", youtubeId: yt[1] };
+  if (/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url)) return { kind: "file" };
+  return { kind: "embed" };
+}
+
+/** Video aktif untuk affiliate, berurutan. Hanya URL http(s) yang dipakai. */
+export async function getOnboarding(affiliateId: number) {
+  const [rows, vids, done] = await Promise.all([
+    prisma.setting.findMany({ where: { key: { in: ["affiliate_group_url", "affiliate_materials_url"] } } }),
+    prisma.affiliateVideo.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),
+    prisma.affiliateVideoProgress.findMany({ where: { affiliateId }, select: { videoId: true } }),
+  ]);
+  const s = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  const safe = (u?: string) => (u && isHttpUrl(u) ? u.trim() : "");
+  const videos: OnboardingVideo[] = vids
+    .filter((v) => isVideoUrl(v.url))
+    .map((v) => ({ id: v.id, title: v.title, description: v.description, url: v.url.trim(), ...videoKind(v.url.trim()) }));
+  const doneIds = new Set(done.map((d) => d.videoId));
+  return {
+    groupUrl: safe(s.affiliate_group_url), materialsUrl: safe(s.affiliate_materials_url),
+    videos, doneIds,
+    doneCount: videos.filter((v) => doneIds.has(v.id)).length,
+  };
+}

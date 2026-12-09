@@ -1,0 +1,89 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { Loader2, Minus, Plus, Ticket } from "lucide-react";
+import { buyTicketQuota } from "@/app/affiliate/event-actions";
+
+const rp = (n: number) => "Rp" + new Intl.NumberFormat("id-ID").format(n);
+
+/** Kartu satu jenis tiket: harga, untung per tiket, pilih jumlah dengan +/−, total langsung terhitung. */
+export function TicketCard({ id, name, normalPrice, affiliatePrice, stock, activeQuota, canBuy }: {
+  id: number; name: string; normalPrice: number; affiliatePrice: number; stock: number; activeQuota: number; canBuy: boolean;
+}) {
+  const [qty, setQty] = useState(1);
+  const [state, action, pending] = useActionState(buyTicketQuota, null);
+  const profit = Math.max(0, normalPrice - affiliatePrice);
+  const max = Math.min(500, stock);
+  const set = (n: number) => setQty(Math.max(1, Math.min(max || 1, Math.floor(n) || 1)));
+  const quick = [5, 10, 25].filter((n) => n <= max);
+
+  const notch = (y: "0" | "100%") => ({
+    WebkitMask: `radial-gradient(circle 8px at 0 ${y}, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 8px at 100% ${y}, #0000 98%, #000) right / 51% 100% no-repeat`,
+    mask: `radial-gradient(circle 11px at 0 ${y}, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 11px at 100% ${y}, #0000 98%, #000) right / 51% 100% no-repeat`,
+  });
+
+  return (
+    <div className="flex flex-col drop-shadow-[0_6px_12px_rgba(58,90,219,.16)]">
+      {/* Bagian atas tiket */}
+      <div style={notch("100%")} className="relative overflow-hidden rounded-t-2xl bg-gradient-to-br from-primary-700 via-primary to-brand-400 px-3.5 pb-4 pt-3.5 text-white">
+        <span className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/10" />
+        <span className="pointer-events-none absolute -bottom-8 left-1/3 h-16 w-16 rounded-full bg-white/10" />
+        <div className="relative flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/20 backdrop-blur"><Ticket className="h-4 w-4" strokeWidth={1.8} /></span>
+            <div className="min-w-0">
+              <p className="text-[9px] font-semibold uppercase tracking-[.16em] text-white/70">Tiket</p>
+              <p className="truncate text-sm font-bold leading-tight">{name}</p>
+            </div>
+          </div>
+          {profit > 0 && <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-600">Untung {rp(profit)}/tiket</span>}
+        </div>
+        <div className="relative mt-3 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] text-white/70">Harga untuk Anda</p>
+            <p className="text-xl font-extrabold tracking-tight">{rp(affiliatePrice)}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-[10px] text-white/70">Dijual ke pendaftar</p>
+            <p className="text-xs font-semibold">{rp(normalPrice)}</p>
+          </div>
+        </div>
+        <p className="relative mt-2 inline-flex items-center rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium text-white/90">Stok tersedia {new Intl.NumberFormat("id-ID").format(stock)}{activeQuota > 0 ? ` · kuota aktif Anda ${activeQuota}` : ""}</p>
+      </div>
+
+      {/* Bagian bawah (stub) dengan garis sobekan */}
+      <div style={notch("0")} className="relative flex-1 rounded-b-2xl bg-white px-3.5 pb-3.5 pt-4">
+        <span className="pointer-events-none absolute inset-x-5 top-0 border-t-2 border-dashed border-primary-100" />
+        {canBuy ? (
+          <form action={action} className="space-y-2">
+            <input type="hidden" name="ticketTypeId" value={id} />
+            <input type="hidden" name="quantity" value={qty} />
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[11px] font-semibold text-ink-700">Jumlah tiket</span>
+              <div className="inline-flex items-center rounded-full border border-primary-100 bg-primary-50">
+                <button type="button" onClick={() => set(qty - 1)} disabled={qty <= 1 || max < 1} aria-label="Kurangi" className="grid h-8 w-8 place-items-center rounded-full text-primary hover:bg-primary-100 disabled:opacity-40"><Minus className="h-3.5 w-3.5" /></button>
+                <input value={qty} onChange={(e) => set(Number(e.target.value))} inputMode="numeric" aria-label="Jumlah tiket" className="h-8 w-10 border-0 bg-transparent p-0 text-center text-sm font-bold text-ink outline-none" />
+                <button type="button" onClick={() => set(qty + 1)} disabled={qty >= max || max < 1} aria-label="Tambah" className="grid h-8 w-8 place-items-center rounded-full text-primary hover:bg-primary-100 disabled:opacity-40"><Plus className="h-3.5 w-3.5" /></button>
+              </div>
+            </div>
+            {quick.length > 0 && (
+              <div className="flex flex-wrap justify-end gap-1">
+                {quick.map((n) => <button key={n} type="button" onClick={() => set(n)} className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${qty === n ? "border-primary bg-primary text-white" : "border-primary-100 bg-white text-primary hover:bg-primary-50"}`}>{n} tiket</button>)}
+              </div>
+            )}
+            <div className="rounded-xl bg-primary-50 px-3 py-2 text-xs">
+              <div className="flex items-center justify-between"><span className="text-ink-500">Total bayar</span><b className="text-sm text-primary">{rp(affiliatePrice * qty)}</b></div>
+              {profit > 0 && <div className="mt-0.5 flex items-center justify-between text-[11px]"><span className="text-ink-500">Potensi untung jika laku semua</span><b className="text-emerald-600">{rp(profit * qty)}</b></div>}
+            </div>
+            <button type="submit" disabled={pending || max < 1} className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-full bg-primary text-xs font-semibold text-white shadow-soft transition hover:bg-primary-700 disabled:opacity-50">
+              {pending && <Loader2 className="h-4 w-4 animate-spin" />} {max < 1 ? "Stok habis" : `Beli ${qty} tiket · ${rp(affiliatePrice * qty)}`}
+            </button>
+            {state?.error && <p className="rounded-md bg-red-50 px-3 py-2 text-xs text-red-700">{state.error}</p>}
+          </form>
+        ) : (
+          <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-center text-xs text-ink-500">Pembelian tiket sudah ditutup.</p>
+        )}
+      </div>
+    </div>
+  );
+}

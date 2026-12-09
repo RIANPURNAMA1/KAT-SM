@@ -1,0 +1,979 @@
+// KAT SM — Centralized Affiliate & Business Management System
+// Konvensi: semua nominal uang dalam RUPIAH (Int, tanpa desimal).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// AUTH & RBAC
+// ============================================================
+
+model Role {
+  id          Int              @id @default(autoincrement())
+  name        String           @unique @db.VarChar(60)
+  description String?          @db.VarChar(255)
+  isSystem    Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  permissions RolePermission[]
+  admins      AdminUser[]
+
+  @@map("roles")
+}
+
+model RolePermission {
+  id     Int    @id @default(autoincrement())
+  roleId Int
+  module String @db.VarChar(40) // contoh: affiliate, payment, wallet
+  action String @db.VarChar(20) // view|create|update|delete|approve|reject|verify|export
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, module, action])
+  @@map("role_permissions")
+}
+
+model AdminUser {
+  id           Int       @id @default(autoincrement())
+  name         String    @db.VarChar(120)
+  email        String    @unique @db.VarChar(191)
+  passwordHash String    @db.VarChar(255)
+  roleId       Int
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  role         Role      @relation(fields: [roleId], references: [id])
+
+  resetTokens  PasswordResetToken[]
+
+  @@map("admin_users")
+}
+
+model LoginLog {
+  id        Int      @id @default(autoincrement())
+  adminId   Int?
+  email     String   @db.VarChar(191)
+  success   Boolean
+  reason    String?  @db.VarChar(120)
+  ip        String?  @db.VarChar(64)
+  userAgent String?  @db.VarChar(255)
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+  @@index([ip, createdAt])
+  @@map("login_logs")
+}
+
+model PasswordResetToken {
+  id        Int       @id @default(autoincrement())
+  adminId   Int
+  tokenHash String    @unique @db.VarChar(128)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  admin     AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@map("password_reset_tokens")
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  actorId   Int?
+  actorName String   @db.VarChar(120)
+  action    String   @db.VarChar(60)
+  module    String   @db.VarChar(40)
+  recordId  String?  @db.VarChar(60)
+  before    Json?
+  after     Json?
+  ip        String?  @db.VarChar(64)
+  createdAt DateTime @default(now())
+
+  @@index([module, createdAt])
+  @@index([actorId])
+  @@map("audit_logs")
+}
+
+model Setting {
+  key       String   @id @db.VarChar(80)
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  type      String   @db.VarChar(40)
+  title     String   @db.VarChar(160)
+  message   String   @db.VarChar(500)
+  link      String?  @db.VarChar(255)
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([isRead, createdAt])
+  @@map("notifications")
+}
+
+// ============================================================
+// AFFILIATE & PRODUCT
+// ============================================================
+
+enum AffiliateStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+  INACTIVE
+}
+
+model Affiliate {
+  id             Int             @id @default(autoincrement())
+  code           String?         @unique @db.VarChar(20)
+  name           String          @db.VarChar(150)
+  whatsapp       String          @db.VarChar(20)
+  email          String          @db.VarChar(191)
+  passwordHash   String?         @db.VarChar(255)
+  address        String?         @db.VarChar(500)
+  city           String?         @db.VarChar(100)
+  province       String?         @db.VarChar(100)
+  extraInfo      String?         @db.Text
+  gender         String?         @db.VarChar(1) // L / P
+  birthDate      DateTime?       @db.Date
+  addressKorea   String?         @db.VarChar(500) // khusus yang berdomisili di Korea
+  emergencyRelation String?      @db.VarChar(30)  // Suami / Istri / Kerabat
+  emergencyPhone String?         @db.VarChar(20)
+  enagicId       String?         @db.VarChar(50)  // opsional
+  sponsor        String?         @db.VarChar(150) // sponsor langsung, opsional
+  photoUrl       String?         @db.VarChar(500) // foto profil
+  agreedTerms    Boolean         @default(false)
+  status         AffiliateStatus @default(PENDING)
+  statusReason   String?         @db.VarChar(500)
+  reviewedById   Int?
+  reviewedAt     DateTime?
+  joinedAt       DateTime?
+  notes          String?         @db.Text
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  products       AffiliateProduct[]
+  visits         ReferralVisit[]
+  leads          Lead[]
+  orders         Order[]
+  commissions    Commission[]
+  wallet         Wallet?
+  ticketQuotas   TicketQuota[]
+  ticketSales    TicketSale[]
+  ticketClaims   TicketClaim[]
+  campaigns      AdCampaign[]
+  bpBookings     BpBooking[]
+  videoProgress  AffiliateVideoProgress[]
+  lessonProgress LessonProgress[]
+  promoLinks     AffiliateLink[]
+  eventLinks     EventLink[]
+
+  @@index([status])
+  @@index([whatsapp])
+  @@index([email])
+  @@map("affiliates")
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CommissionBase {
+  GROSS // harga bruto (sebelum diskon)
+  NET   // harga setelah diskon
+}
+
+model Product {
+  id                Int            @id @default(autoincrement())
+  code              String         @unique @db.VarChar(20)
+  name              String         @db.VarChar(150)
+  description       String?        @db.Text
+  price             Int
+  commissionPercent Decimal        @db.Decimal(5, 2)
+  commissionBase    CommissionBase @default(GROSS)
+  status            ProductStatus  @default(ACTIVE)
+  externalUrl       String?        @db.VarChar(500) // mis. https://bisnisdikorea.com/daftar
+  imageUrl          String?        @db.VarChar(500) // thumbnail program (ditampilkan di portal affiliate)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  affiliates        AffiliateProduct[]
+  visits            ReferralVisit[]
+  leads             Lead[]
+  orders            Order[]
+  commissions       Commission[]
+  walletEntries     WalletLedger[]
+  landingPages      LandingPage[]
+  campaigns         AdCampaign[]
+  promoLinks        AffiliateLink[]
+
+  @@map("products")
+  promoMaterials PromoMaterial[]
+
+}
+
+model AffiliateProduct {
+  id          Int       @id @default(autoincrement())
+  affiliateId Int
+  productId   Int
+  assignedAt  DateTime  @default(now())
+  affiliate   Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([affiliateId, productId])
+  @@map("affiliate_products")
+}
+
+// ============================================================
+// REFERRAL TRACKING & LEADS
+// ============================================================
+
+model ReferralVisit {
+  id             Int       @id @default(autoincrement())
+  affiliateId    Int
+  productId      Int
+  visitorId      String    @db.VarChar(64) // pseudonim (cookie), bukan data personal
+  sessionId      String    @db.VarChar(64)
+  landingPage    String?   @db.VarChar(500)
+  referer        String?   @db.VarChar(500)
+  utmSource      String?   @db.VarChar(100)
+  utmMedium      String?   @db.VarChar(100)
+  utmCampaign    String?   @db.VarChar(150)
+  deviceCategory String?   @db.VarChar(20)
+  ipHash         String?   @db.VarChar(64)
+  isCounted      Boolean   @default(true) // false = klik ganda tidak wajar
+  createdAt      DateTime  @default(now())
+  affiliate      Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  product        Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  leads          Lead[]
+
+  @@index([affiliateId, createdAt])
+  @@index([productId, createdAt])
+  @@index([visitorId, productId])
+  @@map("referral_visits")
+}
+
+enum FollowUpStatus {
+  NEW
+  CONTACTED
+  INTERESTED
+  FOLLOW_UP
+  NOT_INTERESTED
+  CONVERTED
+}
+
+enum LeadPaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model Lead {
+  id               Int               @id @default(autoincrement())
+  name             String            @db.VarChar(150)
+  whatsapp         String            @db.VarChar(20) // dinormalisasi 62xxx
+  email            String?           @db.VarChar(191)
+  city             String?           @db.VarChar(100)
+  productId        Int
+  affiliateId      Int?
+  referralVisitId  Int?
+  referralCode     String?           @db.VarChar(20)
+  visitorId        String?           @db.VarChar(64)
+  attributionRule  String            @default("FIRST_ELIGIBLE_TOUCH") @db.VarChar(40)
+  source           String            @default("LANDING_PAGE") @db.VarChar(30) // LANDING_PAGE|BDK_WEBHOOK|MANUAL|EVENT
+  externalRef      String?           @db.VarChar(80)
+  landingPageId    Int?
+  followUpStatus   FollowUpStatus    @default(NEW)
+  paymentStatus    LeadPaymentStatus @default(UNPAID)
+  notes            String?           @db.Text
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  product          Product           @relation(fields: [productId], references: [id])
+  affiliate        Affiliate?        @relation(fields: [affiliateId], references: [id], onDelete: SetNull)
+  referralVisit    ReferralVisit?    @relation(fields: [referralVisitId], references: [id], onDelete: SetNull)
+  activities       LeadActivity[]
+  orders           Order[]
+  bpBookings       BpBooking[]
+
+  // Aturan identitas duplikasi: 1 nomor WA per produk = 1 lead
+  @@unique([productId, whatsapp])
+  @@index([affiliateId])
+  @@index([createdAt])
+  @@index([followUpStatus])
+  @@map("leads")
+}
+
+model LeadActivity {
+  id        Int      @id @default(autoincrement())
+  leadId    Int
+  type      String   @db.VarChar(40) // CREATED|STATUS_CHANGED|NOTE|PAYMENT|ORDER
+  note      String   @db.Text
+  actorName String?  @db.VarChar(120)
+  createdAt DateTime @default(now())
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@map("lead_activities")
+}
+
+// ============================================================
+// SALES, PAYMENT, COMMISSION, WALLET
+// ============================================================
+
+enum OrderType {
+  PRODUCT       // pendaftaran program BDK/AJS
+  TICKET_QUOTA  // affiliate membeli kuota tiket harga khusus
+  TICKET        // pelanggan membeli tiket (pusat / via affiliate)
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PENDING_VERIFICATION
+  PAID
+  CANCELLED
+  FAILED
+  REFUNDED
+}
+
+model Order {
+  id               Int         @id @default(autoincrement())
+  orderNo          String      @unique @db.VarChar(30)
+  type             OrderType
+  status           OrderStatus @default(PENDING_PAYMENT)
+  leadId           Int?
+  affiliateId      Int?
+  productId        Int?
+  ticketTypeId     Int?
+  ticketQuotaId    Int?
+  quantity         Int         @default(1)
+  unitPrice        Int
+  grossAmount      Int
+  discount         Int         @default(0)
+  totalAmount      Int
+  customerName     String      @db.VarChar(150)
+  customerWhatsapp String      @db.VarChar(20)
+  customerEmail    String?     @db.VarChar(191)
+  customerGender   String?     @db.VarChar(20)
+  customerAddress  String?     @db.VarChar(300)
+  customerProvince String?     @db.VarChar(100)
+  customerRegency  String?     @db.VarChar(100)
+  customerDistrict String?     @db.VarChar(100)
+  customerMotivation String?   @db.Text // motivasi mengikuti event
+  customerExtra    Json?       // jawaban bidang custom form pendaftaran [{label,value}]
+  externalRef      String?     @unique @db.VarChar(80) // id transaksi sistem BDK
+  joinedProgramAt  DateTime?
+  paidAt           DateTime?
+  cancelledAt      DateTime?
+  cancelReason     String?     @db.VarChar(500)
+  refundedAt       DateTime?
+  refundReason     String?     @db.VarChar(500)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  lead             Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  affiliate        Affiliate?   @relation(fields: [affiliateId], references: [id], onDelete: SetNull)
+  product          Product?     @relation(fields: [productId], references: [id])
+  ticketType       TicketType?  @relation(fields: [ticketTypeId], references: [id])
+  ticketQuota      TicketQuota? @relation("SaleQuota", fields: [ticketQuotaId], references: [id])
+  payments         Payment[]
+  commission       Commission?
+  quotaPurchase    TicketQuota? @relation("QuotaPurchase")
+  ticketSales      TicketSale[]
+
+  @@index([status, createdAt])
+  @@index([affiliateId])
+  @@index([type])
+  @@map("orders")
+}
+
+enum PaymentMethod {
+  MANUAL
+  GATEWAY
+}
+
+enum PaymentStatus {
+  PENDING
+  PENDING_VERIFICATION
+  PAID
+  REJECTED
+  FAILED
+  REFUNDED
+}
+
+model Payment {
+  id             Int           @id @default(autoincrement())
+  orderId        Int
+  method         PaymentMethod
+  amount         Int
+  status         PaymentStatus @default(PENDING)
+  proofUrl       String?       @db.VarChar(500)
+  bankName       String?       @db.VarChar(100)
+  senderName     String?       @db.VarChar(150)
+  gatewayName    String?       @db.VarChar(40)
+  gatewayRef     String?       @unique @db.VarChar(120)
+  gatewayPayload Json?
+  verifiedById   Int?
+  verifiedByName String?       @db.VarChar(120)
+  verifiedAt     DateTime?
+  rejectReason   String?       @db.VarChar(500)
+  // Hasil screening AI atas bukti transfer (catatan untuk admin).
+  aiNote         String?       @db.VarChar(500)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  order          Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([orderId])
+  @@map("payments")
+}
+
+model WebhookEvent {
+  id          Int       @id @default(autoincrement())
+  source      String    @db.VarChar(30)
+  eventId     String    @db.VarChar(120)
+  eventType   String    @db.VarChar(60)
+  payload     Json
+  status      String    @default("RECEIVED") @db.VarChar(20) // RECEIVED|PROCESSED|FAILED|IGNORED
+  error       String?   @db.Text
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([source, eventId])
+  @@map("webhook_events")
+}
+
+enum CommissionStatus {
+  CREDITED
+  REVERSED
+}
+
+model Commission {
+  id              Int              @id @default(autoincrement())
+  orderId         Int              @unique // mencegah komisi ganda
+  affiliateId     Int
+  productId       Int
+  baseType        CommissionBase
+  baseAmount      Int
+  percent         Decimal          @db.Decimal(5, 2)
+  amount          Int
+  attributionRule String           @db.VarChar(40)
+  status          CommissionStatus @default(CREDITED)
+  reversedAt      DateTime?
+  reversalReason  String?          @db.VarChar(500)
+  createdAt       DateTime         @default(now())
+  order           Order            @relation(fields: [orderId], references: [id])
+  affiliate       Affiliate        @relation(fields: [affiliateId], references: [id])
+  product         Product          @relation(fields: [productId], references: [id])
+  ledgerEntries   WalletLedger[]
+
+  @@index([affiliateId, createdAt])
+  @@map("commissions")
+}
+
+model Wallet {
+  id          Int            @id @default(autoincrement())
+  affiliateId Int            @unique
+  createdAt   DateTime       @default(now())
+  affiliate   Affiliate      @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  entries     WalletLedger[]
+
+  @@map("wallets")
+}
+
+enum LedgerType {
+  COMMISSION_CREDIT    // + tersedia
+  AD_BUDGET_ALLOCATION // tersedia -> dialokasikan
+  AD_SPEND             // dialokasikan -> terpakai
+  AD_BUDGET_RETURN     // dialokasikan -> tersedia
+  COMMISSION_REVERSAL  // - tersedia
+  MANUAL_ADJUSTMENT    // +/- tersedia (wajib alasan)
+}
+
+model WalletLedger {
+  id           Int         @id @default(autoincrement())
+  walletId     Int
+  productId    Int         // sumber saldo (BDK / AJS)
+  type         LedgerType
+  amount       Int         // selalu positif
+  direction    String      @db.VarChar(6) // CREDIT | DEBIT (relatif ke saldo tersedia)
+  commissionId Int?
+  campaignId   Int?
+  note         String?     @db.VarChar(500)
+  createdById  Int?
+  createdBy    String?     @db.VarChar(120)
+  createdAt    DateTime    @default(now())
+  wallet       Wallet      @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  product      Product     @relation(fields: [productId], references: [id])
+  commission   Commission? @relation(fields: [commissionId], references: [id])
+  campaign     AdCampaign? @relation(fields: [campaignId], references: [id])
+
+  @@index([walletId, productId])
+  @@index([type, createdAt])
+  @@map("wallet_ledger")
+}
+
+// ============================================================
+// EVENT & TICKET
+// ============================================================
+
+/// Kategori event yang dikelola admin (CRUD). Event.category menyimpan `key`.
+model EventCategoryItem {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique @db.VarChar(60)
+  label     String   @db.VarChar(100)
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("event_categories")
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  COMPLETED
+  CANCELLED
+}
+
+model Event {
+  id            Int           @id @default(autoincrement())
+  name          String        @db.VarChar(200)
+  slug          String        @unique @db.VarChar(200)
+  category      String        @db.VarChar(60)
+  description   String?       @db.Text
+  bannerUrl     String?       @db.VarChar(500)
+  startAt       DateTime
+  endAt         DateTime?
+  location      String?       @db.VarChar(300)
+  groupUrl      String?       @db.VarChar(500) // grup WhatsApp peserta event
+  formConfig    Json?         // susunan form pendaftaran peserta (null = bawaan)
+  capacity      Int           @default(0)
+  isPaid        Boolean       @default(false) // false = event gratis
+  price         Int           @default(0) // harga per peserta bila berbayar (rupiah)
+  status        EventStatus   @default(DRAFT)
+  publishedAt   DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  ticketTypes   TicketType[]
+  participants  EventParticipant[]
+  eventLinks    EventLink[]
+  landingPages  LandingPage[]
+
+  @@index([status, startAt])
+  @@map("events")
+  promoMaterials PromoMaterial[]
+
+}
+
+model EventParticipant {
+  id          Int       @id @default(autoincrement())
+  eventId     Int
+  name        String    @db.VarChar(150)
+  whatsapp    String    @db.VarChar(20)
+  email       String?   @db.VarChar(191)
+  gender      String?   @db.VarChar(20)
+  address     String?   @db.VarChar(300)
+  province    String?   @db.VarChar(100)
+  regency     String?   @db.VarChar(100)
+  district    String?   @db.VarChar(100)
+  motivation  String?   @db.Text
+  extra       Json?     // jawaban bidang custom form pendaftaran [{label,value}]
+  affiliateId Int?
+  ticketCode  String?   @db.VarChar(30)
+  status      String    @default("REGISTERED") @db.VarChar(20) // REGISTERED|ATTENDED|CANCELLED
+  createdAt   DateTime  @default(now())
+  event       Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+  @@map("event_participants")
+}
+
+model TicketType {
+  id             Int           @id @default(autoincrement())
+  eventId        Int
+  name           String        @db.VarChar(120)
+  normalPrice    Int
+  affiliatePrice Int
+  stock          Int           // total tiket pusat
+  allocated      Int           @default(0) // dialokasikan ke affiliate
+  soldCentral    Int           @default(0) // terjual langsung oleh pusat
+  isActive       Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  event          Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  quotas         TicketQuota[]
+  sales          TicketSale[]
+  orders         Order[]
+
+  @@map("ticket_types")
+}
+
+enum QuotaStatus {
+  PENDING_PAYMENT
+  ACTIVE
+  EXHAUSTED
+  EXPIRED
+  CANCELLED
+}
+
+model TicketQuota {
+  id            Int          @id @default(autoincrement())
+  affiliateId   Int
+  ticketTypeId  Int
+  orderId       Int          @unique
+  quantity      Int
+  remaining     Int
+  unitCost      Int          // snapshot harga khusus affiliate
+  unitSellPrice Int          // snapshot harga jual normal
+  status        QuotaStatus  @default(PENDING_PAYMENT)
+  activatedAt   DateTime?
+  expiredAt     DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  affiliate     Affiliate    @relation(fields: [affiliateId], references: [id])
+  ticketType    TicketType   @relation(fields: [ticketTypeId], references: [id])
+  order         Order        @relation("QuotaPurchase", fields: [orderId], references: [id])
+  saleOrders    Order[]      @relation("SaleQuota")
+  sales         TicketSale[]
+  claims        TicketClaim[]
+
+  @@index([affiliateId, status])
+  @@map("ticket_quotas")
+}
+
+model TicketSale {
+  id            Int          @id @default(autoincrement())
+  ticketCode    String       @unique @db.VarChar(30)
+  ticketTypeId  Int
+  ticketQuotaId Int?
+  affiliateId   Int?
+  orderId       Int?
+  channel       String       @db.VarChar(12) // AFFILIATE | CENTRAL
+  buyerName     String       @db.VarChar(150)
+  buyerWhatsapp String       @db.VarChar(20)
+  buyerEmail    String?      @db.VarChar(191)
+  quantity      Int
+  salePrice     Int          // per tiket
+  costPrice     Int          // per tiket (harga khusus affiliate, 0 jika pusat)
+  margin        Int          // total margin affiliate
+  claimed       Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  ticketType    TicketType   @relation(fields: [ticketTypeId], references: [id])
+  ticketQuota   TicketQuota? @relation(fields: [ticketQuotaId], references: [id])
+  affiliate     Affiliate?   @relation(fields: [affiliateId], references: [id])
+  order         Order?       @relation(fields: [orderId], references: [id])
+
+  @@index([affiliateId])
+  @@map("ticket_sales")
+}
+
+model TicketClaim {
+  id            Int          @id @default(autoincrement())
+  affiliateId   Int
+  ticketQuotaId Int?
+  amount        Int
+  salesCount    Int          @default(0)
+  status        String       @default("PENDING") @db.VarChar(12) // PENDING|APPROVED|REJECTED
+  note          String?      @db.VarChar(500)
+  reviewNote    String?      @db.VarChar(500)
+  reviewedBy    String?      @db.VarChar(120)
+  reviewedAt    DateTime?
+  createdAt     DateTime     @default(now())
+  affiliate     Affiliate    @relation(fields: [affiliateId], references: [id])
+  ticketQuota   TicketQuota? @relation(fields: [ticketQuotaId], references: [id])
+
+  @@map("ticket_claims")
+}
+
+// ============================================================
+// LANDING PAGE
+// ============================================================
+
+enum LandingTemplate {
+  BDK
+  AJS
+  SEMINAR
+  WEBINAR
+}
+
+enum LandingStatus {
+  DRAFT
+  PUBLISHED
+  INACTIVE
+}
+
+model LandingPage {
+  id          Int             @id @default(autoincrement())
+  template    LandingTemplate
+  title       String          @db.VarChar(200)
+  slug        String          @unique @db.VarChar(200)
+  status      LandingStatus   @default(DRAFT)
+  content     Json // { headline, subheadline, description, bannerUrl, imageUrls[], price, schedule, ctaText, formFields[], benefits[] }
+  productId   Int?
+  eventId     Int?
+  publishedAt DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  product     Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  event       Event?          @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  @@map("landing_pages")
+}
+
+// ============================================================
+// ADVERTISING
+// ============================================================
+
+enum AdPlatform {
+  META
+  TIKTOK
+  GOOGLE
+  YOUTUBE
+  OTHER
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+}
+
+model AdCampaign {
+  id          Int            @id @default(autoincrement())
+  name        String         @db.VarChar(200)
+  affiliateId Int
+  productId   Int
+  platform    AdPlatform
+  startDate   DateTime
+  endDate     DateTime?
+  budget      Int
+  status      CampaignStatus @default(DRAFT)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  affiliate   Affiliate      @relation(fields: [affiliateId], references: [id])
+  product     Product        @relation(fields: [productId], references: [id])
+  reports     AdReport[]
+  ledger      WalletLedger[]
+
+  @@index([affiliateId])
+  @@map("ad_campaigns")
+}
+
+model AdReport {
+  id          Int        @id @default(autoincrement())
+  campaignId  Int
+  reportDate  DateTime   @db.Date
+  impressions Int        @default(0)
+  reach       Int        @default(0)
+  clicks      Int        @default(0)
+  spend       Int        @default(0)
+  leads       Int        @default(0)
+  conversions Int        @default(0)
+  revenue     Int        @default(0)
+  note        String?    @db.VarChar(500)
+  createdAt   DateTime   @default(now())
+  campaign    AdCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, reportDate])
+  @@map("ad_reports")
+}
+
+// ============================================================
+// BUSINESS PRESENTATION
+// ============================================================
+
+model BpSchedule {
+  id          Int         @id @default(autoincrement())
+  title       String      @db.VarChar(200)
+  startAt     DateTime
+  location    String?     @db.VarChar(300)
+  isOnline    Boolean     @default(false)
+  meetingUrl  String?     @db.VarChar(500)
+  officer     String      @db.VarChar(150)
+  capacity    Int
+  status      String      @default("SCHEDULED") @db.VarChar(20) // SCHEDULED|DONE|CANCELLED
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  bookings    BpBooking[]
+
+  @@index([startAt])
+  @@map("bp_schedules")
+}
+
+model BpBooking {
+  id           Int        @id @default(autoincrement())
+  scheduleId   Int
+  name         String     @db.VarChar(150)
+  whatsapp     String     @db.VarChar(20)
+  email        String?    @db.VarChar(191)
+  affiliateId  Int?
+  leadId       Int?
+  status       String     @default("BOOKED") @db.VarChar(20) // BOOKED|CONFIRMED|ATTENDED|NO_SHOW|RESCHEDULED|CANCELLED
+  result       String?    @db.VarChar(20) // INTERESTED|NOT_INTERESTED|JOINED|THINKING
+  followUpNote String?    @db.Text
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  schedule     BpSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  affiliate    Affiliate? @relation(fields: [affiliateId], references: [id], onDelete: SetNull)
+  lead         Lead?      @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  @@index([scheduleId])
+  @@map("bp_bookings")
+}
+
+// Video onboarding affiliate yang diatur admin; ditonton berurutan menurut sortOrder.
+model AffiliateVideo {
+  id          Int      @id @default(autoincrement())
+  title       String   @db.VarChar(150)
+  description String?  @db.VarChar(500)
+  url         String   @db.VarChar(500)
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  progress    AffiliateVideoProgress[]
+
+  @@index([sortOrder])
+  @@map("affiliate_videos")
+}
+
+// Progres tiap affiliate pada video onboarding.
+model AffiliateVideoProgress {
+  id          Int            @id @default(autoincrement())
+  affiliateId Int
+  videoId     Int
+  completedAt DateTime       @default(now())
+  affiliate   Affiliate      @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  video       AffiliateVideo @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([affiliateId, videoId])
+  @@map("affiliate_video_progress")
+}
+
+// Amunisi promosi untuk affiliate: video promosi & poster (beserta caption/keterangan).
+model PromoMaterial {
+  id          Int      @id @default(autoincrement())
+  kind        String   @db.VarChar(10) // VIDEO | POSTER
+  title       String   @db.VarChar(150)
+  url         String   @db.VarChar(500) // VIDEO: link video; POSTER: path gambar upload
+  caption     String?  @db.Text // teks siap salin untuk posting
+  description String?  @db.VarChar(1000) // keterangan / panduan pemakaian
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  // Target materi: program (produk) atau event. Keduanya null = materi umum.
+  productId   Int?
+  eventId     Int?
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  event       Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([kind, sortOrder])
+  @@index([productId])
+  @@index([eventId])
+  @@map("promo_materials")
+}
+
+// Link promosi bernama buatan affiliate per program (mis. Facebook, Instagram). `source` = utm_source untuk tracking.
+model AffiliateLink {
+  id          Int       @id @default(autoincrement())
+  affiliateId Int
+  productId   Int
+  label       String    @db.VarChar(80)
+  source      String    @db.VarChar(60)
+  createdAt   DateTime  @default(now())
+  affiliate   Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([affiliateId, productId, source])
+  @@map("affiliate_links")
+}
+
+/// Link promosi bernama (mis. Facebook) milik affiliate untuk satu event.
+model EventLink {
+  id          Int       @id @default(autoincrement())
+  affiliateId Int
+  eventId     Int
+  label       String    @db.VarChar(80)
+  source      String    @db.VarChar(60)
+  createdAt   DateTime  @default(now())
+  affiliate   Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  event       Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([affiliateId, eventId, source])
+  @@map("event_links")
+}
+
+// Kelas materi: kumpulan video pembelajaran untuk affiliate (diatur admin).
+model Course {
+  id          Int      @id @default(autoincrement())
+  title       String   @db.VarChar(150)
+  description String?  @db.VarChar(1000)
+  coverUrl    String?  @db.VarChar(500)
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  lessons     Lesson[]
+  files       CourseFile[]
+
+  @@map("courses")
+}
+
+model Lesson {
+  id          Int      @id @default(autoincrement())
+  courseId    Int
+  title       String   @db.VarChar(150)
+  description String?  @db.VarChar(1000)
+  url         String   @db.VarChar(500) // link YouTube/MP4/embed atau file upload (/api/media/videos/...)
+  durationMin Int?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress    LessonProgress[]
+
+  @@index([courseId, sortOrder])
+  @@map("lessons")
+}
+
+model LessonProgress {
+  id          Int       @id @default(autoincrement())
+  affiliateId Int
+  lessonId    Int
+  completedAt DateTime  @default(now())
+  affiliate   Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  lesson      Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([affiliateId, lessonId])
+  @@map("lesson_progress")
+}
+
+// Berkas materi kelas (PDF, Word, Excel, PowerPoint) yang bisa diunduh affiliate.
+model CourseFile {
+  id        Int      @id @default(autoincrement())
+  courseId  Int
+  name      String   @db.VarChar(200) // nama asli file
+  stored    String   @unique @db.VarChar(60) // nama file di disk
+  size      Int
+  createdAt DateTime @default(now())
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@map("course_files")
+}

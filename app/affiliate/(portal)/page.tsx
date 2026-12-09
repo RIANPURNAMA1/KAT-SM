@@ -1,0 +1,284 @@
+import Link from "next/link";
+import { type LucideIcon, BarChart3, Briefcase, CalendarDays, Send, Sparkles, Clock, GraduationCap, Lock, CheckCircle2, UserRound, PlayCircle, MessageCircle, FolderOpen, XCircle, PauseCircle, ShoppingCart, Coins, Wallet, SlidersHorizontal } from "lucide-react";
+import { HighlightCarousel } from "@/components/affiliate/HighlightCarousel";
+import { EventButton, OfferCard } from "@/components/affiliate/OfferSlide";
+import { prisma } from "@/lib/db";
+import { getCurrentAffiliate } from "@/lib/affiliate-auth";
+import { fmtDate, number, rupiah } from "@/lib/format";
+import { FOLLOW_UP_LABEL } from "@/lib/services/lead";
+import { Card, EmptyRow, StatCard, StatusBadge, Table, Td, Th, THead } from "@/components/ui";
+import { PromoLinksCard } from "@/components/affiliate/PromoLinksCard";
+import { CompactBalance } from "@/components/affiliate/CompactBalance";
+import { FeatureSearch } from "@/components/affiliate/FeatureSearch";
+import { claimableEvents, eventSaldo } from "@/lib/services/ticket";
+import { getBalances, totalOf } from "@/lib/services/wallet";
+import { ParticipantTracking } from "@/components/affiliate/ParticipantTracking";
+import { JoinProgramCard } from "@/components/affiliate/JoinProgramCard";
+import { joinProgramData } from "@/lib/services/join-program";
+import { EventThumb } from "@/components/affiliate/EventThumb";
+import { categoryLabels } from "@/lib/services/event-category";
+import { CopyLink } from "../CopyLink";
+import { AnalyticsSection } from "../AnalyticsSection";
+import { AnalyticsSheet } from "../AnalyticsSheet";
+import { VideoPlayer } from "../VideoPlayer";
+import { VideoReplay } from "../VideoReplay";
+import { getOnboarding } from "@/lib/services/onboarding";
+import { joinProduct, leaveProduct } from "../actions";
+
+export const metadata = { title: "Dashboard Affiliate" };
+export const dynamic = "force-dynamic";
+
+const VIEW = {
+  PENDING: { icon: Clock, tone: "bg-amber-50 text-amber-500", title: "Menunggu verifikasi admin", text: "Pendaftaran Anda sudah kami terima dan sedang diverifikasi oleh tim KAT SM. Dashboard akan aktif setelah pendaftaran disetujui." },
+  REJECTED: { icon: XCircle, tone: "bg-rose-50 text-rose-500", title: "Pendaftaran ditolak", text: "Mohon maaf, pendaftaran Anda belum dapat disetujui." },
+  SUSPENDED: { icon: PauseCircle, tone: "bg-slate-100 text-slate-500", title: "Akun ditangguhkan", text: "Akun affiliate Anda sedang ditangguhkan. Hubungi admin untuk informasi lebih lanjut." },
+  INACTIVE: { icon: PauseCircle, tone: "bg-slate-100 text-slate-500", title: "Akun tidak aktif", text: "Akun affiliate Anda tidak aktif. Hubungi admin untuk informasi lebih lanjut." },
+} as const;
+
+export default async function AffiliateHome() {
+  const EVENT_CATEGORY_LABEL = await categoryLabels();
+  const aff = (await getCurrentAffiliate())!;
+
+  if (aff.status !== "APPROVED") {
+    const v = VIEW[aff.status as keyof typeof VIEW] ?? VIEW.PENDING;
+    const Icon = v.icon;
+    return (
+      <div className="mx-auto max-w-lg rounded-md border border-slate-200/70 bg-white p-8 text-center shadow-card">
+        <span className={`mx-auto grid h-16 w-16 place-items-center rounded-full ${v.tone}`}><Icon className="h-8 w-8" /></span>
+        <h1 className="mt-5 text-xl font-bold tracking-tight text-slate-900">{v.title}</h1>
+        <p className="mt-2 text-sm text-slate-500">Halo, {aff.name}. {v.text}</p>
+        {aff.statusReason && (
+          <p className="mt-4 rounded-md border border-slate-100 bg-slate-50 p-3 text-left text-xs text-slate-600">Catatan admin: {aff.statusReason}</p>
+        )}
+      </div>
+    );
+  }
+
+  const ob = await getOnboarding(aff.id);
+  const total = ob.videos.length;
+  const allDone = total === 0 || ob.doneCount >= total;
+  // Video aktif = video pertama yang belum selesai.
+  const currentIdx = ob.videos.findIndex((v) => !ob.doneIds.has(v.id));
+
+  const [upcoming, joinData, balances, eventSales, claimableIds] = await Promise.all([
+    prisma.event.findMany({ where: { status: "PUBLISHED", startAt: { gte: new Date() } }, orderBy: { startAt: "asc" }, take: 6, select: { id: true, name: true, startAt: true, location: true, category: true, bannerUrl: true } }),
+    joinProgramData(aff.id, aff.code),
+    getBalances(aff.id),
+    // Saldo Event = hasil penjualan tiket lunas lewat kuota affiliate yang belum diklaim (klaim dibuka setelah event selesai).
+    eventSaldo(aff.id),
+    claimableEvents(aff.id),
+  ]);
+  const bal = totalOf(balances);
+  const balanceData = {
+    program: { balance: bal.available, lines: [{ label: "Total komisi", amount: bal.credited }, { label: "Dipakai iklan", amount: bal.allocated + bal.spent }] },
+    event: { balance: eventSales.unclaimed, tickets: eventSales.unclaimedTickets + eventSales.claimedTickets, claimable: claimableIds.length > 0 && eventSales.pendingAmount === 0, pending: eventSales.pendingAmount },
+  };
+  const shortcuts: { label: string; icon: LucideIcon; href: string; tone: string; external?: boolean; disabled?: boolean }[] = [
+    { label: "Grup KAT SM", icon: MessageCircle, href: ob.groupUrl ?? "#", tone: "text-emerald-600", external: true, disabled: !ob.groupUrl },
+    { label: "Bank Materi", icon: FolderOpen, href: ob.materialsUrl ?? "#", tone: "text-amber-600", external: true, disabled: !ob.materialsUrl },
+    { label: "Program", icon: Briefcase, href: "/affiliate/program", tone: "text-primary" },
+    { label: "Event", icon: CalendarDays, href: "/affiliate/events", tone: "text-violet-700" },
+    { label: "Bank Konten", icon: Send, href: "/affiliate/tools/bank-konten", tone: "text-pink-600" },
+    { label: "Amunisi", icon: Sparkles, href: "/affiliate/tools/amunisi", tone: "text-orange-600" },
+    { label: "Laporan Iklan", icon: BarChart3, href: "/affiliate/laporan-iklan", tone: "text-sky-700" },
+    { label: "Kelas Materi", icon: GraduationCap, href: "/affiliate/kelas", tone: "text-primary" },
+  ];
+  const dl = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
+  const day = (d: Date) => d.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric" });
+  const mon = (d: Date) => d.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", month: "short" });
+  const nextEvent = upcoming[0];
+  const bdk = joinData.programs.find((r) => r.code === "BDK");
+  const Head = ({ title, href, label = "Lihat semua" }: { title: string; href?: string; label?: string }) => (
+    <div className="mb-3 flex items-center justify-between">
+      <h2 className="text-[17px] font-semibold tracking-tight text-ink">{title}</h2>
+      {href && <Link href={href} className="text-[13px] font-medium text-primary">{label}</Link>}
+    </div>
+  );
+  return (
+    <div className="space-y-4">
+      {/* ===== Mobile: pita biru (pencarian) menyambung header ===== */}
+      <div className="-mx-4 -mt-3 bg-primary px-4 pb-14 pt-1 lg:hidden">
+        <div className="flex gap-2.5">
+          <FeatureSearch className="min-w-0 flex-1" variant="band" />
+          <EventButton event="open-analytics" label="Analitik Dashboard"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-white/40 bg-white/10 text-white active:scale-95">
+            <SlidersHorizontal className="h-5 w-5" />
+          </EventButton>
+        </div>
+      </div>
+
+      {/* Lembar konten: putih membulat di mobile, biasa di desktop */}
+      <div className="dash-sheet-root space-y-4 max-lg:relative max-lg:-mx-4 max-lg:-mb-[8.75rem] max-lg:!mt-[-2.25rem] max-lg:min-h-[70vh] max-lg:rounded-t-[30px] max-lg:bg-white max-lg:px-4 max-lg:pb-[9.5rem] max-lg:pt-6">
+      <div className="space-y-7 lg:hidden">
+        {/* Ringkasan: carousel ala "Special Offers" */}
+        <section className="rv">
+          <Head title="Ringkasan Saya" href="/affiliate/program" label="Program" />
+          <HighlightCarousel>
+            {bdk && (
+              <OfferCard
+                tag="Program BDK"
+                title="Bisnis di Korea"
+                value={<p className="text-[30px] font-extrabold leading-none tracking-tight text-ink">{number(bdk.join)}<span className="ml-1 text-xs font-semibold text-ink-500">join</span></p>}
+                sub={<p className="mt-1 truncate text-[10.5px] text-ink-500">{number(bdk.clicks ?? 0)} klik · {number(bdk.leads ?? 0)} leads</p>}
+                action={{ label: "Buka Program", href: `/affiliate/program/${encodeURIComponent(bdk.code ?? "BDK")}` }}
+                visual={
+                  <div className="grid h-full w-full place-items-center bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-white">
+                    <span className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10" />
+                    <span className="relative ml-6 grid h-14 w-14 place-items-center rounded-full bg-white/15"><Briefcase className="h-7 w-7" /></span>
+                  </div>
+                }
+              />
+            )}
+            <OfferCard
+              tag="Data Join Program"
+              title="Peserta Join"
+              value={<p className="text-[30px] font-extrabold leading-none tracking-tight text-ink">{number(joinData.total)}<span className="ml-1 text-xs font-semibold text-ink-500">join</span></p>}
+              sub={<p className="mt-1 text-[10.5px] leading-snug text-ink-500">Dari program & event</p>}
+              action={{ label: "Analitik", event: "open-analytics" }}
+              visual={
+                <div className="grid h-full w-full place-items-center bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-white">
+                  <span className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10" />
+                  <span className="relative ml-6 grid h-14 w-14 place-items-center rounded-full bg-white/15"><UserRound className="h-7 w-7" /></span>
+                </div>
+              }
+            />
+            {nextEvent ? (
+              <OfferCard
+                tag="Event Terdekat"
+                title={nextEvent.name}
+                value={<p className="text-[26px] font-extrabold leading-none tracking-tight text-ink">{day(nextEvent.startAt)}<span className="ml-1 text-sm font-semibold uppercase text-ink-500">{mon(nextEvent.startAt)}</span></p>}
+                sub={nextEvent.location ? <p className="mt-1 truncate text-[10.5px] text-ink-500">{nextEvent.location}</p> : undefined}
+                action={{ label: "Promosikan", href: `/affiliate/events/${nextEvent.id}` }}
+                visual={<div className="h-full w-full [&>*]:!aspect-auto [&>*]:h-full [&>*]:w-full"><EventThumb url={nextEvent.bannerUrl} name={nextEvent.name} /></div>}
+              />
+            ) : null}
+          </HighlightCarousel>
+        </section>
+
+        <JoinProgramCard data={joinData} />
+
+        {/* Menu: ikon bulat ala "Services" */}
+        <section className="rv" style={dl(120)}>
+          <Head title="Menu Cepat" href="/affiliate/bantuan" label="Bantuan" />
+          <div className="grid grid-cols-4 gap-x-2 gap-y-4">
+            {shortcuts.map((sc) => {
+              const body = (
+                <>
+                  <span className={`grid h-[62px] w-[62px] place-items-center rounded-full bg-slate-100 transition active:scale-90 ${sc.tone} ${sc.disabled ? "opacity-40" : ""}`}><sc.icon className="h-[26px] w-[26px]" strokeWidth={2} /></span>
+                  <span className="w-full truncate text-center text-[11.5px] font-medium leading-tight text-ink-700">{sc.label}</span>
+                </>
+              );
+              const cls = "flex min-w-0 flex-col items-center gap-1.5";
+              if (sc.disabled) return <span key={sc.label} title="Link belum diatur admin" className={`${cls} cursor-not-allowed`}>{body}</span>;
+              return sc.external
+                ? <a key={sc.label} href={sc.href} target="_blank" rel="noopener noreferrer" className={cls}>{body}</a>
+                : <Link key={sc.label} href={sc.href} className={cls}>{body}</Link>;
+            })}
+          </div>
+        </section>
+
+        {/* Event mendatang: kartu gambar besar ala "Service Providers" */}
+        {upcoming.length > 0 && (
+          <section className="rv" style={dl(200)}>
+            <Head title="Event Mendatang" href="/affiliate/events" />
+            <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
+              {upcoming.map((e) => (
+                <Link key={e.id} href={`/affiliate/events/${e.id}`} className="w-[56%] max-w-[200px] shrink-0 snap-start active:scale-[.98]">
+                  <div className="relative overflow-hidden rounded-[16px]">
+                    <EventThumb url={e.bannerUrl} name={e.name} />
+                    <span className="absolute right-2 top-2 grid h-9 w-9 place-content-center rounded-full bg-white text-center leading-none text-primary shadow-card">
+                      <b className="text-[12px] font-extrabold">{day(e.startAt)}</b>
+                      <span className="text-[7.5px] font-semibold uppercase">{mon(e.startAt)}</span>
+                    </span>
+                  </div>
+                  <div className="px-0.5 pt-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-md bg-primary-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-primary">{EVENT_CATEGORY_LABEL[e.category]}</span>
+                    </div>
+                    <p className="mt-1 line-clamp-1 text-[13px] font-semibold leading-snug text-ink">{e.name}</p>
+                    {e.location && <p className="mt-0.5 truncate text-[11px] text-ink-500">{e.location}</p>}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <PromoLinksCard affiliateId={aff.id} code={aff.code} />
+        {joinData.bdkRows && <ParticipantTracking bdk={joinData.bdkRows} />}
+        <CompactBalance data={balanceData} />
+      </div>
+
+      {/* ===== Desktop ===== */}
+      <div className="hidden space-y-5 lg:block">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200/70 pb-4">
+          <div>
+            <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-ink">Selamat Datang, {aff.name.split(/\s+/)[0]}</h1>
+            <p className="mt-1 text-sm text-ink-500">Pantau performa promosi, saldo, dan komisi Anda dalam satu tempat.</p>
+          </div>
+          {aff.code && <span className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs text-ink-500">Kode affiliate <b className="ml-1 font-mono text-sm text-ink">{aff.code}</b></span>}
+        </div>
+        <FeatureSearch className="max-w-xl" />
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
+          <div className="min-w-0 space-y-5">
+            <JoinProgramCard data={joinData} />
+            {joinData.bdkRows && <ParticipantTracking bdk={joinData.bdkRows} />}
+          </div>
+          <aside className="min-w-0 space-y-5">
+            <CompactBalance data={balanceData} />
+            <PromoLinksCard affiliateId={aff.id} code={aff.code} single />
+          </aside>
+        </div>
+      </div>
+
+      {/* Video berurutan */}
+      {total > 0 && !allDone && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-[15px] font-semibold text-slate-900">Video Ucapan Selamat Datang</h2>
+            <span className="text-xs text-slate-500">{ob.doneCount} dari {total} selesai</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(ob.doneCount / total) * 100}%` }} /></div>
+          {ob.videos.map((v, i) => {
+            const done = ob.doneIds.has(v.id);
+            const active = i === currentIdx;
+            const locked = !done && !active;
+            return (
+              <Card key={v.id} className={`p-4 ${locked ? "opacity-70" : ""}`}>
+                {done ? (
+                  <VideoReplay videoId={v.id} kind={v.kind} url={v.url} youtubeId={v.youtubeId} title={v.title}>
+                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${done ? "bg-emerald-50 text-emerald-600" : active ? "bg-brand-50 text-brand-600" : "bg-slate-100 text-slate-400"}`}>
+                    {done ? <CheckCircle2 className="h-5 w-5" /> : locked ? <Lock className="h-4 w-4" /> : <PlayCircle className="h-5 w-5" />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Video {i + 1}</p>
+                    <p className="truncate text-sm font-semibold text-slate-900">{v.title}</p>
+                    {active && v.description && <p className="mt-0.5 text-xs text-slate-500">{v.description}</p>}
+                  </div>
+                  <span className="shrink-0 text-[11px] text-slate-400 sm:text-xs">{done ? "Tonton lagi" : active ? "Ditonton" : "Terkunci"}</span>
+                  </VideoReplay>
+                ) : (
+                  <div className="flex items-center gap-3">
+                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${done ? "bg-emerald-50 text-emerald-600" : active ? "bg-brand-50 text-brand-600" : "bg-slate-100 text-slate-400"}`}>
+                    {done ? <CheckCircle2 className="h-5 w-5" /> : locked ? <Lock className="h-4 w-4" /> : <PlayCircle className="h-5 w-5" />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Video {i + 1}</p>
+                    <p className="truncate text-sm font-semibold text-slate-900">{v.title}</p>
+                    {active && v.description && <p className="mt-0.5 text-xs text-slate-500">{v.description}</p>}
+                  </div>
+                  <span className="shrink-0 text-[11px] text-slate-400 sm:text-xs">{done ? "Tonton lagi" : active ? "Ditonton" : "Terkunci"}</span>
+                  </div>
+                )}
+                {active && <div className="mt-4"><VideoPlayer videoId={v.id} kind={v.kind} url={v.url} youtubeId={v.youtubeId} title={v.title} /></div>}
+              </Card>
+            );
+          })}
+        </section>
+      )}
+
+      <AnalyticsSheet><AnalyticsSection affiliateId={aff.id} /></AnalyticsSheet>
+      </div>
+    </div>
+  );
+}

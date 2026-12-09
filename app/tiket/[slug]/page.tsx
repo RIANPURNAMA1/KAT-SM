@@ -1,0 +1,89 @@
+import { notFound } from "next/navigation";
+import { CalendarDays, MapPin, Ticket } from "lucide-react";
+import { prisma } from "@/lib/db";
+import { fmtDateTime, rupiah } from "@/lib/format";
+import { categoryLabels } from "@/lib/services/event-category";
+import { centralAvailable } from "@/lib/services/ticket";
+import { PublicShell } from "@/components/public/PublicShell";
+import { Alert } from "@/components/ui";
+import { fieldsOf } from "@/lib/event-form";
+import { TicketCheckout } from "@/components/public/TicketCheckout";
+import { HelpButton } from "@/components/public/HelpButton";
+import { getCsWhatsapp } from "@/lib/cs";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const ev = await prisma.event.findUnique({ where: { slug }, select: { name: true } });
+  return { title: ev ? `Tiket ${ev.name}` : "Tiket" };
+}
+
+export default async function TicketPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ ref?: string }> }) {
+  const EVENT_CATEGORY_LABEL = await categoryLabels();
+  const { slug } = await params;
+  const { ref } = await searchParams;
+  const event = await prisma.event.findUnique({
+    where: { slug },
+    include: { ticketTypes: { where: { isActive: true }, orderBy: { normalPrice: "asc" } } },
+  });
+  if (!event || event.status !== "PUBLISHED") notFound();
+  const ended = (event.endAt ?? event.startAt) < new Date();
+
+  // Kuota affiliate (jika datang via referral)
+  const affiliate = ref ? await prisma.affiliate.findUnique({ where: { code: ref.toUpperCase() } }) : null;
+  const validAff = affiliate && affiliate.status === "APPROVED" ? affiliate : null;
+  const quotas = validAff
+    ? await prisma.ticketQuota.findMany({ where: { affiliateId: validAff.id, status: "ACTIVE", remaining: { gt: 0 }, ticketType: { eventId: event.id } } })
+    : [];
+  const options = event.ticketTypes.map((t) => {
+    const q = quotas.find((x) => x.ticketTypeId === t.id);
+    const viaAffiliate = !!q;
+    const available = viaAffiliate ? q!.remaining : centralAvailable(t);
+    return { t, viaAffiliate, available, price: viaAffiliate ? q!.unitSellPrice : t.normalPrice };
+  });
+  const redirectedToCentral = !!validAff && options.some((o) => !o.viaAffiliate);
+  const anyAvailable = options.some((o) => o.available > 0);
+
+  const cs = await getCsWhatsapp();
+
+  return (
+    <PublicShell>
+      <div className="space-y-5">
+        <div className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-3.5 shadow-sm sm:gap-4 sm:p-4">
+          {event.bannerUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={event.bannerUrl} alt={event.name} className="h-16 w-16 shrink-0 rounded-md object-cover sm:h-20 sm:w-20" />
+          ) : (
+            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-md bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-white sm:h-20 sm:w-20"><Ticket className="h-7 w-7 opacity-90" /></div>
+          )}
+          <div className="min-w-0 flex-1">
+            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">{EVENT_CATEGORY_LABEL[event.category]}</span>
+            <h1 className="mt-1 text-base font-bold leading-snug text-slate-900 sm:text-lg">{event.name}</h1>
+            <div className="mt-1 space-y-0.5 text-xs text-slate-600">
+              <p className="flex items-start gap-1.5"><CalendarDays className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" /> <span>{fmtDateTime(event.startAt)} WIB{event.endAt && ` – ${fmtDateTime(event.endAt)} WIB`}</span></p>
+              {event.location && <p className="flex items-start gap-1.5"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" /> <span>{event.location}</span></p>}
+            </div>
+            {event.description && <p className="mt-2 line-clamp-2 whitespace-pre-line border-t border-slate-100 pt-2 text-xs leading-relaxed text-slate-600">{event.description}</p>}
+          </div>
+        </div>
+
+        {ended ? (
+          <Alert tone="red">Event sudah berakhir.</Alert>
+        ) : !anyAvailable || options.length === 0 ? (
+          <Alert tone="red">Tiket belum tersedia atau sudah habis.</Alert>
+        ) : (
+          <TicketCheckout
+            options={options.map((o) => ({ id: o.t.id, name: o.t.name, price: o.price, available: o.available }))}
+            fields={fieldsOf(event.formConfig)}
+            refCode={validAff?.code ?? ""}
+            eventName={event.name}
+            via={validAff && !redirectedToCentral ? validAff.name : undefined}
+            notice={redirectedToCentral ? "Kuota affiliate habis, pembelian dialihkan ke pusat." : undefined}
+          />
+        )}
+      </div>
+      <HelpButton wa={cs.wa} company={cs.company} topic={`tiket ${event.name}`} />
+    </PublicShell>
+  );
+}

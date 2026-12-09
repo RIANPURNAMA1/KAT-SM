@@ -1,0 +1,306 @@
+import { prisma } from "../db";
+import { normalizeWa } from "../utils";
+import { newOrderNo } from "./order";
+import { audit } from "../audit";
+import { notify } from "../notify";
+
+type Actor = { id: number; name: string } | null;
+
+export const QUOTA_STATUS_LABEL: Record<string, string> = {
+  PENDING_PAYMENT: "Menunggu Bayar",
+  ACTIVE: "Aktif",
+  EXHAUSTED: "Habis",
+  EXPIRED: "Kedaluwarsa",
+  CANCELLED: "Dibatalkan",
+};
+export const CLAIM_STATUS_LABEL: Record<string, string> = { PENDING: "Menunggu", APPROVED: "Disetujui", REJECTED: "Ditolak" };
+
+export const centralAvailable = (t: { stock: number; allocated: number; soldCentral: number }) =>
+  Math.max(0, t.stock - t.allocated - t.soldCentral);
+
+/** TICKET-004: affiliate mengajukan pembelian kuota (dicatat admin) → order TICKET_QUOTA + kuota PENDING_PAYMENT. */
+export async function createQuotaPurchase(affiliateId: number, ticketTypeId: number, quantity: number, actor: Actor) {
+  if (!Number.isInteger(quantity) || quantity <= 0) throw new Error("Jumlah tiket harus > 0.");
+  return prisma.$transaction(async (tx) => {
+    const aff = await tx.affiliate.findUniqueOrThrow({ where: { id: affiliateId } });
+    if (aff.status !== "APPROVED") throw new Error("Hanya affiliate berstatus APPROVED yang dapat membeli kuota.");
+    const tt = await tx.ticketType.findUniqueOrThrow({ where: { id: ticketTypeId }, include: { event: true } });
+    if (!tt.isActive) throw new Error("Jenis tiket tidak aktif.");
+    if (tt.event.status !== "PUBLISHED" && tt.event.status !== "DRAFT") throw new Error("Event tidak lagi menerima penjualan.");
+    if (centralAvailable(tt) < quantity) throw new Error(`Stok pusat tidak cukup (tersedia ${centralAvailable(tt)}).`);
+    const total = tt.affiliatePrice * quantity;
+    const order = await tx.order.create({
+      data: {
+        orderNo: newOrderNo("TICKET_QUOTA"),
+        type: "TICKET_QUOTA",
+        affiliateId: aff.id,
+        ticketTypeId: tt.id,
+        quantity,
+        unitPrice: tt.affiliatePrice,
+        grossAmount: total,
+        totalAmount: total,
+        customerName: aff.name,
+        customerWhatsapp: aff.whatsapp,
+        customerEmail: aff.email,
+      },
+    });
+    const quota = await tx.ticketQuota.create({
+      data: {
+        affiliateId: aff.id,
+        ticketTypeId: tt.id,
+        orderId: order.id,
+        quantity,
+        remaining: quantity,
+        unitCost: tt.affiliatePrice,
+        unitSellPrice: tt.normalPrice,
+      },
+    });
+    await audit(actor, "TICKET_QUOTA_REQUESTED", "ticket", quota.id, null, { affiliate: aff.name, ticketType: tt.name, quantity, total, orderNo: order.orderNo }, tx);
+    return { order, quota };
+  });
+}
+
+export interface PublicTicketInput {
+  ticketTypeId: number;
+  quantity: number;
+  name: string;
+  whatsapp: string;
+  email?: string | null;
+  ref?: string | null;
+  gender?: string | null;
+  address?: string | null;
+  province?: string | null;
+  regency?: string | null;
+  motivation?: string | null;
+  extra?: { label: string; value: string }[];
+}
+
+/**
+ * Pembelian tiket publik. Jika `ref` adalah affiliate dengan kuota AKTIF yang cukup → dijual via kuota
+ * affiliate; jika tidak → dialihkan ke pusat (TICKET-012). Kuota/stok dikurangi atomik saat PAID.
+ */
+export async function createTicketOrder(input: PublicTicketInput) {
+  const qty = Math.floor(input.quantity);
+  if (!(qty >= 1 && qty <= 20)) throw new Error("Jumlah tiket 1–20.");
+  const name = input.name.trim();
+  if (name.length < 2) throw new Error("Nama wajib diisi.");
+  const wa = normalizeWa(input.whatsapp);
+  if (wa.length < 10 || wa.length > 15) throw new Error("Nomor WhatsApp tidak valid.");
+
+  const tt = await prisma.ticketType.findUnique({ where: { id: input.ticketTypeId }, include: { event: true } });
+  if (!tt || !tt.isActive || tt.event.status !== "PUBLISHED") throw new Error("Tiket tidak tersedia.");
+  if ((tt.event.endAt ?? tt.event.startAt) < new Date()) throw new Error("Event sudah berakhir.");
+
+  let quota: { id: number; affiliateId: number; unitSellPrice: number } | null = null;
+  let redirectedToCentral = false;
+  if (input.ref) {
+    const aff = await prisma.affiliate.findUnique({ where: { code: input.ref.toUpperCase() } });
+    if (aff && aff.status === "APPROVED") {
+      quota = await prisma.ticketQuota.findFirst({
+        where: { affiliateId: aff.id, ticketTypeId: tt.id, status: "ACTIVE", remaining: { gte: qty } },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, affiliateId: true, unitSellPrice: true },
+      });
+      if (!quota) redirectedToCentral = true;
+    }
+  }
+  if (!quota && centralAvailable(tt) < qty) throw new Error("Maaf, tiket sudah habis.");
+
+  const unitPrice = quota ? quota.unitSellPrice : tt.normalPrice;
+  const total = unitPrice * qty;
+  const order = await prisma.order.create({
+    data: {
+      orderNo: newOrderNo("TICKET"),
+      type: "TICKET",
+      affiliateId: quota?.affiliateId ?? null,
+      ticketTypeId: tt.id,
+      ticketQuotaId: quota?.id ?? null,
+      quantity: qty,
+      unitPrice,
+      grossAmount: total,
+      totalAmount: total,
+      customerName: name,
+      customerWhatsapp: wa,
+      customerEmail: input.email?.trim() || null,
+      customerGender: input.gender === "L" || input.gender === "P" ? input.gender : null,
+      customerAddress: input.address?.trim().slice(0, 300) || null,
+      customerProvince: input.province?.trim().slice(0, 100) || null,
+      customerRegency: input.regency?.trim().slice(0, 100) || null,
+      customerMotivation: input.motivation?.trim().slice(0, 1000) || null,
+      customerExtra: input.extra?.length ? input.extra : undefined,
+    },
+  });
+  return { order, redirectedToCentral };
+}
+
+/** TICKET-011: kuota aktif yang event-nya sudah berakhir → EXPIRED sesuai kebijakan pusat. */
+export async function expireQuotas(actor: Actor) {
+  const policy = (await prisma.setting.findUnique({ where: { key: "ticket_expiry_policy" } }))?.value ?? "FORFEIT";
+  const now = new Date();
+  const quotas = await prisma.ticketQuota.findMany({
+    where: { status: "ACTIVE" },
+    include: { ticketType: { include: { event: true } }, affiliate: true },
+  });
+  let count = 0;
+  for (const q of quotas) {
+    const end = q.ticketType.event.endAt ?? q.ticketType.event.startAt;
+    if (end > now) continue;
+    await prisma.$transaction(async (tx) => {
+      const n = await tx.ticketQuota.updateMany({ where: { id: q.id, status: "ACTIVE" }, data: { status: "EXPIRED", expiredAt: now } });
+      if (n.count === 0) return;
+      if (policy === "RETURN_TO_CENTRAL" && q.remaining > 0) {
+        await tx.ticketType.update({ where: { id: q.ticketTypeId }, data: { allocated: { decrement: q.remaining } } });
+      }
+      await audit(actor, "TICKET_QUOTA_EXPIRED", "ticket", q.id, { status: "ACTIVE", remaining: q.remaining }, { status: "EXPIRED", policy }, tx);
+    });
+    count++;
+  }
+  return { count, policy };
+}
+
+/** TICKET-009: buat klaim hasil penjualan dari tiket terjual (lunas) yang belum diklaim pada sebuah kuota. */
+export async function createClaim(quotaId: number, note: string | null, actor: Actor) {
+  return prisma.$transaction(async (tx) => {
+    const quota = await tx.ticketQuota.findUniqueOrThrow({ where: { id: quotaId }, include: { affiliate: true } });
+    const pending = await tx.ticketClaim.findFirst({ where: { ticketQuotaId: quotaId, status: "PENDING" } });
+    if (pending) throw new Error("Masih ada klaim yang menunggu persetujuan untuk kuota ini.");
+    const sales = await tx.ticketSale.findMany({
+      where: { ticketQuotaId: quotaId, claimed: false, channel: "AFFILIATE", order: { status: "PAID" } },
+    });
+    if (sales.length === 0) throw new Error("Tidak ada penjualan yang belum diklaim.");
+    const amount = sales.reduce((a, s) => a + s.salePrice * s.quantity, 0);
+    const tickets = sales.reduce((a, s) => a + s.quantity, 0);
+    const claim = await tx.ticketClaim.create({
+      data: { affiliateId: quota.affiliateId, ticketQuotaId: quotaId, amount, salesCount: tickets, note },
+    });
+    await audit(actor, "TICKET_CLAIM_CREATED", "ticket", claim.id, null, claim, tx);
+    return claim;
+  });
+}
+
+export async function reviewClaim(claimId: number, approve: boolean, reviewNote: string | null, actor: Actor) {
+  return prisma.$transaction(async (tx) => {
+    const claim = await tx.ticketClaim.findUniqueOrThrow({ where: { id: claimId }, include: { affiliate: true } });
+    const n = await tx.ticketClaim.updateMany({
+      where: { id: claimId, status: "PENDING" },
+      data: { status: approve ? "APPROVED" : "REJECTED", reviewNote, reviewedBy: actor?.name ?? "SYSTEM", reviewedAt: new Date() },
+    });
+    if (n.count === 0) throw new Error("Klaim sudah diproses sebelumnya.");
+    if (approve && claim.ticketQuotaId) {
+      await tx.ticketSale.updateMany({
+        where: { ticketQuotaId: claim.ticketQuotaId, claimed: false, channel: "AFFILIATE", createdAt: { lte: claim.createdAt }, order: { status: "PAID" } },
+        data: { claimed: true },
+      });
+    }
+    await audit(actor, approve ? "TICKET_CLAIM_APPROVED" : "TICKET_CLAIM_REJECTED", "ticket", claimId, { status: "PENDING" }, { status: approve ? "APPROVED" : "REJECTED", reviewNote }, tx);
+    await notify("COMMISSION", approve ? "Klaim tiket disetujui" : "Klaim tiket ditolak", `Klaim Rp${claim.amount.toLocaleString("id-ID")} milik ${claim.affiliate.name} ${approve ? "disetujui" : "ditolak"}.`, "/admin/tickets?tab=claims", tx);
+  });
+}
+
+/** TICKET-013: laporan per jenis tiket. */
+export async function ticketReport(eventId?: number) {
+  const types = await prisma.ticketType.findMany({
+    where: eventId ? { eventId } : {},
+    include: { event: true },
+    orderBy: [{ eventId: "desc" }, { id: "asc" }],
+  });
+  const sales = await prisma.ticketSale.groupBy({
+    by: ["ticketTypeId", "channel"],
+    where: { order: { status: "PAID" }, ...(eventId ? { ticketType: { eventId } } : {}) },
+    _sum: { quantity: true, margin: true },
+  });
+  const revenueRows = await prisma.ticketSale.findMany({
+    where: { order: { status: "PAID" }, ...(eventId ? { ticketType: { eventId } } : {}) },
+    select: { ticketTypeId: true, quantity: true, salePrice: true },
+  });
+  const quotaRemaining = await prisma.ticketQuota.groupBy({
+    by: ["ticketTypeId"],
+    where: { status: "ACTIVE" },
+    _sum: { remaining: true },
+  });
+  return types.map((t) => {
+    const s = (ch: string) => sales.find((r) => r.ticketTypeId === t.id && r.channel === ch);
+    const soldAffiliate = s("AFFILIATE")?._sum.quantity ?? 0;
+    const soldCentral = s("CENTRAL")?._sum.quantity ?? 0;
+    const margin = s("AFFILIATE")?._sum.margin ?? 0;
+    const revenue = revenueRows.filter((r) => r.ticketTypeId === t.id).reduce((a, r) => a + r.quantity * r.salePrice, 0);
+    return {
+      type: t,
+      soldAffiliate,
+      soldCentral,
+      margin,
+      revenue,
+      centralRemaining: centralAvailable(t),
+      affiliateRemaining: quotaRemaining.find((q) => q.ticketTypeId === t.id)?._sum.remaining ?? 0,
+    };
+  });
+}
+
+/** Saldo event milik affiliate: hasil penjualan tiket lunas lewat kuotanya yang belum diklaim. */
+export async function eventSaldo(affiliateId: number, eventId?: number) {
+  const where = { affiliateId, channel: "AFFILIATE", order: { status: "PAID" as const }, ...(eventId ? { ticketType: { eventId } } : {}) };
+  const [claimed, pendingClaims] = await Promise.all([
+    prisma.ticketSale.aggregate({ where: { ...where, claimed: true }, _sum: { margin: true, quantity: true } }),
+    prisma.ticketClaim.findMany({ where: { affiliateId, status: "PENDING", ...(eventId ? { ticketQuota: { ticketType: { eventId } } } : {}) }, select: { amount: true } }),
+  ]);
+  const rows = await prisma.ticketSale.findMany({ where: { ...where, claimed: false }, select: { salePrice: true, quantity: true, margin: true } });
+  const unclaimed = rows.reduce((a, r) => a + r.salePrice * r.quantity, 0);
+  return {
+    /** Hasil penjualan belum diklaim (jumlah yang dibayarkan saat klaim disetujui). */
+    unclaimed,
+    unclaimedTickets: rows.reduce((a, r) => a + r.quantity, 0),
+    unclaimedMargin: rows.reduce((a, r) => a + r.margin, 0),
+    claimedTickets: claimed._sum.quantity ?? 0,
+    pendingAmount: pendingClaims.reduce((a, c) => a + c.amount, 0),
+  };
+}
+
+/** Affiliate mengklaim saldo sebuah event; hanya setelah event berakhir. Satu klaim per kuota. */
+export async function claimEventSaldo(affiliateId: number, eventId: number) {
+  const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId } });
+  const end = event.endAt ?? event.startAt;
+  if (end > new Date()) throw new Error("Saldo event baru bisa diklaim setelah event selesai.");
+  const quotas = await prisma.ticketQuota.findMany({
+    where: { affiliateId, ticketType: { eventId }, sales: { some: { claimed: false, channel: "AFFILIATE", order: { status: "PAID" } } } },
+    select: { id: true },
+  });
+  if (quotas.length === 0) throw new Error("Tidak ada saldo yang bisa diklaim untuk event ini.");
+  let made = 0;
+  let lastError = "";
+  for (const q of quotas) {
+    try { await createClaim(q.id, "Klaim diajukan affiliate setelah event selesai.", null); made++; }
+    catch (e) { lastError = e instanceof Error ? e.message : "Gagal."; }
+  }
+  if (made === 0) throw new Error(lastError || "Tidak ada klaim yang dibuat.");
+  await notify("COMMISSION", "Klaim saldo event baru", `Affiliate mengajukan klaim saldo event "${event.name}".`, "/admin/tickets?tab=claims");
+  return made;
+}
+
+/** Event yang sudah selesai dan masih punya hasil penjualan belum diklaim milik affiliate. */
+export async function claimableEvents(affiliateId: number) {
+  const rows = await prisma.ticketSale.findMany({
+    where: { affiliateId, channel: "AFFILIATE", claimed: false, order: { status: "PAID" } },
+    select: { ticketType: { select: { event: { select: { id: true, startAt: true, endAt: true } } } } },
+  });
+  const now = new Date();
+  const ids = new Set<number>();
+  for (const r of rows) {
+    const ev = r.ticketType.event;
+    if ((ev.endAt ?? ev.startAt) <= now) ids.add(ev.id);
+  }
+  return [...ids];
+}
+
+/** Ajukan klaim untuk semua event yang sudah selesai sekaligus (dari dashboard). */
+export async function claimAllEventSaldo(affiliateId: number) {
+  const ids = await claimableEvents(affiliateId);
+  if (ids.length === 0) throw new Error("Belum ada saldo event yang bisa diklaim. Klaim dibuka setelah event selesai.");
+  let made = 0;
+  let lastError = "";
+  for (const id of ids) {
+    try { made += await claimEventSaldo(affiliateId, id); }
+    catch (e) { lastError = e instanceof Error ? e.message : "Gagal."; }
+  }
+  if (made === 0) throw new Error(lastError || "Tidak ada klaim yang dibuat.");
+  return made;
+}

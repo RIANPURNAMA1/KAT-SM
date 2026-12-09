@@ -1,0 +1,210 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { EventStatus, type Prisma } from "@prisma/client";
+import { prisma } from "@/lib/db";
+import { requireAction } from "@/lib/auth";
+import { audit } from "@/lib/audit";
+import { notify } from "@/lib/notify";
+import { fail, type ActionState } from "@/lib/action";
+import { saveUpload } from "@/lib/upload";
+import { fromLocalInput } from "@/lib/format";
+import { normalizeWa, optStr, str, toInt } from "@/lib/utils";
+import { sanitizeFields } from "@/lib/event-form";
+import { uniqueSlug } from "@/lib/services/event";
+
+
+/** EVENT-001/002/005/006/007 */
+export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const id = toInt(fd.get("id"));
+    const admin = await requireAction("event", id ? "update" : "create");
+    const name = str(fd.get("name"));
+    const category = str(fd.get("category"));
+    const startAt = fromLocalInput(str(fd.get("startAt")));
+    const endAt = fromLocalInput(str(fd.get("endAt")));
+    if (name.length < 3) throw new Error("Nama event minimal 3 karakter.");
+    if (!(await prisma.eventCategoryItem.findUnique({ where: { key: category } }))) throw new Error("Kategori tidak valid.");
+    if (!startAt) throw new Error("Tanggal & waktu mulai wajib diisi.");
+    if (endAt && endAt < startAt) throw new Error("Waktu selesai harus setelah waktu mulai.");
+    const capacity = Math.max(0, toInt(fd.get("capacity")));
+    const isPaid = str(fd.get("isPaid")) === "1";
+    // Event berbayar: jenis tiket disusun di form; harga event = harga normal tiket termurah.
+    type TicketIn = { id?: number; name: string; normalPrice: number; affiliatePrice: number; stock: number };
+    let tickets: TicketIn[] = [];
+    if (isPaid) {
+      try { tickets = JSON.parse(str(fd.get("tickets")) || "[]"); } catch { throw new Error("Data tiket tidak valid."); }
+      if (!Array.isArray(tickets) || tickets.length === 0) throw new Error("Event berbayar perlu minimal satu jenis tiket.");
+      tickets = tickets.map((t) => ({ id: t.id ? Number(t.id) : undefined, name: String(t.name ?? "").trim(), normalPrice: Math.floor(Number(t.normalPrice)), affiliatePrice: Math.floor(Number(t.affiliatePrice)), stock: Math.floor(Number(t.stock)) }));
+      for (const t of tickets) {
+        if (t.name.length < 2) throw new Error("Nama jenis tiket wajib diisi.");
+        if (!(t.normalPrice >= 1000 && t.normalPrice <= 100_000_000)) throw new Error(`Harga normal tiket "${t.name}" harus Rp1.000–Rp100.000.000.`);
+        if (!(t.affiliatePrice >= 0) || t.affiliatePrice > t.normalPrice) throw new Error(`Harga affiliate tiket "${t.name}" tidak boleh melebihi harga normal.`);
+        if (!(t.stock >= 1)) throw new Error(`Stok tiket "${t.name}" minimal 1.`);
+      }
+    }
+    const price = isPaid ? Math.min(...tickets.map((t) => t.normalPrice)) : 0;
+    const slug = await uniqueSlug("event", str(fd.get("slug")) || name, id || undefined);
+    const banner = await saveUpload(fd.get("banner"), "banners");
+
+    const data = {
+      name,
+      slug,
+      category,
+      description: optStr(fd.get("description")),
+      startAt,
+      endAt,
+      location: optStr(fd.get("location")),
+      groupUrl: (() => { const g = optStr(fd.get("groupUrl")); if (g && !/^https?:\/\//i.test(g)) throw new Error("Link grup harus diawali http:// atau https://"); return g; })(),
+      capacity,
+      isPaid,
+      price,
+      formConfig: (() => { try { return sanitizeFields(JSON.parse(str(fd.get("formConfig")) || "null")) as unknown as Prisma.InputJsonValue; } catch { throw new Error("Susunan form pendaftaran tidak valid."); } })(),
+      ...(banner ? { bannerUrl: banner } : {}),
+    };
+    let eventId = id;
+    if (id) {
+      const before = await prisma.event.findUniqueOrThrow({ where: { id } });
+      const after = await prisma.event.update({ where: { id }, data });
+      await audit(admin, "EVENT_UPDATED", "event", id, before, after);
+    } else {
+      const ev = await prisma.event.create({ data });
+      eventId = ev.id;
+      await audit(admin, "EVENT_CREATED", "event", ev.id, null, ev);
+    }
+    await syncTickets(admin, eventId, isPaid, tickets);
+    return { ok: true, message: "Event tersimpan." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Samakan jenis tiket event dengan isian form: ubah, tambah, dan hapus/nonaktifkan yang dibuang. */
+async function syncTickets(admin: { id: number; name: string }, eventId: number, isPaid: boolean, tickets: { id?: number; name: string; normalPrice: number; affiliatePrice: number; stock: number }[]) {
+  const existing = await prisma.ticketType.findMany({ where: { eventId } });
+  if (!isPaid) {
+    // Event gratis: tidak ada penjualan tiket; nonaktifkan semua jenis tiket aktif.
+    await prisma.ticketType.updateMany({ where: { eventId, isActive: true }, data: { isActive: false } });
+    return;
+  }
+  const keep = new Set<number>();
+  for (const t of tickets) {
+    const cur = t.id ? existing.find((e) => e.id === t.id) : undefined;
+    if (cur) {
+      if (t.stock < cur.allocated + cur.soldCentral) throw new Error(`Stok "${t.name}" minimal ${cur.allocated + cur.soldCentral} (sudah dialokasikan/terjual).`);
+      const after = await prisma.ticketType.update({ where: { id: cur.id }, data: { name: t.name, normalPrice: t.normalPrice, affiliatePrice: t.affiliatePrice, stock: t.stock, isActive: true } });
+      keep.add(cur.id);
+      await audit(admin, "TICKET_TYPE_UPDATED", "ticket", cur.id, cur, after);
+    } else {
+      const c = await prisma.ticketType.create({ data: { eventId, name: t.name, normalPrice: t.normalPrice, affiliatePrice: t.affiliatePrice, stock: t.stock } });
+      keep.add(c.id);
+      await audit(admin, "TICKET_TYPE_CREATED", "ticket", c.id, null, c);
+    }
+  }
+  for (const e of existing.filter((x) => x.isActive && !keep.has(x.id))) {
+    const used = e.allocated > 0 || e.soldCentral > 0 || (await prisma.order.count({ where: { ticketTypeId: e.id } })) > 0 || (await prisma.ticketQuota.count({ where: { ticketTypeId: e.id } })) > 0;
+    if (used) await prisma.ticketType.update({ where: { id: e.id }, data: { isActive: false } });
+    else await prisma.ticketType.delete({ where: { id: e.id } });
+    await audit(admin, used ? "TICKET_TYPE_DEACTIVATED" : "TICKET_TYPE_DELETED", "ticket", e.id, e, null);
+  }
+}
+
+/** EVENT-003: hanya event DRAFT yang boleh dihapus. */
+export async function deleteEvent(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const admin = await requireAction("event", "delete");
+    const id = toInt(fd.get("id"));
+    const ev = await prisma.event.findUniqueOrThrow({ where: { id }, include: { _count: { select: { participants: true, ticketTypes: true } } } });
+    if (ev.status !== "DRAFT") throw new Error("Hanya event berstatus Draft yang dapat dihapus.");
+    if (ev._count.participants > 0) throw new Error("Event sudah memiliki peserta.");
+    const orders = await prisma.order.count({ where: { ticketType: { eventId: id } } });
+    if (orders > 0) throw new Error("Event sudah memiliki transaksi tiket.");
+    await prisma.event.delete({ where: { id } });
+    await audit(admin, "EVENT_DELETED", "event", id, ev, null);
+  } catch (e) {
+    return fail(e);
+  }
+  redirect("/admin/events");
+}
+
+/** EVENT-004: publish / selesai / batal / kembali draft. */
+export async function setEventStatus(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const admin = await requireAction("event", "update");
+    const id = toInt(fd.get("id"));
+    const status = str(fd.get("status")) as EventStatus;
+    if (!Object.values(EventStatus).includes(status)) throw new Error("Status tidak valid.");
+    const before = await prisma.event.findUniqueOrThrow({ where: { id } });
+    const after = await prisma.event.update({
+      where: { id },
+      data: { status, ...(status === "PUBLISHED" && !before.publishedAt ? { publishedAt: new Date() } : {}) },
+    });
+    await audit(admin, status === "PUBLISHED" ? "EVENT_PUBLISHED" : `EVENT_${status}`, "event", id, { status: before.status }, { status });
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** EVENT-008: kehadiran peserta. */
+export async function setParticipantStatus(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const admin = await requireAction("event", "update");
+    const id = toInt(fd.get("id"));
+    const status = str(fd.get("status"));
+    if (!["REGISTERED", "ATTENDED", "CANCELLED"].includes(status)) throw new Error("Status tidak valid.");
+    const before = await prisma.eventParticipant.findUniqueOrThrow({ where: { id } });
+    await prisma.eventParticipant.update({ where: { id }, data: { status } });
+    await audit(admin, "PARTICIPANT_STATUS", "event", before.eventId, { participant: id, status: before.status }, { participant: id, status });
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Tambah peserta manual (mis. undangan / event gratis). */
+export async function addParticipant(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const admin = await requireAction("event", "update");
+    const eventId = toInt(fd.get("eventId"));
+    const name = str(fd.get("name"));
+    const wa = normalizeWa(str(fd.get("whatsapp")));
+    if (name.length < 2) throw new Error("Nama wajib diisi.");
+    if (wa.length < 10) throw new Error("Nomor WhatsApp tidak valid.");
+    const ev = await prisma.event.findUniqueOrThrow({ where: { id: eventId } });
+    if (ev.capacity > 0) {
+      const count = await prisma.eventParticipant.count({ where: { eventId, status: { not: "CANCELLED" } } });
+      if (count >= ev.capacity) throw new Error("Kapasitas event sudah penuh.");
+    }
+    const p = await prisma.eventParticipant.create({ data: { eventId, name, whatsapp: wa, email: optStr(fd.get("email")) } });
+    await audit(admin, "PARTICIPANT_ADDED", "event", eventId, null, p);
+    return { ok: true, message: "Peserta ditambahkan." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Notifikasi event yang akan berlangsung ≤ 3 hari (dedupe 24 jam). */
+export async function checkUpcomingEvents(_: ActionState, __: FormData): Promise<ActionState> {
+  try {
+    await requireAction("event", "view");
+    const now = new Date();
+    const events = await prisma.event.findMany({
+      where: { status: "PUBLISHED", startAt: { gte: now, lte: new Date(now.getTime() + 3 * 86400_000) } },
+    });
+    let created = 0;
+    for (const ev of events) {
+      const link = `/admin/events/${ev.id}`;
+      const exists = await prisma.notification.findFirst({
+        where: { type: "EVENT_SOON", link, createdAt: { gte: new Date(now.getTime() - 86400_000) } },
+      });
+      if (exists) continue;
+      const days = Math.max(0, Math.ceil((ev.startAt.getTime() - now.getTime()) / 86400_000));
+      await notify("EVENT_SOON", "Event segera berlangsung", `${ev.name} akan berlangsung ${days === 0 ? "hari ini" : `dalam ${days} hari`}.`, link);
+      created++;
+    }
+    return { ok: true, message: created ? `${created} notifikasi event dibuat.` : "Tidak ada event baru yang mendekati tanggal pelaksanaan." };
+  } catch (e) {
+    return fail(e);
+  }
+}
