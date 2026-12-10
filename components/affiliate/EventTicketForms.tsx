@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Loader2 } from "lucide-react";
-import { buyTicketQuota, claimAllSaldoEvent, claimSaldoEvent, type EventActionState } from "@/app/affiliate/event-actions";
+import { buyPoolTickets, buyTicketQuota, claimAllSaldoEvent, claimSaldoEvent, type EventActionState } from "@/app/affiliate/event-actions";
 
 const note = (s: EventActionState) =>
   s?.error ? <p className="mt-2 rounded-md bg-red-50 px-3 py-2 text-xs text-red-700">{s.error}</p>
@@ -20,6 +20,24 @@ export function BuyQuotaForm({ ticketTypeId, max }: { ticketTypeId: number; max:
           {pending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {max < 1 ? "Stok habis" : "Beli tiket"}
         </button>
       </div>
+      {note(state)}
+    </form>
+  );
+}
+
+/** Form beli dari sisa tiket affiliate lain (acak). max = min(sisa pool, waiting list Anda). */
+export function BuyPoolForm({ ticketTypeId, max, reason }: { ticketTypeId: number; max: number; reason: string }) {
+  const [state, action, pending] = useActionState(buyPoolTickets, null);
+  return (
+    <form action={action} className="flex flex-col items-stretch gap-1.5">
+      <div className="flex items-center gap-2">
+        <input type="hidden" name="ticketTypeId" value={ticketTypeId} />
+        <input type="number" name="quantity" min={1} max={Math.max(1, max)} defaultValue={max > 0 ? max : 1} disabled={max < 1} className="h-10 w-20 rounded-full border border-slate-200 bg-white px-3 text-center text-sm outline-none focus:border-brand-500 disabled:bg-slate-50" aria-label="Jumlah tiket dari sisa" />
+        <button type="submit" disabled={pending || max < 1} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-[13px] font-semibold text-white disabled:opacity-50">
+          {pending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {max < 1 ? "Belum bisa dibeli" : "Beli dari sisa tiket"}
+        </button>
+      </div>
+      {max < 1 && <p className="text-[11px] text-slate-500">{reason}</p>}
       {note(state)}
     </form>
   );

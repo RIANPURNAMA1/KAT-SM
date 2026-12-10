@@ -21,7 +21,7 @@ const PILLS = [
 
 function RoundIcon({ href, title, children, dot }: { href: string; title: string; children: React.ReactNode; dot?: number }) {
   return (
-    <Link href={href} title={title} className="relative grid h-10 w-10 place-items-center rounded-full border border-slate-200/80 bg-white text-ink-700 transition hover:border-slate-300 hover:text-ink">
+    <Link href={href} title={title} className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200/80 sm:h-10 sm:w-10 bg-white text-ink-700 transition hover:border-slate-300 hover:text-ink">
       {children}
       {!!dot && dot > 0 && (
         <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-white bg-rose-500 px-1 text-[9px] font-bold text-white">
@@ -52,11 +52,11 @@ export function Topbar({ admin, unread, pendingPayments, groups, badges, canSett
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-3 border-b border-slate-200/70 bg-white/85 px-2 backdrop-blur">
-        <button className="grid h-10 w-10 place-items-center rounded-full border border-slate-200/80 bg-white text-ink-700 lg:hidden" onClick={() => setDrawer(true)} aria-label="Menu">
+      <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-2 border-b border-slate-200/70 bg-white/85 px-2 backdrop-blur sm:gap-3">
+        <button className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200/80 bg-white text-ink-700 sm:h-10 sm:w-10 lg:hidden" onClick={() => setDrawer(true)} aria-label="Menu">
           <Menu className="h-5 w-5" />
         </button>
-        <Link href="/admin" className="shrink-0"><Logo /></Link>
+        <Link href="/admin" className="shrink-0"><span className="sm:hidden"><Logo compact /></span><span className="hidden sm:block"><Logo /></span></Link>
 
         <nav className="mx-auto hidden items-center gap-1.5 md:flex">
           {PILLS.map((p) => (
@@ -82,8 +82,8 @@ export function Topbar({ admin, unread, pendingPayments, groups, badges, canSett
           </Link>
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 md:ml-0">
-          <ThemeToggle />
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2 md:ml-0">
+          <span className="hidden sm:block"><ThemeToggle /></span>
           <RoundIcon href="/admin/search" title="Pencarian global"><Search className="h-[17px] w-[17px]" strokeWidth={1.8} /></RoundIcon>
           <RoundIcon href="/admin/payments?status=PENDING_VERIFICATION" title="Pembayaran menunggu verifikasi" dot={pendingPayments}>
             <Mail className="h-[17px] w-[17px]" strokeWidth={1.8} />
@@ -93,8 +93,8 @@ export function Topbar({ admin, unread, pendingPayments, groups, badges, canSett
             <RoundIcon href="/admin/help" title="Bantuan"><CircleHelp className="h-[17px] w-[17px]" strokeWidth={1.8} /></RoundIcon>
             {canSettings && <RoundIcon href="/admin/settings" title="Pengaturan"><Settings className="h-[17px] w-[17px]" strokeWidth={1.8} /></RoundIcon>}
           </span>
-          <Link href="/admin/profile" className="ml-1 flex items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-2 hover:bg-white/60">
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-xs font-bold text-white ring-2 ring-white">{initials}</span>
+          <Link href="/admin/profile" className="flex shrink-0 items-center gap-2.5 rounded-full py-0.5 pl-0.5 hover:bg-white/60 sm:ml-1 lg:pr-2">
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-xs font-bold text-white ring-2 ring-white sm:h-10 sm:w-10">{initials}</span>
             <span className="hidden text-left leading-tight lg:block">
               <span className="block text-sm font-semibold text-ink">{admin.name}</span>
               <span className="block text-xs text-ink-500">{admin.roleName}</span>
@@ -109,7 +109,10 @@ export function Topbar({ admin, unread, pendingPayments, groups, badges, canSett
           <div className="app-frame h-full w-72 rounded-r-[28px] p-4" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between">
               <Logo />
-              <button onClick={() => setDrawer(false)} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-ink-700"><X className="h-4 w-4" /></button>
+              <div className="flex items-center gap-2">
+                <span className="sm:hidden"><ThemeToggle /></span>
+                <button onClick={() => setDrawer(false)} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-ink-700"><X className="h-4 w-4" /></button>
+              </div>
             </div>
             <div className="h-[calc(100%-3.5rem)]">
               <Sidebar groups={groups} badges={badges} canSettings={canSettings} onNavigate={() => setDrawer(false)} expanded />

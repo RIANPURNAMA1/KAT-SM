@@ -68,7 +68,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   // Ringkasan leads (donat)
   const fu = (s: string[]) => d.followUp.filter((f) => s.includes(f.status)).reduce((n, f) => n + f.count, 0);
   const donut = [
-    { label: "Konversi", value: fu(["CONVERTED"]), color: "#365ADD" },
+    { label: "Konversi", value: fu(["CONVERTED"]), color: "#025B95" },
     { label: "Dalam proses", value: fu(["CONTACTED", "INTERESTED", "FOLLOW_UP"]), color: "#FB923C" },
     { label: "Baru", value: fu(["NEW"]), color: "#C9D2E0" },
     { label: "Tidak tertarik", value: fu(["NOT_INTERESTED"]), color: "#94A3B8" },

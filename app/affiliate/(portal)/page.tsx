@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { type LucideIcon, BarChart3, Briefcase, CalendarDays, Send, Sparkles, Clock, GraduationCap, Lock, CheckCircle2, UserRound, PlayCircle, MessageCircle, FolderOpen, XCircle, PauseCircle, ShoppingCart, Coins, Wallet, SlidersHorizontal } from "lucide-react";
+import { ComingSoonTile } from "@/components/affiliate/ComingSoonTile";
+import { type LucideIcon, BarChart3, Briefcase, CalendarDays, Clock, FileText, Trophy, Lock, CheckCircle2, UserRound, PlayCircle, MessageCircle, FolderOpen, XCircle, PauseCircle, ShoppingCart, Coins, Wallet, SlidersHorizontal, Wrench } from "lucide-react";
 import { HighlightCarousel } from "@/components/affiliate/HighlightCarousel";
-import { EventButton, OfferCard } from "@/components/affiliate/OfferSlide";
+import { EventButton, OfferCard, SlideImage } from "@/components/affiliate/OfferSlide";
 import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { fmtDate, number, rupiah } from "@/lib/format";
@@ -73,15 +74,15 @@ export default async function AffiliateHome() {
     program: { balance: bal.available, lines: [{ label: "Total komisi", amount: bal.credited }, { label: "Dipakai iklan", amount: bal.allocated + bal.spent }] },
     event: { balance: eventSales.unclaimed, tickets: eventSales.unclaimedTickets + eventSales.claimedTickets, claimable: claimableIds.length > 0 && eventSales.pendingAmount === 0, pending: eventSales.pendingAmount },
   };
-  const shortcuts: { label: string; icon: LucideIcon; href: string; tone: string; external?: boolean; disabled?: boolean }[] = [
+  const shortcuts: { label: string; icon: LucideIcon; href: string; tone: string; external?: boolean; disabled?: boolean; img?: string; soon?: boolean }[] = [
     { label: "Grup KAT SM", icon: MessageCircle, href: ob.groupUrl ?? "#", tone: "text-emerald-600", external: true, disabled: !ob.groupUrl },
-    { label: "Bank Materi", icon: FolderOpen, href: ob.materialsUrl ?? "#", tone: "text-amber-600", external: true, disabled: !ob.materialsUrl },
+    { label: "SM-Class", icon: FolderOpen, href: ob.materialsUrl ?? "#", tone: "text-amber-600", external: true, disabled: !ob.materialsUrl },
     { label: "Program", icon: Briefcase, href: "/affiliate/program", tone: "text-primary" },
     { label: "Event", icon: CalendarDays, href: "/affiliate/events", tone: "text-violet-700" },
-    { label: "Bank Konten", icon: Send, href: "/affiliate/tools/bank-konten", tone: "text-pink-600" },
-    { label: "Amunisi", icon: Sparkles, href: "/affiliate/tools/amunisi", tone: "text-orange-600" },
-    { label: "Laporan Iklan", icon: BarChart3, href: "/affiliate/laporan-iklan", tone: "text-sky-700" },
-    { label: "Kelas Materi", icon: GraduationCap, href: "/affiliate/kelas", tone: "text-primary" },
+    { label: "Tools", icon: Wrench, href: "/affiliate/tools", tone: "text-pink-600" },
+    { label: "Laporan Iklan", icon: BarChart3, href: "/affiliate/laporan-iklan", tone: "text-sky-700", soon: true },
+    { label: "E-Form Enagic", icon: FileText, href: ob.eformUrl ?? "#", tone: "text-primary", external: true, disabled: !ob.eformUrl, img: "/logo-enegic.png", soon: true },
+    { label: "Enagic Rank", icon: Trophy, href: ob.rankUrl ?? "#", tone: "text-primary", external: true, disabled: !ob.rankUrl, img: "/logo-enegic.png", soon: true },
   ];
   const dl = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
   const day = (d: Date) => d.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric" });
@@ -97,7 +98,7 @@ export default async function AffiliateHome() {
   return (
     <div className="space-y-4">
       {/* ===== Mobile: pita biru (pencarian) menyambung header ===== */}
-      <div className="-mx-4 -mt-3 bg-primary px-4 pb-14 pt-1 lg:hidden">
+      <div className="-mx-4 -mt-3 bg-primary px-4 pb-14 pt-3 lg:hidden">
         <div className="flex gap-2.5">
           <FeatureSearch className="min-w-0 flex-1" variant="band" />
           <EventButton event="open-analytics" label="Analitik Dashboard"
@@ -149,7 +150,7 @@ export default async function AffiliateHome() {
                 value={<p className="text-[26px] font-extrabold leading-none tracking-tight text-ink">{day(nextEvent.startAt)}<span className="ml-1 text-sm font-semibold uppercase text-ink-500">{mon(nextEvent.startAt)}</span></p>}
                 sub={nextEvent.location ? <p className="mt-1 truncate text-[10.5px] text-ink-500">{nextEvent.location}</p> : undefined}
                 action={{ label: "Promosikan", href: `/affiliate/events/${nextEvent.id}` }}
-                visual={<div className="h-full w-full [&>*]:!aspect-auto [&>*]:h-full [&>*]:w-full"><EventThumb url={nextEvent.bannerUrl} name={nextEvent.name} /></div>}
+                visual={nextEvent.bannerUrl ? <SlideImage url={nextEvent.bannerUrl} alt={nextEvent.name} /> : <div className="h-full w-full [&>*]:!aspect-auto [&>*]:h-full [&>*]:w-full"><EventThumb url={null} name={nextEvent.name} /></div>}
               />
             ) : null}
           </HighlightCarousel>
@@ -162,9 +163,10 @@ export default async function AffiliateHome() {
           <Head title="Menu Cepat" href="/affiliate/bantuan" label="Bantuan" />
           <div className="grid grid-cols-4 gap-x-2 gap-y-4">
             {shortcuts.map((sc) => {
+              if (sc.soon) return <ComingSoonTile key={sc.label} label={sc.label} icon={sc.img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={sc.img} alt="" className="h-[34px] w-[34px] object-contain" /> : <sc.icon className="h-[26px] w-[26px]" strokeWidth={2} />} />;
               const body = (
                 <>
-                  <span className={`grid h-[62px] w-[62px] place-items-center rounded-full bg-slate-100 transition active:scale-90 ${sc.tone} ${sc.disabled ? "opacity-40" : ""}`}><sc.icon className="h-[26px] w-[26px]" strokeWidth={2} /></span>
+                  <span className={`grid h-[62px] w-[62px] place-items-center rounded-full bg-slate-100 transition active:scale-90 ${sc.tone} ${sc.disabled ? "opacity-40" : ""}`}>{sc.img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={sc.img} alt="" className="h-[34px] w-[34px] object-contain" /> : <sc.icon className="h-[26px] w-[26px]" strokeWidth={2} />}</span>
                   <span className="w-full truncate text-center text-[11.5px] font-medium leading-tight text-ink-700">{sc.label}</span>
                 </>
               );

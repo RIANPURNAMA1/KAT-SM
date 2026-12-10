@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, CalendarDays, CheckCircle2, MapPin, Users, Wallet, Ticket, Link2, CreditCard, Clock, Hourglass, XCircle } from "lucide-react";
+import { ArrowLeft, CalendarDays, CheckCircle2, MapPin, Users, Wallet, Ticket, Link2, CreditCard, Clock, Hourglass, XCircle, Lock } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { fmtDate, fmtDateTime, number, rupiah } from "@/lib/format";
 import { categoryLabels } from "@/lib/services/event-category";
 import { Card, EmptyRow, Table, Td, Th, THead } from "@/components/ui";
 import { CopyLink } from "../../../CopyLink";
-import { centralAvailable, eventSaldo, QUOTA_STATUS_LABEL, CLAIM_STATUS_LABEL } from "@/lib/services/ticket";
+import { centralAvailable, eventSaldo, poolOpenAt, poolOpenLabel, poolOverview, QUOTA_STATUS_LABEL, CLAIM_STATUS_LABEL } from "@/lib/services/ticket";
 import { ClaimButton } from "@/components/affiliate/EventTicketForms";
 import { EventTabs } from "@/components/affiliate/EventTabs";
+import { PromoMaterialList } from "@/components/affiliate/PromoMaterialList";
 import { TicketCard } from "@/components/affiliate/TicketCard";
 import { EventLinkForm } from "@/components/affiliate/EventLinkForm";
 import { ActionButton } from "@/components/forms";
@@ -30,7 +31,7 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
   if (!event) notFound();
 
   const typeIds = event.ticketTypes.map((t) => t.id);
-  const [saldo, claims, quotas, sales, participants, pendingOrders, eventLinks] = await Promise.all([
+  const [saldo, claims, quotas, sales, participants, pendingOrders, eventLinks, waitOrders, promo, pool] = await Promise.all([
     eventSaldo(aff.id, event.id),
     prisma.ticketClaim.findMany({ where: { affiliateId: aff.id, ticketQuota: { ticketType: { eventId: event.id } } }, orderBy: { createdAt: "desc" }, take: 10 }),
     prisma.ticketQuota.findMany({ where: { affiliateId: aff.id, ticketTypeId: { in: typeIds } }, orderBy: { createdAt: "desc" }, include: { ticketType: { select: { name: true } }, order: { select: { orderNo: true, status: true, createdAt: true, paidAt: true, totalAmount: true, payments: { where: { method: "MANUAL" }, orderBy: { createdAt: "desc" }, take: 1, select: { status: true, rejectReason: true, createdAt: true } } } } } }),
@@ -38,12 +39,23 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
     prisma.eventParticipant.findMany({ where: { eventId: event.id, affiliateId: aff.id }, orderBy: { createdAt: "desc" }, take: 100 }),
     prisma.order.findMany({ where: { type: "TICKET", affiliateId: aff.id, ticketTypeId: { in: typeIds }, status: { in: ["PENDING_PAYMENT", "PENDING_VERIFICATION"] } }, orderBy: { createdAt: "desc" }, take: 50, include: { ticketType: { select: { name: true } } } }),
     prisma.eventLink.findMany({ where: { affiliateId: aff.id, eventId: event.id }, orderBy: { createdAt: "asc" } }),
+    // Waiting list: pembeli lewat link affiliate ini yang kuotanya tidak cukup, sehingga dialihkan ke stok pusat.
+    prisma.order.findMany({
+      where: { type: "TICKET", waitlistAffiliateId: aff.id, ticketTypeId: { in: typeIds }, ticketQuotaId: null, status: { notIn: ["CANCELLED", "FAILED"] } },
+      orderBy: { createdAt: "desc" }, take: 200,
+      select: { id: true, orderNo: true, customerName: true, customerWhatsapp: true, customerEmail: true, quantity: true, status: true, createdAt: true, ticketType: { select: { name: true } } },
+    }),
+    // Amunisi promosi khusus event ini
+    prisma.promoMaterial.findMany({ where: { isActive: true, eventId: event.id }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),
+    // Sisa tiket affiliate lain + waiting list milik sendiri per jenis tiket
+    poolOverview(aff.id, event.id),
   ]);
   const quotaLeft = quotas.filter((q) => q.status === "ACTIVE").reduce((s, q) => s + q.remaining, 0);
-  const ticketsSold = sales.reduce((s, x) => s + x.quantity, 0);
-  const margin = sales.reduce((s, x) => s + x.margin, 0);
+  const waitPeople = new Set(waitOrders.map((o) => o.customerWhatsapp)).size;
   const ended = (event.endAt ?? event.startAt) < new Date();
+  const poolOpen = poolOpenAt(event) <= new Date();
   // Berbayar bila ditandai berbayar ATAU ada jenis tiket aktif yang berharga.
+  const hasQuota = quotas.some((q) => q.status === "ACTIVE" || q.status === "EXHAUSTED");
   const needsPurchase = event.isPaid || event.ticketTypes.some((t) => t.normalPrice > 0);
   const link = `/tiket/${event.slug}?ref=${aff.code}`;
   const pending = quotas.filter((q) => q.status === "PENDING_PAYMENT");
@@ -75,7 +87,7 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
     ...participants.map((p) => ({ key: `p${p.id}`, name: p.name, wa: p.whatsapp, email: p.email, ticket: p.ticketCode, invoice: null as string | null, status: (PSTAT[p.status] ?? [p.status, "bg-slate-100 text-slate-600"])[0], tone: (PSTAT[p.status] ?? [p.status, "bg-slate-100 text-slate-600"])[1], at: p.createdAt })),
   ];
   const stat = (label: string, value: string, tone = "text-ink") => (
-    <div className="rounded-md border border-white/80 bg-white/85 px-3 py-2.5 shadow-card"><p className="text-[11px] text-ink-500">{label}</p><p className={`mt-0.5 truncate text-lg font-bold tracking-tight ${tone}`}>{value}</p></div>
+    <div className="rounded-md border border-white/80 bg-white/85 px-3 py-2.5 shadow-card">{label && <p className="text-[11px] text-ink-500">{label}</p>}<p className={`${label ? "mt-0.5 " : "py-1.5 "}truncate text-lg font-bold tracking-tight ${tone}`}>{value}</p></div>
   );
   const quotaTone = (st: string) => st === "ACTIVE" ? "bg-emerald-50 text-emerald-700" : st === "PENDING_PAYMENT" ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-600";
 
@@ -107,38 +119,52 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
       {/* Statistik */}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {stat("Peserta dari Anda", number(participants.length))}
-        {stat("Tiket terjual", number(ticketsSold))}
+        {stat("", rupiah(saldo.unclaimed), "text-emerald-600")}
         {stat("Sisa kuota tiket", number(quotaLeft), "text-amber-600")}
-        {stat("Untung", rupiah(margin), "text-emerald-600")}
+        {stat("Waiting list", `${number(waitPeople)} orang`, waitPeople > 0 ? "text-primary" : "text-ink")}
       </div>
 
       {/* Link promosi */}
-      <Card className="p-4">
-        <h2 className="text-[15px] font-semibold text-slate-900">Link promosi event</h2>
-        <p className="mt-0.5 text-xs text-slate-500">Buat link berbeda untuk tiap platform. Pendaftar lewat link ini tercatat atas nama Anda.</p>
-        <div className="mt-3 space-y-3">
-          <div className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200/80 bg-slate-50 p-3">
-            <div className="min-w-0 flex-1"><p className="text-xs font-semibold text-slate-700">Link utama</p><p className="truncate font-mono text-xs text-slate-500">{link}</p></div>
-            <CopyLink path={link} />
+      {/* Link promosi: event berbayar baru terbuka setelah affiliate punya kuota tiket aktif */}
+      {needsPurchase && !hasQuota ? (
+        <Card className="p-4">
+          <div className="flex items-start gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-50 text-amber-600"><Lock className="h-4 w-4" /></span>
+            <div className="min-w-0">
+              <h2 className="text-[15px] font-semibold text-slate-900">Link promosi event</h2>
+              <p className="mt-0.5 text-xs text-slate-500">Beli tiket dulu, lalu bagikan link Anda. Setiap pendaftar yang membeli lewat link Anda memakai tiket yang Anda beli.</p>
+              <p className="mt-2 text-[11px] text-ink-500">Link promosi terbuka setelah pembelian tiket Anda dikonfirmasi admin.</p>
+            </div>
           </div>
-          <EventLinkForm eventId={event.id} />
-          <ul className="divide-y divide-slate-100 rounded-md border border-slate-200/80 bg-white/70">
-            {eventLinks.length === 0 && <li className="px-4 py-6 text-center text-xs text-slate-500">Belum ada link promosi. Buat dengan nama platform di atas.</li>}
-            {eventLinks.map((l) => (
-              <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold text-ink">{l.label}</p>
-                  <p className="truncate font-mono text-[11px] text-slate-400">{`${link}&utm_source=${l.source}`}</p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <CopyLink path={`${link}&utm_source=${l.source}`} />
-                  <ActionButton action={deleteEventLink} fields={{ id: l.id }} label="Hapus" variant="danger" title="Hapus link?" confirm={`Hapus link "${l.label}"? Link yang sudah dibagikan tetap membawa pendaftar atas nama Anda.`} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Card>
+        </Card>
+      ) : (
+      <Card className="p-4">
+          <h2 className="text-[15px] font-semibold text-slate-900">Link promosi event</h2>
+          <p className="mt-0.5 text-xs text-slate-500">Buat link berbeda untuk tiap platform. Pendaftar lewat link ini tercatat atas nama Anda.</p>
+          <div className="mt-3 space-y-3">
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200/80 bg-slate-50 p-3">
+              <div className="min-w-0 flex-1"><p className="text-xs font-semibold text-slate-700">Link utama</p><p className="truncate font-mono text-xs text-slate-500">{link}</p></div>
+              <CopyLink path={link} />
+            </div>
+            <EventLinkForm eventId={event.id} />
+            <ul className="divide-y divide-slate-100 rounded-md border border-slate-200/80 bg-white/70">
+              {eventLinks.length === 0 && <li className="px-4 py-6 text-center text-xs text-slate-500">Belum ada link promosi. Buat dengan nama platform di atas.</li>}
+              {eventLinks.map((l) => (
+                <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-semibold text-ink">{l.label}</p>
+                    <p className="truncate font-mono text-[11px] text-slate-400">{`${link}&utm_source=${l.source}`}</p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <CopyLink path={`${link}&utm_source=${l.source}`} />
+                    <ActionButton action={deleteEventLink} fields={{ id: l.id }} label="Hapus" variant="danger" title="Hapus link?" confirm={`Hapus link "${l.label}"? Link yang sudah dibagikan tetap membawa pendaftar atas nama Anda.`} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Card>
+        )}
 
       <EventTabs
         initial={pending.length > 0 ? "beli" : undefined}
@@ -148,7 +174,7 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
         <div>
           <h2 className="text-base font-semibold text-slate-900">{needsPurchase ? "Beli tiket" : "Tiket"}</h2>
           {needsPurchase ? (
-            <p className="mt-0.5 text-xs text-slate-500">Beli tiket dulu dengan harga khusus affiliate, lalu bagikan link Anda. Setiap pendaftar yang membeli lewat link Anda memakai tiket yang Anda beli.</p>
+            <p className="mt-0.5 text-xs text-slate-500">Beli tiket dulu, lalu bagikan link Anda. Setiap pendaftar yang membeli lewat link Anda memakai tiket yang Anda beli.</p>
           ) : (
             <p className="mt-0.5 text-xs text-slate-500">Event gratis: tidak perlu membeli tiket, cukup bagikan link promosi di bawah.</p>
           )}
@@ -217,6 +243,69 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
       </section>
 
           ) },
+          ...(needsPurchase ? [{ key: "sisa", label: "Sisa tiket", badge: pool.reduce((a, t) => a + t.pool, 0), node: (
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Sisa tiket belum terjual</h2>
+          </div>
+          <ol className="grid grid-cols-1 gap-2 text-[11px] sm:grid-cols-3">
+            {[
+              ["Pilih jumlah", "Maksimal sebanyak waiting list Anda"],
+              ["Bayar & konfirmasi", "Transfer sesuai invoice, lalu admin konfirmasi"],
+              ["Tiket diambil acak", "Pembeli waiting list Anda otomatis masuk ke tiket ini"],
+            ].map(([t, d], i) => (
+              <li key={i} className="flex items-start gap-2 rounded-md border border-slate-200/70 bg-white/70 p-2.5">
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary text-[11px] font-bold text-white">{i + 1}</span>
+                <span><b className="block text-slate-900">{t}</b><span className="text-slate-500">{d}</span></span>
+              </li>
+            ))}
+          </ol>
+          {pool.length === 0 && <Card className="p-4 text-center text-xs text-slate-500">Belum ada jenis tiket aktif.</Card>}
+          <div className="grid gap-3 md:grid-cols-2">
+            {pool.map((t) => {
+              const reason = ended ? "Event sudah berakhir." : !poolOpen ? `Pembelian sisa tiket dibuka ${poolOpenLabel(event)}.` : t.pool <= 0 ? "Belum ada sisa tiket dari affiliate lain." : "Anda belum punya pembeli di waiting list untuk tiket ini.";
+              return <TicketCard key={t.id} id={t.id} name={t.name} normalPrice={t.normalPrice} affiliatePrice={t.price} stock={t.pool} activeQuota={0} canBuy={!ended} pool={{ backlog: t.backlog, max: ended || !poolOpen ? 0 : t.max, reason }} />;
+            })}
+          </div>
+        </section>
+          ) }] : []),
+          { key: "waiting", label: "Waiting list", badge: waitOrders.length, node: (
+            <Card className="p-4">
+              <h2 className="text-[15px] font-semibold text-slate-900">Waiting list</h2>
+              <p className="mt-0.5 text-xs text-slate-500">{number(waitPeople)} orang · pendaftar lewat link Anda yang belum kebagian tiket Anda. Beli tiket dari tab Sisa tiket agar mereka resmi masuk ke tiket Anda.</p>
+              <Table className="mt-3">
+                <THead><tr><Th>Nama</Th><Th>WhatsApp</Th><Th>Email</Th><Th>Tiket</Th><Th>Jumlah</Th><Th>Invoice</Th><Th>Status</Th><Th>Tanggal Daftar</Th></tr></THead>
+                <tbody>
+                  {waitOrders.length === 0 && <EmptyRow colSpan={8} text="Belum ada pendaftar di waiting list." />}
+                  {waitOrders.map((o) => {
+                    const st = o.status === "PAID" ? ["Sudah bayar", "bg-emerald-50 text-emerald-700"] : o.status === "PENDING_VERIFICATION" ? ["Menunggu verifikasi", "bg-violet-50 text-violet-700"] : ["Belum bayar", "bg-amber-50 text-amber-700"];
+                    return (
+                      <tr key={o.id}>
+                        <Td className="font-semibold text-ink">{o.customerName}</Td>
+                        <Td className="whitespace-nowrap font-mono text-xs"><a href={`https://wa.me/${o.customerWhatsapp.replace(/\D/g, "").replace(/^0/, "62")}`} target="_blank" rel="noreferrer" className="text-brand-600 hover:underline">{o.customerWhatsapp}</a></Td>
+                        <Td className="whitespace-nowrap">{o.customerEmail ?? "-"}</Td>
+                        <Td className="whitespace-nowrap">{o.ticketType?.name ?? "-"}</Td>
+                        <Td className="whitespace-nowrap">{number(o.quantity)} tiket</Td>
+                        <Td className="whitespace-nowrap font-mono text-xs">{o.orderNo}</Td>
+                        <Td><span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${st[1]}`}>{st[0]}</span></Td>
+                        <Td className="whitespace-nowrap">{fmtDateTime(o.createdAt)}</Td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </Table>
+            </Card>
+          ) },
+          { key: "amunisi", label: "Amunisi", badge: promo.length, node: (
+        promo.length === 0 ? (
+          <Card className="p-4 text-center text-xs text-slate-500">Belum ada amunisi promosi untuk event ini.</Card>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-xs text-slate-500">Video dan poster siap pakai untuk mempromosikan event ini, lengkap dengan caption yang bisa langsung disalin.</p>
+            <PromoMaterialList rows={promo} />
+          </div>
+        )
+          ) },
           { key: "peserta", label: "Peserta", badge: participants.length + pendingOrders.length, node: (
             <Card className="p-4">
               <h2 className="text-[15px] font-semibold text-slate-900">Peserta dari Anda</h2>
@@ -240,20 +329,6 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
               </Table>
             </Card>
           ) },
-          { key: "jual", label: "Penjualan", badge: sales.length, node: (
-        <Card className="p-4">
-          <h2 className="text-[15px] font-semibold text-slate-900">Penjualan tiket Anda</h2>
-          <ul className="mt-2 divide-y divide-slate-100">
-            {sales.length === 0 && <li className="py-6 text-center text-xs text-slate-500">Belum ada penjualan.</li>}
-            {sales.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-3 py-2.5">
-                <div className="min-w-0"><p className="truncate text-[13px] font-semibold text-ink">{s.buyerName}</p><p className="text-[11px] text-ink-500">{s.ticketType.name} × {s.quantity} · {fmtDate(s.createdAt)}</p></div>
-                <b className="shrink-0 text-[13px] text-emerald-600">+{rupiah(s.margin)}</b>
-              </li>
-            ))}
-          </ul>
-        </Card>
-          ) },
           { key: "saldo", label: "Saldo & klaim", node: (
       <Card className="p-4">
         <div className="flex items-start justify-between gap-3">
@@ -265,13 +340,17 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
             </div>
           </div>
         </div>
-        <p className="mt-3 text-3xl font-bold tracking-tight text-ink">{rupiah(saldo.unclaimed)}</p>
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-md bg-slate-50 px-2 py-2"><p className="text-[10.5px] text-ink-500">Tiket terjual</p><p className="text-sm font-bold text-ink">{number(saldo.unclaimedTickets + saldo.claimedTickets)}</p></div>
-          <div className="rounded-md bg-slate-50 px-2 py-2"><p className="text-[10.5px] text-ink-500">Untung bersih</p><p className="text-sm font-bold text-emerald-600">{rupiah(saldo.unclaimedMargin)}</p></div>
-          <div className="rounded-md bg-slate-50 px-2 py-2"><p className="text-[10.5px] text-ink-500">Menunggu</p><p className="text-sm font-bold text-amber-600">{rupiah(saldo.pendingAmount)}</p></div>
+        <div className="mt-4 flex items-end justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3.5">
+          <div className="min-w-0">
+            <p className="text-[11px] text-ink-500">Saldo tersedia</p>
+            <p className="mt-0.5 truncate text-3xl font-bold leading-tight tracking-tight text-ink">{rupiah(saldo.unclaimed)}</p>
+          </div>
+          <div className="shrink-0 rounded-xl bg-white px-3 py-2 text-center shadow-sm">
+            <p className="text-lg font-bold leading-none text-ink">{number(saldo.unclaimedTickets + saldo.claimedTickets)}</p>
+            <p className="mt-1 text-[10.5px] text-ink-500">tiket terjual</p>
+          </div>
         </div>
-        <div className="mt-3">
+        <div className="mt-3.5">
           <ClaimButton eventId={event.id} enabled={ended && saldo.unclaimed > 0 && saldo.pendingAmount === 0} label={ended ? (saldo.unclaimed > 0 ? "Klaim saldo" : "Tidak ada saldo untuk diklaim") : "Klaim setelah event selesai"} />
           {!ended && <p className="mt-2 text-xs text-slate-500">Klaim dibuka setelah {fmtDateTime(event.endAt ?? event.startAt)} WIB.</p>}
         </div>

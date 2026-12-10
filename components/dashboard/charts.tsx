@@ -5,7 +5,7 @@ import {
   Area, ComposedChart, CartesianGrid, Cell, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 
-const BLUE = "#365ADD";
+const BLUE = "#025B95";
 const CYAN = "#22B8E0";
 const MINT = "#A7D8D0";
 const fmtRp = (n: number) => "Rp" + new Intl.NumberFormat("id-ID").format(n);
@@ -35,7 +35,7 @@ export function GaugeChart({ value, label, segments }: { value: string; label: s
             <line x1="0" y1="0" x2="0" y2="6" stroke="#D5DBE3" strokeWidth="2" />
           </pattern>
           <linearGradient id="gBlue" x1="0" x2="1">
-            <stop offset="0" stopColor="#2F49B8" /><stop offset="1" stopColor={BLUE} />
+            <stop offset="0" stopColor="#014A78" /><stop offset="1" stopColor={BLUE} />
           </linearGradient>
         </defs>
         <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`} fill="none" stroke="url(#hatch)" strokeWidth={sw} />
@@ -104,7 +104,7 @@ export function ActivityHeatmap({ cells }: { cells: { dow: number; blk: number; 
   const color = (n: number) => {
     if (n === 0) return "#EEF3FB";
     const t = n / max;
-    if (t > 0.75) return "#365ADD";
+    if (t > 0.75) return "#025B95";
     if (t > 0.5) return "#5B8EF8";
     if (t > 0.25) return "#22B8E0";
     return "#A9CBE0";
@@ -240,8 +240,8 @@ export function IncomeSpendChart({ data }: { data: IE[] }) {
       <ComposedChart data={data} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
         <defs>
           <pattern id="hBlue" width="6" height="4" patternUnits="userSpaceOnUse">
-            <rect width="6" height="4" fill="rgba(47,111,237,.05)" />
-            <line x1="0" y1="0.5" x2="6" y2="0.5" stroke="rgba(47,111,237,.22)" strokeWidth="1" />
+            <rect width="6" height="4" fill="rgba(2,91,149,.05)" />
+            <line x1="0" y1="0.5" x2="6" y2="0.5" stroke="rgba(2,91,149,.22)" strokeWidth="1" />
           </pattern>
           <pattern id="hOrange" width="6" height="4" patternUnits="userSpaceOnUse">
             <rect width="6" height="4" fill="rgba(251,146,60,.06)" />

@@ -2,6 +2,7 @@ import { prisma } from "../db";
 import { normalizeWa } from "../utils";
 import { newOrderNo } from "./order";
 import { audit } from "../audit";
+import type { Tx } from "../db";
 import { notify } from "../notify";
 
 type Actor = { id: number; name: string } | null;
@@ -19,7 +20,7 @@ export const centralAvailable = (t: { stock: number; allocated: number; soldCent
   Math.max(0, t.stock - t.allocated - t.soldCentral);
 
 /** TICKET-004: affiliate mengajukan pembelian kuota (dicatat admin) → order TICKET_QUOTA + kuota PENDING_PAYMENT. */
-export async function createQuotaPurchase(affiliateId: number, ticketTypeId: number, quantity: number, actor: Actor) {
+export async function createQuotaPurchase(affiliateId: number, ticketTypeId: number, quantity: number, actor: Actor, opts: { fromPool?: boolean } = {}) {
   if (!Number.isInteger(quantity) || quantity <= 0) throw new Error("Jumlah tiket harus > 0.");
   return prisma.$transaction(async (tx) => {
     const aff = await tx.affiliate.findUniqueOrThrow({ where: { id: affiliateId } });
@@ -27,7 +28,15 @@ export async function createQuotaPurchase(affiliateId: number, ticketTypeId: num
     const tt = await tx.ticketType.findUniqueOrThrow({ where: { id: ticketTypeId }, include: { event: true } });
     if (!tt.isActive) throw new Error("Jenis tiket tidak aktif.");
     if (tt.event.status !== "PUBLISHED" && tt.event.status !== "DRAFT") throw new Error("Event tidak lagi menerima penjualan.");
-    if (centralAvailable(tt) < quantity) throw new Error(`Stok pusat tidak cukup (tersedia ${centralAvailable(tt)}).`);
+    if (opts.fromPool) {
+      if ((tt.event.endAt ?? tt.event.startAt) < new Date()) throw new Error("Event sudah berakhir.");
+      const openAt = poolOpenAt(tt.event);
+      if (openAt > new Date()) throw new Error(`Pembelian sisa tiket baru dibuka ${poolOpenLabel(tt.event)}.`);
+      const [pool, backlog] = await Promise.all([poolAvailable(tt.id, affiliateId, tx), waitlistBacklog(affiliateId, tt.id, tx)]);
+      if (backlog <= 0) throw new Error("Anda belum punya pembeli di waiting list untuk jenis tiket ini.");
+      if (quantity > backlog) throw new Error(`Jumlah melebihi waiting list Anda (${backlog} tiket).`);
+      if (quantity > pool) throw new Error(`Sisa tiket affiliate lain tinggal ${pool}.`);
+    } else if (centralAvailable(tt) < quantity) throw new Error(`Stok pusat tidak cukup (tersedia ${centralAvailable(tt)}).`);
     const total = tt.affiliatePrice * quantity;
     const order = await tx.order.create({
       data: {
@@ -53,6 +62,7 @@ export async function createQuotaPurchase(affiliateId: number, ticketTypeId: num
         remaining: quantity,
         unitCost: tt.affiliatePrice,
         unitSellPrice: tt.normalPrice,
+        fromPool: !!opts.fromPool,
       },
     });
     await audit(actor, "TICKET_QUOTA_REQUESTED", "ticket", quota.id, null, { affiliate: aff.name, ticketType: tt.name, quantity, total, orderNo: order.orderNo }, tx);
@@ -93,6 +103,7 @@ export async function createTicketOrder(input: PublicTicketInput) {
 
   let quota: { id: number; affiliateId: number; unitSellPrice: number } | null = null;
   let redirectedToCentral = false;
+  let waitlistAffiliateId: number | null = null;
   if (input.ref) {
     const aff = await prisma.affiliate.findUnique({ where: { code: input.ref.toUpperCase() } });
     if (aff && aff.status === "APPROVED") {
@@ -101,7 +112,7 @@ export async function createTicketOrder(input: PublicTicketInput) {
         orderBy: { createdAt: "asc" },
         select: { id: true, affiliateId: true, unitSellPrice: true },
       });
-      if (!quota) redirectedToCentral = true;
+      if (!quota) { redirectedToCentral = true; waitlistAffiliateId = aff.id; }
     }
   }
   if (!quota && centralAvailable(tt) < qty) throw new Error("Maaf, tiket sudah habis.");
@@ -115,6 +126,7 @@ export async function createTicketOrder(input: PublicTicketInput) {
       affiliateId: quota?.affiliateId ?? null,
       ticketTypeId: tt.id,
       ticketQuotaId: quota?.id ?? null,
+      waitlistAffiliateId,
       quantity: qty,
       unitPrice,
       grossAmount: total,
@@ -303,4 +315,43 @@ export async function claimAllEventSaldo(affiliateId: number) {
   }
   if (made === 0) throw new Error(lastError || "Tidak ada klaim yang dibuat.");
   return made;
+}
+
+// ------------------------------------------------------------------ SISA TIKET (POOL) ANTAR-AFFILIATE
+
+type Db = Tx | typeof prisma;
+const NOT_ACTIVE_ORDER = ["CANCELLED", "FAILED", "REFUNDED"] as const;
+
+/** Waktu mulai pembelian sisa tiket: H-N sebelum acara (N dari pengaturan event; 0 = selalu dibuka). */
+export const poolOpenAt = (e: { startAt: Date; poolOpenDaysBefore: number }) =>
+  e.poolOpenDaysBefore > 0 ? new Date(e.startAt.getTime() - e.poolOpenDaysBefore * 86_400_000) : new Date(0);
+export const poolOpenLabel = (e: { startAt: Date; poolOpenDaysBefore: number }) =>
+  `H-${e.poolOpenDaysBefore} (${poolOpenAt(e).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" })})`;
+
+/** Jumlah tiket pada pesanan waiting list affiliate yang belum dialihkan ke kuota apa pun. */
+export async function waitlistBacklog(affiliateId: number, ticketTypeId: number, db: Db = prisma) {
+  const r = await db.order.aggregate({
+    where: { type: "TICKET", waitlistAffiliateId: affiliateId, ticketTypeId, ticketQuotaId: null, status: { notIn: [...NOT_ACTIVE_ORDER] } },
+    _sum: { quantity: true },
+  });
+  return r._sum.quantity ?? 0;
+}
+
+/** Sisa tiket belum terjual milik affiliate LAIN (kuota aktif) untuk satu jenis tiket. */
+export async function poolAvailable(ticketTypeId: number, excludeAffiliateId: number, db: Db = prisma) {
+  const r = await db.ticketQuota.aggregate({
+    where: { ticketTypeId, status: "ACTIVE", remaining: { gt: 0 }, affiliateId: { not: excludeAffiliateId } },
+    _sum: { remaining: true },
+  });
+  return r._sum.remaining ?? 0;
+}
+
+/** Ringkasan per jenis tiket untuk halaman event affiliate: sisa pool, waiting list milik sendiri, dan batas beli. */
+export async function poolOverview(affiliateId: number, eventId: number) {
+  const types = await prisma.ticketType.findMany({ where: { eventId, isActive: true }, orderBy: { id: "asc" } });
+  const rows = await Promise.all(types.map(async (t) => {
+    const [pool, backlog] = await Promise.all([poolAvailable(t.id, affiliateId), waitlistBacklog(affiliateId, t.id)]);
+    return { id: t.id, name: t.name, price: t.affiliatePrice, normalPrice: t.normalPrice, pool, backlog, max: Math.max(0, Math.min(pool, backlog)) };
+  }));
+  return rows;
 }

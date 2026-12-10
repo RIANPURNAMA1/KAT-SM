@@ -2,7 +2,7 @@
 
 import { Area, Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-const BLUE = "#365ADD";
+const BLUE = "#025B95";
 const CYAN = "#22B8E0";
 const GREEN = "#10B981";
 const ORANGE = "#FB923C";

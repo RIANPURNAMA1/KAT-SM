@@ -8,7 +8,7 @@ export async function getCurrentAffiliate() {
   if (!id) return null;
   return prisma.affiliate.findUnique({
     where: { id },
-    select: { id: true, name: true, email: true, code: true, status: true, statusReason: true, photoUrl: true },
+    select: { id: true, name: true, email: true, code: true, enagicId: true, status: true, statusReason: true, photoUrl: true },
   });
 }
 

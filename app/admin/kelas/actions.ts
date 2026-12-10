@@ -32,7 +32,7 @@ async function cleanupFile(url: string | null | undefined) {
 function readCourse(fd: FormData) {
   const title = str(fd.get("title"));
   if (title.length < 3) throw new Error("Judul kelas minimal 3 karakter.");
-  return { title: title.slice(0, 150), description: optStr(fd.get("description"))?.slice(0, 1000) ?? null, isActive: fd.get("isActive") === "on" };
+  return { title: title.slice(0, 150), description: optStr(fd.get("description"))?.slice(0, 1000) ?? null, isActive: fd.get("isActive") === "on", requireSequence: fd.get("requireSequence") === "on" };
 }
 
 export async function createCourse(_: ActionState, fd: FormData): Promise<ActionState> {

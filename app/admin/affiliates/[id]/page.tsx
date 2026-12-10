@@ -11,7 +11,7 @@ import {
   Alert, Avatar, Card, CardBody, CardHeader, DescList, EmptyRow, PageHeader, Select, StatCard, StatusBadge, Table, Td, Th, THead,
 } from "@/components/ui";
 import { ActionButton, ActionForm, CopyButton, SubmitButton } from "@/components/forms";
-import { EditAffiliateButton, ReviewButtons, StatusChangeButton } from "@/components/affiliate/AffiliateForms";
+import { AffiliatePasswordButton, EditAffiliateButton, ReviewButtons, StatusChangeButton } from "@/components/affiliate/AffiliateForms";
 import { assignProduct, unassignProduct } from "../actions";
 import { MousePointerClick, Contact, ShoppingBag, Percent, Wallet } from "lucide-react";
 
@@ -74,6 +74,7 @@ export default async function AffiliateDetail({ params }: { params: Promise<{ id
           <>
             {isReview && <ReviewButtons id={a.id} canApprove={can(admin, "affiliate", "approve")} canReject={can(admin, "affiliate", "reject")} allowReject={a.status === "PENDING"} />}
             {!isReview && canUpdate && <StatusChangeButton id={a.id} current={a.status} />}
+            {canUpdate && <AffiliatePasswordButton id={a.id} email={a.email} />}
             {canUpdate && (
               <EditAffiliateButton
                 a={{ id: a.id, name: a.name, whatsapp: a.whatsapp, email: a.email, gender: a.gender, birthDate: a.birthDate ? a.birthDate.toISOString().slice(0, 10) : null, address: a.address, addressKorea: a.addressKorea, emergencyRelation: a.emergencyRelation, emergencyPhone: a.emergencyPhone, enagicId: a.enagicId, sponsor: a.sponsor, notes: a.notes }}

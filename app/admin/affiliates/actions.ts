@@ -1,5 +1,6 @@
 "use server";
 
+import bcrypt from "bcryptjs";
 import { AffiliateStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireAction } from "@/lib/auth";
@@ -166,6 +167,21 @@ export async function updateAffiliate(_: ActionState, fd: FormData): Promise<Act
     const after = await prisma.affiliate.update({ where: { id }, data });
     await audit(actor, "AFFILIATE_UPDATED", "affiliate", id, before, after);
     return { ok: true, message: "Profil affiliate disimpan." };
+  } catch (e) { return fail(e); }
+}
+
+/** Admin mengatur ulang password login affiliate (mis. lupa password). Password tidak pernah dicatat di audit. */
+export async function setAffiliatePassword(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const actor = await requireAction("affiliate", "update");
+    const id = toInt(fd.get("id"));
+    const password = String(fd.get("password") ?? "");
+    if (password.length < 8) throw new Error("Password minimal 8 karakter.");
+    if (password !== String(fd.get("password2") ?? "")) throw new Error("Konfirmasi password tidak sama.");
+    const a = await prisma.affiliate.findUniqueOrThrow({ where: { id }, select: { id: true, email: true } });
+    await prisma.affiliate.update({ where: { id }, data: { passwordHash: await bcrypt.hash(password, 10) } });
+    await audit(actor, "AFFILIATE_PASSWORD_RESET", "affiliate", id);
+    return { ok: true, message: `Password untuk ${a.email} berhasil diubah. Sampaikan password baru secara pribadi.` };
   } catch (e) { return fail(e); }
 }
 

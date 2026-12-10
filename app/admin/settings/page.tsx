@@ -71,7 +71,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 </Field>
                 <Field label="Link grup WhatsApp peserta/pembeli" hint="Muncul sebagai pop up & tombol 'Gabung grup WhatsApp' setelah pembeli mengirim bukti pembayaran."><Input name="buyer_group_url" defaultValue={s.buyer_group_url ?? ""} placeholder="https://chat.whatsapp.com/..." /></Field>
                 <Field label="Link grup KAT SM (affiliate)" hint="Tombol 'Gabung Grup KAT SM' di dashboard affiliate. Contoh: link grup WhatsApp/Telegram."><Input name="affiliate_group_url" defaultValue={s.affiliate_group_url ?? ""} placeholder="https://chat.whatsapp.com/..." /></Field>
-                <Field label="Link bank materi (affiliate)" hint="Tombol 'Bank Materi', mis. folder Google Drive."><Input name="affiliate_materials_url" defaultValue={s.affiliate_materials_url ?? ""} placeholder="https://drive.google.com/..." /></Field>
+                <Field label="Link E-Form Enagic (affiliate)" hint="Tombol 'E-Form Enagic' di menu cepat dashboard affiliate."><Input name="affiliate_eform_url" defaultValue={s.affiliate_eform_url ?? ""} placeholder="https://..." /></Field>
+                <Field label="Link Enagic Rank (affiliate)" hint="Tombol 'Enagic Rank' di menu cepat dashboard affiliate."><Input name="affiliate_rank_url" defaultValue={s.affiliate_rank_url ?? ""} placeholder="https://..." /></Field>
+                <Field label="Link bank materi (affiliate)" hint="Tombol 'SM-Class' di menu cepat, mis. folder Google Drive."><Input name="affiliate_materials_url" defaultValue={s.affiliate_materials_url ?? ""} placeholder="https://drive.google.com/..." /></Field>
                 <div className="space-y-3 rounded-md border border-slate-200 p-3">
                   <p className="text-xs font-semibold text-ink-700">Upload video affiliate</p>
                   <label className="flex items-center gap-2 text-sm text-slate-600">

@@ -42,6 +42,9 @@ export async function EventForm({ event, tickets = [] }: { event?: Event; ticket
           <Field label="Kapasitas" hint="0 = tidak dibatasi.">
             <Input type="number" min={0} name="capacity" defaultValue={event?.capacity ?? 0} />
           </Field>
+          <Field label="Buka pembelian sisa tiket (H-)" hint="Affiliate baru bisa membeli sisa tiket affiliate lain mulai H-sekian sebelum acara dimulai. Contoh 3 = dibuka 3 hari sebelum acara. 0 = selalu dibuka.">
+            <Input type="number" min={0} max={365} name="poolOpenDaysBefore" defaultValue={event?.poolOpenDaysBefore ?? 3} />
+          </Field>
           <PriceFields isPaid={event?.isPaid ?? false} tickets={tickets} capacity={event?.capacity ?? 0} />
           <FormBuilder initial={fieldsOf(event?.formConfig)} />
           <Field label="Deskripsi" className="md:col-span-2">

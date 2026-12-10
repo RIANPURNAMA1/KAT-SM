@@ -29,6 +29,7 @@ export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionSta
     if (endAt && endAt < startAt) throw new Error("Waktu selesai harus setelah waktu mulai.");
     const capacity = Math.max(0, toInt(fd.get("capacity")));
     const isPaid = str(fd.get("isPaid")) === "1";
+    const poolOpenDaysBefore = Math.min(365, Math.max(0, toInt(fd.get("poolOpenDaysBefore"))));
     // Event berbayar: jenis tiket disusun di form; harga event = harga normal tiket termurah.
     type TicketIn = { id?: number; name: string; normalPrice: number; affiliatePrice: number; stock: number };
     let tickets: TicketIn[] = [];
@@ -57,6 +58,7 @@ export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionSta
       location: optStr(fd.get("location")),
       groupUrl: (() => { const g = optStr(fd.get("groupUrl")); if (g && !/^https?:\/\//i.test(g)) throw new Error("Link grup harus diawali http:// atau https://"); return g; })(),
       capacity,
+      poolOpenDaysBefore,
       isPaid,
       price,
       formConfig: (() => { try { return sanitizeFields(JSON.parse(str(fd.get("formConfig")) || "null")) as unknown as Prisma.InputJsonValue; } catch { throw new Error("Susunan form pendaftaran tidak valid."); } })(),

@@ -16,7 +16,7 @@ export default async function AffiliatePortalLayout({ children }: { children: Re
       <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("katsm_theme")==="dark")document.documentElement.classList.add("app-dark")}catch(e){}` }} />
       <SplashScreen />
       <div className="app-frame min-h-screen rounded-none border-0 px-4 pb-3 pt-[4.75rem] shadow-none max-lg:!bg-[#F3F5F9] lg:px-2 lg:pt-[4.25rem]">
-        <AffiliateTopbar name={aff.name} code={aff.code} photoUrl={aff.photoUrl} />
+        <AffiliateTopbar name={aff.name} code={aff.code} enagicId={aff.enagicId} photoUrl={aff.photoUrl} />
         <div className="flex gap-4 md:gap-5">
           {/* Rail ikon: 44px, melebar menjadi 230px saat di-hover */}
           <div className="relative hidden w-11 shrink-0 lg:block">

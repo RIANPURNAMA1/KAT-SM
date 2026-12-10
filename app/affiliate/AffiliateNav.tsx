@@ -3,8 +3,8 @@
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { BarChart3, Briefcase, CalendarDays, ChevronDown, FolderOpen, GraduationCap, HelpCircle, LayoutGrid, LogOut, Menu, Sparkles, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { BarChart3, Briefcase, CalendarDays, ChevronDown, FolderOpen, GraduationCap, HelpCircle, Home, LayoutGrid, LogOut, Menu, Sparkles, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
 import { Logo } from "@/components/shell/Logo";
 import { cn } from "@/lib/utils";
 
@@ -94,65 +94,102 @@ export function AffiliateRail({ expanded = false, onNavigate }: { expanded?: boo
   );
 }
 
-/** Tab bar bawah ala aplikasi mobile (hanya < lg): ikon + label, indikator aktif. Tools Marketing membuka bottom sheet. */
-const TAB_LABEL: Record<string, string> = { "/affiliate": "Beranda", "/affiliate/events": "Event", "/affiliate/tools": "Tools", "/affiliate/laporan-iklan": "Laporan", "/affiliate/program": "Program" };
-// Urutan tab bawah: Beranda (Dashboard) selalu di tengah.
-const TAB_ORDER: Item[] = (() => {
-  const by = (h: string) => ITEMS.find((i) => i.href === h)!;
-  return [by("/affiliate/program"), by("/affiliate/events"), by("/affiliate"), by("/affiliate/tools"), by("/affiliate/laporan-iklan")];
-})();
+/** Tab bar bawah ala aplikasi mobile (hanya < lg). Tombol Menu di tengah membuka popup berisi seluruh menu. */
+const TAB_LABEL: Record<string, string> = { "/affiliate": "Home", "/affiliate/events": "Event", "/affiliate/laporan-iklan": "Laporan", "/affiliate/program": "Program" };
+const by = (h: string) => ITEMS.find((i) => i.href === h)!;
+// Kiri: Beranda, Program | Tengah: Menu | Kanan: Event, Laporan
+const TAB_LEFT: Item[] = [by("/affiliate"), by("/affiliate/program")];
+const TAB_RIGHT: Item[] = [by("/affiliate/events"), by("/affiliate/laporan-iklan")];
+// Isi popup menu lengkap (Tools dipecah jadi anak-anaknya)
+const MENU_ALL: Item[] = ITEMS.flatMap((i) => (i.children ? i.children : [i]));
 
 export function AffiliateBottomNav() {
   const active = useActive();
   const path = usePathname();
   const [sheet, setSheet] = useState(false);
-  const tools = ITEMS.find((i) => i.children)!;
-  const toolsOn = !!tools.children?.some(active);
   const tab = "relative flex h-[56px] flex-1 flex-col items-center justify-center gap-0.5 active:scale-95 transition";
   // Tutup menu saat pindah halaman
   const [last, setLast] = useState(path);
   if (last !== path) { setLast(path); setSheet(false); }
+  useEffect(() => {
+    if (!sheet) return;
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setSheet(false); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [sheet]);
+
+  const renderTab = (i: Item) => {
+    const on = active(i);
+    return (
+      <Link key={i.href} href={i.href} aria-label={i.label} aria-current={on ? "page" : undefined} className={tab}>
+        <span className={cn("grid h-9 w-9 place-items-center rounded-full transition", on ? "bg-primary text-white shadow-soft" : "text-slate-500")}>
+          {i.href === "/affiliate" ? <Home className="h-[20px] w-[20px]" strokeWidth={on ? 2.2 : 1.8} /> : <i.icon className="h-[20px] w-[20px]" strokeWidth={on ? 2.2 : 1.8} />}
+        </span>
+        <span className={cn("text-[11px] leading-none", on ? "font-semibold text-primary" : "font-medium text-slate-400")}>{TAB_LABEL[i.href] ?? i.label}</span>
+      </Link>
+    );
+  };
 
   return (
     <div className="lg:hidden">
-      {sheet && <div className="fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-[1px]" onClick={() => setSheet(false)} />}
-      {sheet && (
-        <div className="fixed inset-x-3 bottom-[calc(92px+env(safe-area-inset-bottom))] z-40 rounded-3xl border border-slate-200/80 bg-white p-3 shadow-soft">
-          <div className="mx-auto mb-2 h-1 w-9 rounded-full bg-slate-200" />
-          <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-500">Tools Marketing</p>
-          <div className="grid grid-cols-2 gap-2">
-            {tools.children!.map((c) => (
-              <Link key={c.href} href={c.href} className={cn("flex items-center gap-2.5 rounded-2xl border p-3 text-[13px] font-semibold active:scale-[.98]", active(c) ? "border-primary bg-primary text-white" : "border-slate-200/80 bg-slate-50 text-ink-700")}>
-                <c.icon className="h-5 w-5" strokeWidth={1.8} />{c.label}
+      {/* Latar gelap: selalu ter-render supaya bisa memudar halus */}
+      <div
+        onClick={() => setSheet(false)}
+        aria-hidden
+        className={cn("fixed inset-0 z-40 bg-slate-900/35 backdrop-blur-[2px] transition-opacity duration-300", sheet ? "opacity-100" : "pointer-events-none opacity-0")}
+      />
+      {/* Popup menu lengkap */}
+      <div
+        role="dialog" aria-label="Menu lengkap" aria-hidden={!sheet}
+        className={cn(
+          "fixed inset-x-3 bottom-[calc(104px+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md origin-bottom rounded-[28px] border border-white/60 bg-white p-4 shadow-[0_24px_60px_-20px_rgba(1,50,90,.5)] transition-all duration-[380ms] ease-[cubic-bezier(.22,1,.36,1)]",
+          sheet ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-8 scale-[.92] opacity-0",
+        )}
+      >
+        <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-slate-200" />
+        <p className="px-1 pb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-500">Menu</p>
+        <div className="grid grid-cols-3 gap-2.5">
+          {MENU_ALL.map((m, idx) => {
+            const on = active(m);
+            return (
+              <Link
+                key={m.href} href={m.href} tabIndex={sheet ? 0 : -1} onClick={() => setSheet(false)}
+                style={{ transitionDelay: sheet ? `${70 + idx * 35}ms` : "0ms" }}
+                className={cn(
+                  "flex flex-col items-center gap-1.5 rounded-2xl border px-1.5 py-3 text-center transition-all duration-300 ease-out active:scale-95",
+                  sheet ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
+                  on ? "border-primary bg-primary text-white shadow-soft" : "border-slate-200/80 bg-slate-50 text-ink-700",
+                )}
+              >
+                <m.icon className="h-[22px] w-[22px]" strokeWidth={1.8} />
+                <span className="w-full truncate text-[11.5px] font-semibold leading-tight">{m.label}</span>
               </Link>
-            ))}
-          </div>
+            );
+          })}
         </div>
-      )}
-      <nav className="nav-rise fixed inset-x-4 bottom-[calc(12px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-stretch rounded-full border border-white/50 bg-white/40 px-2 py-1 shadow-[0_12px_32px_-12px_rgba(30,50,120,.45)] backdrop-blur-2xl backdrop-saturate-150">
-        {TAB_ORDER.map((i) => {
-          const on = i.children ? toolsOn || sheet : active(i);
-          const inner = (
-            <>
-              <span className={cn("grid h-9 w-9 place-items-center rounded-full transition", on ? "bg-primary text-white shadow-soft" : "text-slate-500")}>
-                <i.icon className="h-[20px] w-[20px]" strokeWidth={on ? 2.2 : 1.8} />
-              </span>
-              <span className={cn("text-[11px] leading-none", on ? "font-semibold text-primary" : "font-medium text-slate-400")}>{TAB_LABEL[i.href] ?? i.label}</span>
-            </>
-          );
-          return i.children ? (
-            <button key={i.href} type="button" onClick={() => setSheet((x) => !x)} aria-expanded={sheet} aria-label="Tools Marketing" className={tab}>{inner}</button>
-          ) : (
-            <Link key={i.href} href={i.href} aria-label={i.label} aria-current={on ? "page" : undefined} className={tab}>{inner}</Link>
-          );
-        })}
+      </div>
+
+      <nav className="nav-rise fixed inset-x-4 bottom-[calc(12px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-stretch rounded-full border border-slate-200/80 bg-white px-2 py-1 shadow-[0_12px_32px_-12px_rgba(1,50,90,.45)]">
+        {TAB_LEFT.map(renderTab)}
+        {/* Tombol Menu di tengah, menonjol di atas bar */}
+        <div className="relative flex w-[72px] shrink-0 justify-center">
+          <button
+            type="button" onClick={() => setSheet((x) => !x)} aria-expanded={sheet} aria-label={sheet ? "Tutup menu" : "Buka menu"}
+            className="absolute -top-6 grid h-[58px] w-[58px] place-items-center rounded-full bg-primary text-white shadow-[0_14px_28px_-8px_rgba(2,91,149,.85)] ring-[5px] ring-white transition-transform duration-300 active:scale-90"
+          >
+            <LayoutGrid className={cn("absolute h-6 w-6 transition-all duration-300", sheet ? "rotate-90 scale-50 opacity-0" : "rotate-0 scale-100 opacity-100")} />
+            <X className={cn("absolute h-6 w-6 transition-all duration-300", sheet ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-50 opacity-0")} />
+          </button>
+          <span className={cn("absolute bottom-1.5 text-[11px] leading-none transition-colors", sheet ? "font-semibold text-primary" : "font-medium text-slate-400")}>Menu</span>
+        </div>
+        {TAB_RIGHT.map(renderTab)}
       </nav>
     </div>
   );
 }
 
 /** Topbar tetap gaya admin: logo, pil navigasi cepat, profil. Hamburger membuka drawer di mobile. */
-export function AffiliateTopbar({ name, code, photoUrl }: { name: string; code: string | null; photoUrl?: string | null }) {
+export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: string; code: string | null; enagicId?: string | null; photoUrl?: string | null }) {
   const [drawer, setDrawer] = useState(false);
   const path = usePathname();
   const initials = name.split(/\s+/).slice(0, 2).map((s) => s[0]?.toUpperCase()).join("");
@@ -168,10 +205,10 @@ export function AffiliateTopbar({ name, code, photoUrl }: { name: string; code: 
       {path === "/affiliate" ? (
       <header className="top-fade fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-2.5 bg-primary px-4 text-white lg:hidden">
         <Link href="/affiliate/profil" className="min-w-0 flex-1 leading-tight">
-          <p className="text-[11.5px] text-white/75">Kode Affiliate{code ? "" : " belum ada"}</p>
+          <p className="text-[11.5px] text-white/75">No. ID Enagic{enagicId ? "" : " belum diisi"}</p>
           <p className="mt-0.5 flex items-center gap-1.5 truncate text-[15px] font-semibold">
             <UserRound className="h-4 w-4 shrink-0 text-amber-300" strokeWidth={2.4} />
-            <span className="truncate">{code ?? name}</span>
+            <span className="truncate">{enagicId || name}</span>
             <ChevronDown className="h-4 w-4 shrink-0 text-amber-300" />
           </p>
         </Link>

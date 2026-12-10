@@ -2,18 +2,20 @@
 
 import { useActionState, useState } from "react";
 import { Loader2, Minus, Plus, Ticket } from "lucide-react";
-import { buyTicketQuota } from "@/app/affiliate/event-actions";
+import { buyPoolTickets, buyTicketQuota } from "@/app/affiliate/event-actions";
 
 const rp = (n: number) => "Rp" + new Intl.NumberFormat("id-ID").format(n);
 
 /** Kartu satu jenis tiket: harga, untung per tiket, pilih jumlah dengan +/−, total langsung terhitung. */
-export function TicketCard({ id, name, normalPrice, affiliatePrice, stock, activeQuota, canBuy }: {
+export function TicketCard({ id, name, normalPrice, affiliatePrice, stock, activeQuota, canBuy, pool }: {
   id: number; name: string; normalPrice: number; affiliatePrice: number; stock: number; activeQuota: number; canBuy: boolean;
+  /** Mode "sisa tiket affiliate lain": stock = sisa pool, backlog = waiting list Anda, max = batas beli, reason = alasan belum bisa. */
+  pool?: { backlog: number; max: number; reason: string };
 }) {
-  const [qty, setQty] = useState(1);
-  const [state, action, pending] = useActionState(buyTicketQuota, null);
-  const profit = Math.max(0, normalPrice - affiliatePrice);
-  const max = Math.min(500, stock);
+  const [qty, setQty] = useState(pool && pool.max > 0 ? pool.max : 1);
+  const [state, action, pending] = useActionState(pool ? buyPoolTickets : buyTicketQuota, null);
+  const profit = pool ? 0 : Math.max(0, normalPrice - affiliatePrice);
+  const max = pool ? pool.max : Math.min(500, stock);
   const set = (n: number) => setQty(Math.max(1, Math.min(max || 1, Math.floor(n) || 1)));
   const quick = [5, 10, 25].filter((n) => n <= max);
 
@@ -23,7 +25,7 @@ export function TicketCard({ id, name, normalPrice, affiliatePrice, stock, activ
   });
 
   return (
-    <div className="flex flex-col drop-shadow-[0_6px_12px_rgba(54,90,221,.16)]">
+    <div className="flex flex-col drop-shadow-[0_6px_12px_rgba(2,91,149,.16)]">
       {/* Bagian atas tiket */}
       <div style={notch("100%")} className="relative overflow-hidden rounded-t-2xl bg-gradient-to-br from-primary-700 via-primary to-brand-400 px-3.5 pb-4 pt-3.5 text-white">
         <span className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/10" />
@@ -48,7 +50,7 @@ export function TicketCard({ id, name, normalPrice, affiliatePrice, stock, activ
             <p className="text-xs font-semibold">{rp(normalPrice)}</p>
           </div>
         </div>
-        <p className="relative mt-2 inline-flex items-center rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium text-white/90">Stok tersedia {new Intl.NumberFormat("id-ID").format(stock)}{activeQuota > 0 ? ` · kuota aktif Anda ${activeQuota}` : ""}</p>
+        <p className="relative mt-2 inline-flex items-center rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium text-white/90">{pool ? `Sisa tiket affiliate lain ${new Intl.NumberFormat("id-ID").format(stock)} · waiting list Anda ${pool.backlog}` : `Stok tersedia ${new Intl.NumberFormat("id-ID").format(stock)}${activeQuota > 0 ? ` · kuota aktif Anda ${activeQuota}` : ""}`}</p>
       </div>
 
       {/* Bagian bawah (stub) dengan garis sobekan */}
@@ -58,6 +60,7 @@ export function TicketCard({ id, name, normalPrice, affiliatePrice, stock, activ
           <form action={action} className="space-y-2">
             <input type="hidden" name="ticketTypeId" value={id} />
             <input type="hidden" name="quantity" value={qty} />
+            {pool && max < 1 && <p className="rounded-xl bg-slate-50 px-3 py-2 text-center text-[11px] text-ink-500">{pool.reason}</p>}
             <div className="flex items-center justify-between gap-3">
               <span className="text-[11px] font-semibold text-ink-700">Jumlah tiket</span>
               <div className="inline-flex items-center rounded-full border border-primary-100 bg-primary-50">
@@ -76,7 +79,7 @@ export function TicketCard({ id, name, normalPrice, affiliatePrice, stock, activ
               {profit > 0 && <div className="mt-0.5 flex items-center justify-between text-[11px]"><span className="text-ink-500">Potensi untung jika laku semua</span><b className="text-emerald-600">{rp(profit * qty)}</b></div>}
             </div>
             <button type="submit" disabled={pending || max < 1} className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-full bg-primary text-xs font-semibold text-white shadow-soft transition hover:bg-primary-700 disabled:opacity-50">
-              {pending && <Loader2 className="h-4 w-4 animate-spin" />} {max < 1 ? "Stok habis" : `Beli ${qty} tiket · ${rp(affiliatePrice * qty)}`}
+              {pending && <Loader2 className="h-4 w-4 animate-spin" />} {max < 1 ? (pool ? "Belum bisa dibeli" : "Stok habis") : `Beli ${qty} tiket · ${rp(affiliatePrice * qty)}`}
             </button>
             {state?.error && <p className="rounded-md bg-red-50 px-3 py-2 text-xs text-red-700">{state.error}</p>}
           </form>

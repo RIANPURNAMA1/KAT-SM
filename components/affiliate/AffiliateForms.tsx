@@ -1,9 +1,10 @@
 "use client";
 
-import { Pencil, Plus } from "lucide-react";
+import { useState } from "react";
+import { Dices, Eye, EyeOff, KeyRound, Pencil, Plus } from "lucide-react";
 import { ActionForm, Modal, SubmitButton } from "@/components/forms";
 import { Button, Field, Input, Select, Textarea } from "@/components/ui";
-import { createAffiliate, updateAffiliate, changeAffiliateStatus, rejectAffiliate, approveAffiliate } from "@/app/admin/affiliates/actions";
+import { createAffiliate, updateAffiliate, changeAffiliateStatus, rejectAffiliate, approveAffiliate, setAffiliatePassword } from "@/app/admin/affiliates/actions";
 
 export type Profile = {
   id: number; name: string; whatsapp: string; email: string; gender: string | null; birthDate: string | null;
@@ -127,6 +128,43 @@ export function StatusChangeButton({ id, current }: { id: number; current: strin
           </Field>
           <Field label="Alasan" required><Textarea name="reason" required /></Field>
           <div className="flex justify-end"><SubmitButton>Simpan status</SubmitButton></div>
+        </ActionForm>
+      )}
+    </Modal>
+  );
+}
+
+/** Admin mengatur password login affiliate: ketik sendiri atau buat acak, lalu sampaikan ke affiliate. */
+export function AffiliatePasswordButton({ id, email, size = "md" }: { id: number; email: string; size?: "sm" | "md" }) {
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [show, setShow] = useState(false);
+  const generate = () => {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    const buf = crypto.getRandomValues(new Uint32Array(12));
+    const v = Array.from(buf, (n) => chars[n % chars.length]).join("");
+    setPw(v); setPw2(v); setShow(true);
+  };
+  return (
+    <Modal title="Ubah password affiliate" trigger={(open) => <Button variant="secondary" size={size} onClick={open}><KeyRound className="h-4 w-4" /> Ubah Password</Button>}>
+      {(close) => (
+        <ActionForm action={setAffiliatePassword} resetOnSuccess onSuccess={() => { setPw(""); setPw2(""); setShow(false); }} className="space-y-4">
+          <input type="hidden" name="id" value={id} />
+          <p className="text-sm text-slate-600">Atur password baru untuk <b>{email}</b>. Password lama langsung tidak berlaku. Sampaikan password baru secara pribadi dan sarankan affiliate menggantinya di menu Profil.</p>
+          <Field label="Password baru" hint="Minimal 8 karakter.">
+            <div className="flex gap-2">
+              <Input type={show ? "text" : "password"} name="password" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} required autoComplete="new-password" />
+              <Button type="button" variant="secondary" onClick={() => setShow((v) => !v)} aria-label={show ? "Sembunyikan" : "Tampilkan"}>{show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+              <Button type="button" variant="secondary" onClick={generate} title="Buat password acak"><Dices className="h-4 w-4" /></Button>
+            </div>
+          </Field>
+          <Field label="Ulangi password baru">
+            <Input type={show ? "text" : "password"} name="password2" value={pw2} onChange={(e) => setPw2(e.target.value)} minLength={8} required autoComplete="new-password" />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={close}>Tutup</Button>
+            <SubmitButton>Simpan password</SubmitButton>
+          </div>
         </ActionForm>
       )}
     </Modal>

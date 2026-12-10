@@ -14,8 +14,8 @@ export function SplashScreen() {
             <span className="splash-ring absolute inset-0 rounded-[30px] border-2 border-white/40 [animation-delay:.5s]" />
             <svg viewBox="0 0 32 32" className="splash-logo relative h-24 w-24 drop-shadow-[0_18px_30px_rgba(10,25,90,.45)]">
               <rect width="32" height="32" rx="10" fill="#fff" />
-              <path d="M16 6 8 14l4 4 4-4 4 4 4-4-8-8Z" fill="#365ADD" />
-              <path d="m12 18 4 4 4-4-4-4-4 4Z" fill="#9DB0F5" />
+              <path d="M16 6 8 14l4 4 4-4 4 4 4-4-8-8Z" fill="#025B95" />
+              <path d="m12 18 4 4 4-4-4-4-4 4Z" fill="#8FBFE0" />
             </svg>
           </div>
           <p className="splash-text mt-6 text-[30px] font-extrabold leading-none tracking-tight [animation-delay:.55s]">katsm</p>

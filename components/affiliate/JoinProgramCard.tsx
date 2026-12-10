@@ -125,7 +125,7 @@ function Charts({ data }: { data: JoinData }) {
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
         <div className={card}>
-          {head(Briefcase, "Corong Program", "Klik → Leads → Join")}
+          {head(Briefcase, "Funnel Program", "Klik → Leads → Join")}
           {data.programs.length === 0 ? <p className="mt-3 rounded-2xl bg-white/10 px-3 py-2.5 text-[11.5px] text-white/75">Belum ada program yang diambil.</p> : (
             <div className="mt-3 space-y-3">
               {data.programs.map((r) => {
@@ -169,7 +169,7 @@ export function JoinProgramCard({ data, analyticsButton }: { data: JoinData; ana
   const progTotal = data.programs.reduce((a, r) => a + r.join, 0);
   const evTotal = data.events.reduce((a, r) => a + r.join, 0);
   return (
-    <section className="rv card-edge relative overflow-hidden rounded-[30px] bg-primary p-5 text-white shadow-[0_18px_40px_-16px_rgba(54,90,221,.7)] lg:rounded-md lg:p-5">
+    <section className="rv card-edge relative overflow-hidden rounded-[30px] bg-primary p-5 text-white shadow-[0_18px_40px_-16px_rgba(2,91,149,.7)] lg:rounded-md lg:p-5">
       <span className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 rounded-full bg-white/10" />
       <span className="pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-white/10" />
       <div className="relative">

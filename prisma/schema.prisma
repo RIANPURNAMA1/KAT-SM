@@ -358,6 +358,10 @@ model Order {
   productId        Int?
   ticketTypeId     Int?
   ticketQuotaId    Int?
+  // Affiliate perujuk saat kuota-nya tidak cukup lalu pesanan dialihkan ke stok pusat (waiting list affiliate)
+  waitlistAffiliateId Int?
+  // true = slot kuota untuk pesanan ini sudah dikunci (dikurangi dari sisa kuota) sebelum dibayar
+  quotaReserved    Boolean     @default(false)
   quantity         Int         @default(1)
   unitPrice        Int
   grossAmount      Int
@@ -393,6 +397,7 @@ model Order {
   quotaPurchase    TicketQuota? @relation("QuotaPurchase")
   ticketSales      TicketSale[]
 
+  @@index([waitlistAffiliateId])
   @@index([status, createdAt])
   @@index([affiliateId])
   @@index([type])
@@ -563,6 +568,7 @@ model Event {
   capacity      Int           @default(0)
   isPaid        Boolean       @default(false) // false = event gratis
   price         Int           @default(0) // harga per peserta bila berbayar (rupiah)
+  poolOpenDaysBefore Int      @default(3) // pembelian sisa tiket affiliate lain dibuka H-N sebelum acara (0 = selalu dibuka)
   status        EventStatus   @default(DRAFT)
   publishedAt   DateTime?
   createdAt     DateTime      @default(now())
@@ -638,6 +644,7 @@ model TicketQuota {
   remaining     Int
   unitCost      Int          // snapshot harga khusus affiliate
   unitSellPrice Int          // snapshot harga jual normal
+  fromPool      Boolean      @default(false) // true = dibeli dari sisa tiket affiliate lain (bukan stok pusat)
   status        QuotaStatus  @default(PENDING_PAYMENT)
   activatedAt   DateTime?
   expiredAt     DateTime?
@@ -927,6 +934,7 @@ model Course {
   coverUrl    String?  @db.VarChar(500)
   sortOrder   Int      @default(0)
   isActive    Boolean  @default(true)
+  requireSequence Boolean @default(true) // true = video wajib ditonton berurutan sampai selesai
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   lessons     Lesson[]

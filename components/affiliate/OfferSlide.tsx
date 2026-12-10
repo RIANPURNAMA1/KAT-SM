@@ -17,7 +17,7 @@ type Action ={ label: string; href?: string; event?: string };
 
 /** Kerangka kartu ala "Special Offers": label kecil, judul, angka besar, tombol pil; visual di kanan. */
 export function OfferCard({ tag, title, value, sub, action, visual }: { tag: string; title: string; value: ReactNode; sub?: ReactNode; action: Action; visual: ReactNode }) {
-  const btn = "mt-3 inline-flex h-8 items-center rounded-full bg-primary px-4 text-[12px] font-semibold text-white shadow-[0_6px_14px_-6px_rgba(54,90,221,.8)] active:scale-95";
+  const btn = "mt-3 inline-flex h-8 items-center rounded-full bg-primary px-4 text-[12px] font-semibold text-white shadow-[0_6px_14px_-6px_rgba(2,91,149,.8)] active:scale-95";
   return (
     <div className="card-edge relative flex min-h-[172px] overflow-hidden rounded-[22px] bg-primary-50">
       <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center py-4 pl-4 pr-2">
@@ -36,6 +36,12 @@ export function OfferCard({ tag, title, value, sub, action, visual }: { tag: str
       </div>
     </div>
   );
+}
+
+/** Gambar penuh di sisi kanan kartu (thumbnail program / banner event). Mengisi area dengan object-cover. */
+export function SlideImage({ url, alt }: { url: string; alt: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={url} alt={alt} loading="eager" decoding="async" className="absolute inset-0 h-full w-full object-cover" />;
 }
 
 /** Slide saldo dengan tombol sembunyikan nominal (pakai preferensi yang sama dengan kartu saldo). */

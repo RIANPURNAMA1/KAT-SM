@@ -27,8 +27,8 @@ const BDK_TABS = [
   { key: "all", label: "Semua" },
   { key: "belum", label: "Belum bayar" },
   { key: "verifikasi", label: "Menunggu verifikasi" },
-  { key: "waiting", label: "Waiting list" },
-  { key: "aktif", label: "Aktif / lunas" },
+  { key: "waiting", label: "Waiting list BP" },
+  { key: "aktif", label: "Join BDK" },
 ] as const;
 const bdkMatch = (r: BdkRow, k: string) =>
   k === "all" || (k === "belum" && (r.bayar === "BELUM" || r.bayar === "DITOLAK")) || (k === "verifikasi" && r.bayar === "VERIFIKASI") || (k === "waiting" && Boolean(r.waiting)) || (k === "aktif" && r.bayar === "AKTIF");
@@ -113,10 +113,10 @@ export default async function ProgramDetail({ params, searchParams }: { params: 
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatCard label="Klik" value={number(clicks)} tone="blue" icon={<MousePointerClick className="h-5 w-5" />} />
-        <StatCard label="Pendaftar" value={number(bdk ? bdk.length : leads.length)} tone="cyan" icon={<Users className="h-5 w-5" />} />
+        <StatCard label="Jadwal BP" value={number(bdk ? bdk.length : leads.length)} tone="cyan" icon={<Users className="h-5 w-5" />} />
         <StatCard label="Belum bayar" value={number(bdk ? bdkCount("belum") : count("UNPAID"))} tone="amber" icon={<CreditCard className="h-5 w-5" />} />
-        <StatCard label="Waiting list" value={number(bdk ? bdkCount("waiting") : count("PENDING"))} tone="violet" icon={<Clock className="h-5 w-5" />} />
-        <StatCard label={bdk ? "Aktif / lunas" : "Lunas"} value={number(bdk ? bdkCount("aktif") : count("PAID"))} tone="green" icon={<CheckCircle2 className="h-5 w-5" />} />
+        <StatCard label={bdk ? "Waiting list BP" : "Waiting list"} value={number(bdk ? bdkCount("waiting") : count("PENDING"))} tone="violet" icon={<Clock className="h-5 w-5" />} />
+        <StatCard label={bdk ? "Join BDK" : "Lunas"} value={number(bdk ? bdkCount("aktif") : count("PAID"))} tone="green" icon={<CheckCircle2 className="h-5 w-5" />} />
       </div>
 
       <nav className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Tampilan program">
@@ -124,7 +124,7 @@ export default async function ProgramDetail({ params, searchParams }: { params: 
           { key: "link", label: "Buat link", n: null },
           { key: "pendaftar", label: "Data pendaftar", n: bdk ? bdk.length : leads.length },
           { key: "belum", label: "Belum bayar", n: bdk ? bdkCount("belum") : count("UNPAID") },
-          { key: "waiting", label: "Waiting list", n: bdk ? bdkCount("waiting") : count("PENDING") },
+          { key: "waiting", label: bdk ? "Waiting list BP" : "Waiting list", n: bdk ? bdkCount("waiting") : count("PENDING") },
           { key: "jadwal", label: "Jadwal Business Presentation", n: null },
           ...(isBdk ? [{ key: "video", label: "Tracking peserta", n: null }] : []),
         ].map((t) => (
@@ -189,7 +189,7 @@ export default async function ProgramDetail({ params, searchParams }: { params: 
       {/* Data pendaftar */}
       {(view === "pendaftar" || view === "belum" || view === "waiting") && (bdk ? (
         <Card className="p-4">
-          <h2 className="text-[15px] font-semibold text-slate-900">{view === "belum" ? "Pendaftar belum bayar" : view === "waiting" ? "Pendaftar waiting list" : "Data pendaftar BDK"}</h2>
+          <h2 className="text-[15px] font-semibold text-slate-900">{view === "belum" ? "Pendaftar belum bayar" : view === "waiting" ? "Pendaftar waiting list BP" : "Data pendaftar BDK"}</h2>
           <p className="mt-0.5 text-xs text-slate-500">Status terbaru langsung dari sistem BDK untuk pendaftar yang Anda bawa.</p>
           <form method="get" className="mt-3 flex flex-col gap-2 sm:flex-row">
             <input type="hidden" name="view" value={view} />
@@ -209,7 +209,7 @@ export default async function ProgramDetail({ params, searchParams }: { params: 
             <THead><tr>
               <Th>Nama</Th><Th>WhatsApp</Th><Th>Email</Th><Th>Wilayah</Th><Th>Domisili</Th><Th>Kota/Kabupaten</Th><Th>Pekerjaan</Th><Th>Akses</Th><Th>Status Join Program</Th>
               <Th>Ide Bisnis</Th><Th>Personal Income</Th><Th>Tujuan Program</Th><Th>Sumber Info</Th><Th>Sumber Link</Th><Th>Tanggal Daftar</Th><Th>Posisi Konsultasi</Th>
-              <Th>Jadwal Konsultasi</Th><Th>Konsultasi Lanjutan</Th><Th>Waiting list</Th><Th>Video</Th>
+              <Th>Jadwal Konsultasi</Th><Th>Konsultasi Lanjutan</Th><Th>Waiting list BP</Th><Th>Video</Th>
             </tr></THead>
             <tbody>
               {bdkShown.length === 0 && <EmptyRow colSpan={20} text="Tidak ada data." />}

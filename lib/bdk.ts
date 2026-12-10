@@ -316,7 +316,7 @@ export async function bdkDaily() {
   return rows.map((r) => ({ date: String(r.d instanceof Date ? r.d.toISOString().slice(0, 10) : r.d).slice(0, 10), n: Number(r.n) }));
 }
 
-export const BDK_BAYAR_LABEL: Record<BdkBayar, string> = { AKTIF: "Aktif / Lunas", VERIFIKASI: "Menunggu verifikasi", DITOLAK: "Ditolak", BELUM: "Belum bayar" };
+export const BDK_BAYAR_LABEL: Record<BdkBayar, string> = { AKTIF: "Join BDK", VERIFIKASI: "Menunggu verifikasi", DITOLAK: "Ditolak", BELUM: "Belum bayar" };
 
 const HARGA_DEFAULT = 99000; // sama dengan HARGA_KONSULTASI di BDK
 const HARGA_KEY = "pembayaran_harga"; // KEY_HARGA di tabel pengaturan BDK

@@ -54,7 +54,7 @@ export default async function CoursesPage() {
                     {canUpdate && (<>
                       {i > 0 && <ActionButton action={moveCourse} fields={{ id: c.id, dir: "up" }} label={<ArrowUp className="h-3.5 w-3.5" />} />}
                       {i < courses.length - 1 && <ActionButton action={moveCourse} fields={{ id: c.id, dir: "down" }} label={<ArrowDown className="h-3.5 w-3.5" />} />}
-                      <EditCourseButton c={{ id: c.id, title: c.title, description: c.description, coverUrl: c.coverUrl, isActive: c.isActive }} />
+                      <EditCourseButton c={{ id: c.id, title: c.title, description: c.description, coverUrl: c.coverUrl, isActive: c.isActive, requireSequence: c.requireSequence }} />
                     </>)}
                     {canDelete && <ActionButton action={deleteCourse} fields={{ id: c.id }} label="Hapus" variant="danger" confirm={`Hapus kelas "${c.title}"? Semua video di dalamnya dan progres tonton affiliate ikut terhapus.`} />}
                   </div>

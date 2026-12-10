@@ -10,10 +10,10 @@ lalu menghubungkannya dengan **LP-BISNIS-DI-KOREA (BDK, bisnisdikorea.com)** yan
 
 ```
 Pengunjung ──► Cloudflare/DNS ──► Nginx :443 ─┬─► suksesmendunia.com    → KAT SM  (Next.js, PM2, port 3100)
-                                              └─► bisnisdikorea.com     → BDK     (Next.js, PM2, port 3002)
+                                              └─► bisnisdikorea.com     → BDK     (Next.js, PM2, port PORT_BDK)
 
 KAT SM ──(SQL SELECT, user read-only)──────────► MySQL database BDK
-KAT SM ──(HTTP + header x-katsm-token)─────────► BDK  http://127.0.0.1:3002   (aksi tulis lewat API)
+KAT SM ──(HTTP + header x-katsm-token)─────────► BDK  http://127.0.0.1:PORT_BDK (aksi tulis lewat API)
 BDK    ──(HTTP GET /api/v1/affiliates/<kode>)──► KAT SM http://127.0.0.1:3100 (nama affiliate di form /daftar)
 ```
 
@@ -21,10 +21,15 @@ BDK    ──(HTTP GET /api/v1/affiliates/<kode>)──► KAT SM http://127.0.0
 |---|---|---|
 | Domain | `suksesmendunia.com` (+ `www`) | `bisnisdikorea.com` |
 | Folder | `/var/www/suksesmendunia` | `/var/www/bisnis-korea` |
-| Port internal | `3100` | `3002` |
+| Port internal | `3100` | `PORT_BDK` (cek: `ss -lntp \| grep -i next`) |
 | Nama proses PM2 | `katsm` | `bisnis-korea` |
 | Database | `katsm` | `bisnis_korea` |
 | Next.js | 15 | 14 |
+
+> **Cek port dulu.** VPS biasanya menjalankan banyak aplikasi lain. Jalankan `ss -lntp` sebelum memilih port dan jangan
+> mengira port BDK = 3002: Next.js tampil dengan nama proses `next-server`, bukan `node`, jadi `grep node` tidak menemukannya.
+> Cari port BDK dengan `ss -lntp | grep -i next`, lalu pakai angka itu di setiap `PORT_BDK` di dokumen ini.
+> Salah port berakibat 404 dari aplikasi lain (mis. wa-blast di 3002, gaswa-api di 3000).
 
 Kedua aplikasi **berbagi satu server MySQL & satu Nginx**, tetapi database, folder, port, dan user databasenya terpisah.
 
@@ -145,7 +150,7 @@ SEED_ADMIN_PASSWORD="GANTI_PASSWORD_ADMIN_KUAT"
 # Baca data pendaftar BDK (user read-only dari bagian 4)
 BDK_DATABASE_URL="mysql://katsm_ro:GANTI_PASSWORD_KUAT_2@127.0.0.1:3306/bisnis_korea"
 # Aksi tulis ke BDK lewat API. Same-VPS → pakai alamat lokal (tidak lewat Cloudflare)
-BDK_API_URL="http://127.0.0.1:3002"
+BDK_API_URL="http://127.0.0.1:PORT_BDK"
 BDK_API_TOKEN="GANTI_TOKEN_MIN_16_KARAKTER"     # HARUS sama dengan KATSM_API_TOKEN di .env BDK
 BDK_PUBLIC_URL="https://bisnisdikorea.com"
 # Secret HMAC webhook (cuma dipakai bila BDK mengirim webhook; lihat docs/INTEGRASI-BDK.md)
@@ -303,7 +308,7 @@ ufw enable
 ufw status
 ```
 
-**Jangan** membuka port `3100`, `3002`, atau `3306` ke publik. Ketiganya hanya diakses lewat `127.0.0.1`.
+**Jangan** membuka port `3100`, `PORT_BDK`, atau `3306` ke publik. Ketiganya hanya diakses lewat `127.0.0.1`.
 
 ## 11. Integrasi dengan LP-BISNIS-DI-KOREA (bisnisdikorea.com)
 
@@ -373,7 +378,7 @@ curl -s "https://bisnisdikorea.com/api/katsm/affiliate?ref=AFF001"
 #   → {"found":true,"name":"...","code":"AFF001"}
 
 # 4) Dari VPS, KAT SM bisa menjangkau API BDK
-curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3002/
+curl -s -o /dev/null -w "%{http_code}\n" -H "x-katsm-token: ISI_TOKEN" http://127.0.0.1:PORT_BDK/api/status-join   # harus 200
 ```
 
 Lalu uji manual: buka link referral, daftar di BDK, dan pastikan pendaftar muncul di **Admin KAT SM → Data BDK**
@@ -435,7 +440,7 @@ Jadwalkan harian lewat cron (`crontab -e`) dan salin hasilnya ke luar VPS secara
 - [ ] Token `BDK_API_TOKEN` (KAT SM) = `KATSM_API_TOKEN` (BDK), BDK sudah `pm2 restart --update-env`
 - [ ] Uji referral `/r/<KODE>/bdk` → `bisnisdikorea.com/daftar?ref=...`
 - [ ] Data BDK tampil di admin KAT SM (user `katsm_ro` bekerja)
-- [ ] Port 3100/3002/3306 tidak terbuka ke publik
+- [ ] Port 3100/PORT_BDK/3306 tidak terbuka ke publik
 - [ ] Backup harian terjadwal
 
 ## 16. Troubleshooting

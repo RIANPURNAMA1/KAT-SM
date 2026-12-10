@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Clock, Download, FileText, PlayCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, Download, FileText, Lock, PlayCircle } from "lucide-react";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { courseFor } from "@/lib/services/course";
 import { VideoPlayer } from "@/app/affiliate/VideoPlayer";
@@ -21,7 +21,8 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   const doneCount = lessons.filter((l) => l.done).length;
   const pct = lessons.length ? Math.round((doneCount / lessons.length) * 100) : 0;
   // Video aktif: pilihan (?v=) → video pertama yang belum selesai → video pertama.
-  const cur = lessons.find((l) => String(l.id) === sp.v) ?? lessons.find((l) => !l.done) ?? lessons[0];
+  const picked = lessons.find((l) => String(l.id) === sp.v);
+  const cur = (picked && !picked.locked ? picked : undefined) ?? lessons.find((l) => !l.done) ?? lessons[0];
   const idx = cur ? lessons.indexOf(cur) : -1;
   const next = idx >= 0 ? lessons[idx + 1] : undefined;
 
@@ -42,14 +43,14 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="rounded-[22px] border border-slate-200/80 bg-white p-3 shadow-card sm:p-4">
-            <VideoPlayer key={cur.id} videoId={cur.id} kind={cur.kind} url={cur.url} youtubeId={cur.youtubeId} title={cur.title} replay={cur.done} onComplete={markLessonDone.bind(null, cur.id)} />
+            <VideoPlayer key={cur.id} videoId={cur.id} kind={cur.kind} url={cur.url} youtubeId={cur.youtubeId} title={cur.title} replay={cur.done} noSkip={course.requireSequence} onComplete={markLessonDone.bind(null, cur.id)} />
             <div className="mt-3">
               <p className="text-[11px] font-medium uppercase tracking-wide text-ink-500">Video {idx + 1} dari {lessons.length}</p>
               <h2 className="text-[17px] font-semibold text-ink">{cur.title}</h2>
               {cur.description && <p className="mt-1 whitespace-pre-line text-sm text-ink-500">{cur.description}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {cur.done && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" /> Sudah selesai</span>}
-                {next && <Link href={`?v=${next.id}`} scroll={false} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-white hover:brightness-110">Video berikutnya <PlayCircle className="h-4 w-4" /></Link>}
+                {cur.done && next && <Link href={`?v=${next.id}`} scroll={false} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-white hover:brightness-110">Video berikutnya <PlayCircle className="h-4 w-4" /></Link>}
               </div>
             </div>
           </div>
@@ -59,6 +60,15 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
               const on = l.id === cur.id;
               return (
                 <li key={l.id}>
+                  {l.locked ? (
+                  <div aria-disabled className="flex cursor-not-allowed items-center gap-3 rounded-2xl px-3 py-2.5 opacity-60" title="Selesaikan video sebelumnya dulu">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-400"><Lock className="h-4 w-4" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-semibold text-ink-700">{l.title}</span>
+                      <span className="mt-0.5 block text-[11px] text-ink-500">Terkunci · selesaikan video sebelumnya</span>
+                    </span>
+                  </div>
+                  ) : (
                   <Link href={`?v=${l.id}`} scroll={false} className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 transition ${on ? "bg-primary/10" : "hover:bg-slate-50"}`}>
                     <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold ${l.done ? "bg-emerald-500 text-white" : on ? "bg-primary text-white" : "bg-slate-100 text-slate-500"}`}>
                       {l.done ? <CheckCircle2 className="h-4 w-4" /> : on ? <PlayCircle className="h-4 w-4" /> : i + 1}
@@ -68,6 +78,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
                       {l.durationMin && <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-ink-500"><Clock className="h-3 w-3" /> {l.durationMin} menit</span>}
                     </span>
                   </Link>
+                  )}
                 </li>
               );
             })}

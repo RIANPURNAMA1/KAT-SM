@@ -36,6 +36,24 @@ export async function buyTicketQuota(_: EventActionState, fd: FormData): Promise
   redirect(`/bayar/${orderNo}`);
 }
 
+/** Affiliate yang punya pembeli di waiting list membeli SISA tiket affiliate lain (diambil acak saat pembayaran disetujui). */
+export async function buyPoolTickets(_: EventActionState, fd: FormData): Promise<EventActionState> {
+  let orderNo: string;
+  try {
+    const aff = await approvedAffiliate();
+    const ticketTypeId = Number(fd.get("ticketTypeId"));
+    const quantity = Math.floor(Number(fd.get("quantity")));
+    if (!Number.isInteger(ticketTypeId) || !(quantity >= 1 && quantity <= 500)) throw new Error("Jumlah tiket tidak valid.");
+    const tt = await prisma.ticketType.findUnique({ where: { id: ticketTypeId }, include: { event: true } });
+    if (!tt || !tt.isActive || tt.event.status !== "PUBLISHED") throw new Error("Tiket tidak tersedia.");
+    const { order } = await createQuotaPurchase(aff.id, ticketTypeId, quantity, null, { fromPool: true });
+    orderNo = order.orderNo;
+    await notify("PAYMENT_VERIFY", "Pembelian sisa tiket affiliate", `${aff.name} membeli ${quantity} tiket "${tt.name}" dari sisa tiket affiliate lain (${order.orderNo}). Menunggu pembayaran.`, "/admin/payments?grup=tiket&status=ALL");
+    revalidatePath(`/affiliate/events/${tt.eventId}`);
+  } catch (e) { return msg(e); }
+  redirect(`/bayar/${orderNo}`);
+}
+
 /** Affiliate mengajukan klaim saldo event setelah event selesai. */
 export async function claimSaldoEvent(_: EventActionState, fd: FormData): Promise<EventActionState> {
   try {

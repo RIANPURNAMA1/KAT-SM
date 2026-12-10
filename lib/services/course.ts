@@ -1,7 +1,7 @@
 import { prisma } from "../db";
 import { isVideoUrl, videoKind, type OnboardingVideo } from "./onboarding";
 
-export type LessonView = { id: number; title: string; description: string | null; durationMin: number | null; url: string; done: boolean } & Pick<OnboardingVideo, "kind" | "youtubeId">;
+export type LessonView = { id: number; title: string; description: string | null; durationMin: number | null; url: string; done: boolean; locked: boolean } & Pick<OnboardingVideo, "kind" | "youtubeId">;
 
 /** Daftar kelas aktif + progres affiliate (video selesai / total). */
 export async function coursesFor(affiliateId: number) {
@@ -32,9 +32,16 @@ export async function courseFor(affiliateId: number, id: number) {
   if (!c) return null;
   const done = await prisma.lessonProgress.findMany({ where: { affiliateId, lessonId: { in: c.lessons.map((l) => l.id) } }, select: { lessonId: true } });
   const doneIds = new Set(done.map((d) => d.lessonId));
+  // Berurutan: video terbuka bila semua video sebelumnya sudah selesai ditonton.
+  let blocked = false;
   const lessons: LessonView[] = c.lessons
     .filter((l) => isVideoUrl(l.url))
-    .map((l) => ({ id: l.id, title: l.title, description: l.description, durationMin: l.durationMin, url: l.url.trim(), done: doneIds.has(l.id), ...videoKind(l.url.trim()) }));
+    .map((l) => {
+      const done = doneIds.has(l.id);
+      const locked = c.requireSequence && blocked;
+      if (!done) blocked = true;
+      return { id: l.id, title: l.title, description: l.description, durationMin: l.durationMin, url: l.url.trim(), done, locked, ...videoKind(l.url.trim()) };
+    });
   const files = c.files.map((f) => ({ id: f.id, name: f.name, size: f.size, href: `/api/media/files/${f.stored}` }));
-  return { id: c.id, title: c.title, description: c.description, coverUrl: c.coverUrl, lessons, files };
+  return { id: c.id, title: c.title, description: c.description, coverUrl: c.coverUrl, requireSequence: c.requireSequence, lessons, files };
 }

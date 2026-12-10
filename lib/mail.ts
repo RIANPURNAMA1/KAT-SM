@@ -82,18 +82,18 @@ const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 function buildHtml(title: string, name: string, message: string, cta?: { label: string; url: string }) {
   return `<!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
-<body style="margin:0;padding:0;background:#EEF1FD;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF1FD"><tr><td align="center" style="padding:32px 12px">
+<body style="margin:0;padding:0;background:#EAF4FB;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EAF4FB"><tr><td align="center" style="padding:32px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:20px;overflow:hidden">
-<tr><td style="background:#365ADD;padding:26px 32px">
-<p style="margin:0 0 6px;font-size:11px;font-weight:bold;letter-spacing:1.4px;text-transform:uppercase;color:#c7d2fa">KAT SM</p>
+<tr><td style="background:#025B95;padding:26px 32px">
+<p style="margin:0 0 6px;font-size:11px;font-weight:bold;letter-spacing:1.4px;text-transform:uppercase;color:#B8D8EE">KAT SM</p>
 <p style="margin:0;font-size:20px;line-height:1.35;font-weight:bold;color:#ffffff">${esc(title)}</p>
 </td></tr>
 <tr><td style="padding:30px 32px 8px">
 <p style="margin:0 0 16px;font-size:15px;color:#0f172a">Halo <b>${esc(name)}</b>,</p>
 <p style="margin:0 0 26px;font-size:15px;line-height:1.75;color:#334155;white-space:pre-line">${esc(message)}</p>
-${cta ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#365ADD" style="border-radius:999px"><a href="${esc(cta.url)}" style="display:inline-block;padding:14px 32px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:999px">${esc(cta.label)} &rarr;</a></td></tr></table>
-<p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#94a3b8">Jika tombol tidak berfungsi, salin tautan ini ke browser:<br><span style="color:#365ADD;word-break:break-all">${esc(cta.url)}</span></p>` : ""}
+${cta ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#025B95" style="border-radius:999px"><a href="${esc(cta.url)}" style="display:inline-block;padding:14px 32px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:999px">${esc(cta.label)} &rarr;</a></td></tr></table>
+<p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#94a3b8">Jika tombol tidak berfungsi, salin tautan ini ke browser:<br><span style="color:#025B95;word-break:break-all">${esc(cta.url)}</span></p>` : ""}
 </td></tr>
 <tr><td style="padding:20px 32px 26px"><p style="margin:0;font-size:12px;line-height:1.6;color:#94a3b8">Email ini dikirim otomatis oleh KAT SM. Abaikan jika Anda bukan penerima yang dituju.</p></td></tr>
 </table></td></tr></table></body></html>`;

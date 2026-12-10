@@ -24,7 +24,7 @@ export function CompactBalance({ data }: { data: BalanceData }) {
     </div>
   );
   return (
-    <section className="card-edge relative overflow-hidden rounded-3xl bg-primary p-4 text-white shadow-[0_18px_40px_-18px_rgba(54,90,221,.75)] lg:rounded-md">
+    <section className="card-edge relative overflow-hidden rounded-3xl bg-primary p-4 text-white shadow-[0_18px_40px_-18px_rgba(2,91,149,.75)] lg:rounded-md">
       <span className="pointer-events-none absolute -right-12 -top-14 h-44 w-44 rounded-full bg-white/10" />
       <span className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-white/10" />
       <span className="pointer-events-none absolute right-16 top-6 h-16 w-16 rounded-full border border-white/15" />

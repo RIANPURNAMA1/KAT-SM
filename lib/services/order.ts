@@ -64,12 +64,100 @@ export async function markOrderPaid(tx: Tx, orderId: number, actor: Actor) {
 async function activateQuota(tx: Tx, orderId: number, actor: Actor) {
   const quota = await tx.ticketQuota.findUnique({ where: { orderId }, include: { ticketType: true, affiliate: true } });
   if (!quota || quota.status !== "PENDING_PAYMENT") return;
+  if (quota.fromPool) return activatePoolQuota(tx, quota, actor);
   const n = await tx.$executeRaw`
     UPDATE ticket_types SET allocated = allocated + ${quota.quantity}
     WHERE id = ${quota.ticketTypeId} AND stock - allocated - soldCentral >= ${quota.quantity}`;
   if (n === 0) throw new Error("Stok tiket pusat tidak cukup untuk mengaktifkan kuota ini.");
   await tx.ticketQuota.update({ where: { id: quota.id }, data: { status: "ACTIVE", activatedAt: new Date() } });
   await audit(actor, "TICKET_QUOTA_ALLOCATED", "ticket", quota.id, null, { quantity: quota.quantity, affiliate: quota.affiliate.name }, tx);
+}
+
+/**
+ * Kuota hasil pembelian dari SISA TIKET affiliate lain. Tiket diambil ACAK dari kuota aktif affiliate lain
+ * (bukan stok pusat): sisa mereka berkurang dan saldo mereka bertambah sebesar modal tiketnya (dicatat sebagai
+ * penjualan lunas). Lalu pesanan waiting list milik pembeli dialihkan ke kuota barunya.
+ */
+async function activatePoolQuota(
+  tx: Tx,
+  quota: { id: number; affiliateId: number; ticketTypeId: number; quantity: number; unitCost: number; unitSellPrice: number; affiliate: { name: string; whatsapp: string; email: string } },
+  actor: Actor,
+) {
+  const candidates = await tx.ticketQuota.findMany({
+    where: { ticketTypeId: quota.ticketTypeId, status: "ACTIVE", remaining: { gt: 0 }, affiliateId: { not: quota.affiliateId } },
+    select: { id: true, affiliateId: true, remaining: true, unitCost: true },
+  });
+  const total = candidates.reduce((a, c) => a + c.remaining, 0);
+  if (total < quota.quantity) {
+    throw new Error(`Sisa tiket affiliate lain tinggal ${total}, tidak cukup untuk ${quota.quantity} tiket. Batalkan pesanan ini atau minta affiliate membeli jumlah lebih kecil.`);
+  }
+  // Undian acak per tiket (Fisher-Yates parsial), jadi pemilik tiket tidak bisa dipilih.
+  const units: number[] = [];
+  candidates.forEach((c, i) => { for (let k = 0; k < c.remaining; k++) units.push(i); });
+  const take = new Map<number, number>();
+  for (let n = 0; n < quota.quantity; n++) {
+    const j = n + Math.floor(Math.random() * (units.length - n));
+    [units[n], units[j]] = [units[j], units[n]];
+    take.set(units[n], (take.get(units[n]) ?? 0) + 1);
+  }
+  const now = new Date();
+  for (const [idx, k] of take) {
+    const src = candidates[idx];
+    const done = await tx.$executeRaw`
+      UPDATE ticket_quotas SET remaining = remaining - ${k}
+      WHERE id = ${src.id} AND status = 'ACTIVE' AND remaining >= ${k}`;
+    if (done === 0) throw new Error("Sisa tiket baru saja berubah. Coba setujui lagi.");
+    const after = await tx.ticketQuota.findUniqueOrThrow({ where: { id: src.id }, select: { remaining: true } });
+    if (after.remaining === 0) await tx.ticketQuota.update({ where: { id: src.id }, data: { status: "EXHAUSTED" } });
+    // Catat sebagai penjualan lunas milik pemilik tiket: saldo (hasil penjualan) bertambah sebesar modalnya.
+    const amount = src.unitCost * k;
+    const order = await tx.order.create({
+      data: {
+        orderNo: newOrderNo("TICKET"), type: "TICKET", status: "PAID", paidAt: now,
+        affiliateId: src.affiliateId, ticketTypeId: quota.ticketTypeId, ticketQuotaId: src.id,
+        quantity: k, unitPrice: src.unitCost, grossAmount: amount, totalAmount: amount,
+        customerName: `Dibeli affiliate ${quota.affiliate.name}`, customerWhatsapp: quota.affiliate.whatsapp, customerEmail: quota.affiliate.email,
+      },
+    });
+    await tx.ticketSale.create({
+      data: {
+        ticketCode: newTicketCode(), ticketTypeId: quota.ticketTypeId, ticketQuotaId: src.id, affiliateId: src.affiliateId, orderId: order.id,
+        channel: "AFFILIATE", buyerName: `Dibeli affiliate ${quota.affiliate.name}`, buyerWhatsapp: quota.affiliate.whatsapp, buyerEmail: quota.affiliate.email,
+        quantity: k, salePrice: src.unitCost, costPrice: src.unitCost, margin: 0,
+      },
+    });
+    await audit(actor, "TICKET_POOL_SOLD", "ticket", src.id, { remaining: src.remaining ?? null }, { sold: k, to: quota.affiliate.name, amount }, tx);
+  }
+
+  // Alihkan pesanan waiting list milik pembeli ke kuota barunya (paling lama dulu, selama kuota cukup).
+  const waiting = await tx.order.findMany({
+    where: { type: "TICKET", waitlistAffiliateId: quota.affiliateId, ticketTypeId: quota.ticketTypeId, ticketQuotaId: null, status: { notIn: ["CANCELLED", "FAILED", "REFUNDED"] } },
+    orderBy: { createdAt: "asc" },
+  });
+  // Prioritas: yang SUDAH BAYAR dulu, lalu yang belum; di dalam kelompok yang sama paling lama daftar dulu.
+  waiting.sort((a, b) => Number(b.status === "PAID") - Number(a.status === "PAID") || a.createdAt.getTime() - b.createdAt.getTime());
+  let room = quota.quantity;
+  for (const o of waiting) {
+    if (o.quantity > room) continue;
+    if (o.status === "PAID") {
+      const sale = await tx.ticketSale.findFirst({ where: { orderId: o.id, channel: "CENTRAL" } });
+      if (!sale) continue;
+      await tx.ticketSale.update({
+        where: { id: sale.id },
+        data: { channel: "AFFILIATE", affiliateId: quota.affiliateId, ticketQuotaId: quota.id, costPrice: quota.unitCost, margin: (o.unitPrice - quota.unitCost) * o.quantity },
+      });
+      await tx.$executeRaw`UPDATE ticket_types SET soldCentral = soldCentral - ${o.quantity} WHERE id = ${o.ticketTypeId} AND soldCentral >= ${o.quantity}`;
+      await tx.eventParticipant.updateMany({ where: { ticketCode: { startsWith: sale.ticketCode } }, data: { affiliateId: quota.affiliateId } });
+    }
+    // Slot langsung dikunci (juga untuk yang belum bayar) agar tidak direbut pembeli lain lewat link affiliate.
+    await tx.order.update({ where: { id: o.id }, data: { affiliateId: quota.affiliateId, ticketQuotaId: quota.id, quotaReserved: true } });
+    room -= o.quantity;
+  }
+  await tx.ticketQuota.update({
+    where: { id: quota.id },
+    data: { status: room === 0 ? "EXHAUSTED" : "ACTIVE", remaining: room, activatedAt: now },
+  });
+  await audit(actor, "TICKET_QUOTA_FROM_POOL", "ticket", quota.id, null, { quantity: quota.quantity, affiliate: quota.affiliate.name, waitlistMoved: quota.quantity - room }, tx);
 }
 
 /**
@@ -85,7 +173,10 @@ async function issueTickets(tx: Tx, orderId: number) {
   let quotaId: number | null = null;
 
   if (order.ticketQuotaId) {
-    const n = await tx.$executeRaw`
+    // Slot sudah dikunci (waiting list): jangan dikurangi lagi, cukup pastikan kuotanya masih milik affiliate.
+    const n = order.quotaReserved
+      ? await tx.ticketQuota.count({ where: { id: order.ticketQuotaId, status: { in: ["ACTIVE", "EXHAUSTED"] } } })
+      : await tx.$executeRaw`
       UPDATE ticket_quotas SET remaining = remaining - ${qty}
       WHERE id = ${order.ticketQuotaId} AND status = 'ACTIVE' AND remaining >= ${qty}`;
     if (n > 0) {
@@ -93,7 +184,7 @@ async function issueTickets(tx: Tx, orderId: number) {
       quotaId = order.ticketQuotaId;
       const q = await tx.ticketQuota.findUniqueOrThrow({ where: { id: quotaId }, include: { affiliate: true } });
       costPrice = q.unitCost;
-      if (q.remaining === 0) {
+      if (q.remaining === 0 && q.status === "ACTIVE") {
         await tx.ticketQuota.update({ where: { id: q.id }, data: { status: "EXHAUSTED" } });
         await notify("TICKET_SOLD_OUT", "Kuota tiket habis", `Kuota tiket ${q.affiliate.name} untuk ${order.ticketType.name} telah habis. Penjualan berikutnya diarahkan ke pusat.`, `/admin/tickets`, tx);
       }
@@ -160,6 +251,11 @@ export async function cancelOrder(tx: Tx, orderId: number, reason: string, actor
   await tx.payment.updateMany({ where: { orderId, status: { in: ["PENDING", "PENDING_VERIFICATION"] } }, data: { status: "FAILED" } });
   if (order.type === "TICKET_QUOTA") {
     await tx.ticketQuota.updateMany({ where: { orderId, status: "PENDING_PAYMENT" }, data: { status: "CANCELLED" } });
+  }
+  if (order.type === "TICKET" && order.quotaReserved && order.ticketQuotaId) {
+    // Slot yang dikunci untuk pesanan waiting list dikembalikan ke sisa kuota affiliate.
+    await tx.$executeRaw`UPDATE ticket_quotas SET remaining = remaining + ${order.quantity}, status = IF(status = 'EXHAUSTED', 'ACTIVE', status) WHERE id = ${order.ticketQuotaId} AND status IN ('ACTIVE','EXHAUSTED')`;
+    await tx.order.update({ where: { id: orderId }, data: { quotaReserved: false } });
   }
   if (order.leadId) {
     await tx.lead.update({ where: { id: order.leadId }, data: { paymentStatus: "FAILED" } });

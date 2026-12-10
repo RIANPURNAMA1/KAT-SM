@@ -22,12 +22,12 @@ export function ReportChart({ type, data, kind, title }: { type: "line" | "bar";
         {type === "line" ? (
           <LineChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
             {common}
-            <Line type="monotone" dataKey="value" stroke="#365ADD" strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
+            <Line type="monotone" dataKey="value" stroke="#025B95" strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
           </LineChart>
         ) : (
           <BarChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
             {common}
-            <Bar dataKey="value" fill="#365ADD" radius={[6, 6, 0, 0]} maxBarSize={36} />
+            <Bar dataKey="value" fill="#025B95" radius={[6, 6, 0, 0]} maxBarSize={36} />
           </BarChart>
         )}
       </ResponsiveContainer>

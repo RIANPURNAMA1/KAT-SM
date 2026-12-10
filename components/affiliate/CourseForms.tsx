@@ -7,7 +7,7 @@ import { Button, Field, Input, Textarea } from "@/components/ui";
 import { VideoFields } from "@/components/affiliate/VideoForms";
 import { createCourse, createLesson, updateCourse, updateLesson } from "@/app/admin/kelas/actions";
 
-type C = { id: number; title: string; description: string | null; coverUrl: string | null; isActive: boolean };
+type C = { id: number; title: string; description: string | null; coverUrl: string | null; isActive: boolean; requireSequence?: boolean };
 type L = { id: number; title: string; description: string | null; url: string; durationMin: number | null; isActive: boolean };
 type Cfg = { enabled: boolean; maxMb: number; exts: string[]; mimes: string[] };
 
@@ -34,6 +34,7 @@ function CourseFields({ c }: { c?: C }) {
         </div>
       </div>
       <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" name="isActive" defaultChecked={c ? c.isActive : true} className="h-4 w-4 rounded border-slate-300" /> Tampilkan ke affiliate</label>
+      <label className="flex items-start gap-2 text-sm text-slate-600"><input type="checkbox" name="requireSequence" defaultChecked={c ? c.requireSequence !== false : true} className="mt-0.5 h-4 w-4 rounded border-slate-300" /> <span>Wajib berurutan<span className="block text-xs text-slate-400">Affiliate harus menonton video sampai selesai sebelum video berikutnya terbuka. Urutan mengikuti daftar video di bawah.</span></span></label>
     </div>
   );
 }

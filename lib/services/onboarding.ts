@@ -24,7 +24,7 @@ export function videoKind(url: string): Pick<OnboardingVideo, "kind" | "youtubeI
 /** Video aktif untuk affiliate, berurutan. Hanya URL http(s) yang dipakai. */
 export async function getOnboarding(affiliateId: number) {
   const [rows, vids, done] = await Promise.all([
-    prisma.setting.findMany({ where: { key: { in: ["affiliate_group_url", "affiliate_materials_url"] } } }),
+    prisma.setting.findMany({ where: { key: { in: ["affiliate_group_url", "affiliate_materials_url", "affiliate_eform_url", "affiliate_rank_url"] } } }),
     prisma.affiliateVideo.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),
     prisma.affiliateVideoProgress.findMany({ where: { affiliateId }, select: { videoId: true } }),
   ]);
@@ -35,7 +35,7 @@ export async function getOnboarding(affiliateId: number) {
     .map((v) => ({ id: v.id, title: v.title, description: v.description, url: v.url.trim(), ...videoKind(v.url.trim()) }));
   const doneIds = new Set(done.map((d) => d.videoId));
   return {
-    groupUrl: safe(s.affiliate_group_url), materialsUrl: safe(s.affiliate_materials_url),
+    groupUrl: safe(s.affiliate_group_url), materialsUrl: safe(s.affiliate_materials_url), eformUrl: safe(s.affiliate_eform_url), rankUrl: safe(s.affiliate_rank_url),
     videos, doneIds,
     doneCount: videos.filter((v) => doneIds.has(v.id)).length,
   };

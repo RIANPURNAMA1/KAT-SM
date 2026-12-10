@@ -128,7 +128,7 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
                   <div className="grid gap-2 sm:grid-cols-2">
                     {f.options?.map((o, i) => (
                       <label key={o} className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-700 hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-primary/5">
-                        <input type={f.type} name={n} value={o} required={f.required && f.type === "radio" && i === 0} className="h-4 w-4 accent-[#365ADD]" />
+                        <input type={f.type} name={n} value={o} required={f.required && f.type === "radio" && i === 0} className="h-4 w-4 accent-[#025B95]" />
                         {o}
                       </label>
                     ))}
