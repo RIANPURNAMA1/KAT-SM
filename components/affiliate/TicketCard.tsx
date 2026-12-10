@@ -23,7 +23,7 @@ export function TicketCard({ id, name, normalPrice, affiliatePrice, stock, activ
   });
 
   return (
-    <div className="flex flex-col drop-shadow-[0_6px_12px_rgba(58,90,219,.16)]">
+    <div className="flex flex-col drop-shadow-[0_6px_12px_rgba(54,90,221,.16)]">
       {/* Bagian atas tiket */}
       <div style={notch("100%")} className="relative overflow-hidden rounded-t-2xl bg-gradient-to-br from-primary-700 via-primary to-brand-400 px-3.5 pb-4 pt-3.5 text-white">
         <span className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/10" />

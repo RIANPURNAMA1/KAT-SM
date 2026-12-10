@@ -58,12 +58,12 @@ export type Stats = {
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
 
-const BRAND = "#3A5ADB";
+const BRAND = "#365ADD";
 // Palet kategori: satu keluarga warna biru + abu, agar tenang dan konsisten.
-const PALETTE = ["#3A5ADB", "#6B85E6", "#9DB0F0", "#C9D4F7", "#64748B", "#CBD5E1"];
+const PALETTE = ["#365ADD", "#6B85E6", "#9DB0F0", "#C9D4F7", "#64748B", "#CBD5E1"];
 
 export type StatusOpt = { value: string; label: string; warna: string };
-const DOT: Record<string, string> = { slate: "bg-slate-400", amber: "bg-amber-500", sky: "bg-sky-500", emerald: "bg-emerald-500", blue: "bg-[#3A5ADB]", rose: "bg-rose-500", violet: "bg-violet-500", orange: "bg-orange-500" };
+const DOT: Record<string, string> = { slate: "bg-slate-400", amber: "bg-amber-500", sky: "bg-sky-500", emerald: "bg-emerald-500", blue: "bg-[#365ADD]", rose: "bg-rose-500", violet: "bg-violet-500", orange: "bg-orange-500" };
 const toneOf = (w?: string) => ({ dot: DOT[w ?? ""] ?? DOT.slate });
 
 const card = "rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/60";
@@ -189,7 +189,7 @@ function KpiCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-medium text-slate-500">
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-[#3A5ADB]/10 text-[#3A5ADB]">
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-[#365ADD]/10 text-[#365ADD]">
               <Icon className="h-3.5 w-3.5" strokeWidth={2.25} />
             </span>
             {label}
@@ -282,7 +282,7 @@ function TrendChart({ daily, delay = 0 }: { daily: Day[]; delay?: number }) {
               key={r.key}
               onClick={() => setRange(r.key)}
               className={`rounded-full px-3 py-1 transition-colors ${
-                range === r.key ? "bg-white text-[#3A5ADB] shadow-sm" : "text-slate-500 hover:text-slate-800"
+                range === r.key ? "bg-white text-[#365ADD] shadow-sm" : "text-slate-500 hover:text-slate-800"
               }`}
             >
               {r.label}
@@ -568,7 +568,7 @@ function Recent({ items, delay = 0 }: { items: Stats["recent"]; delay?: number }
         <h3 className="text-sm font-bold text-slate-900">Pendaftar terbaru</h3>
         <Link
           href="/admin/bdk/pendaftar"
-          className="group inline-flex items-center gap-1 text-xs font-medium text-[#3A5ADB] hover:underline"
+          className="group inline-flex items-center gap-1 text-xs font-medium text-[#365ADD] hover:underline"
         >
           Lihat semua
           <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -629,7 +629,7 @@ function EventPeople({ data, options, delay = 0 }: { data: Stats["eventPeople"];
         </div>
         <Link
           href={`/admin/bdk/pendaftar`}
-          className="group inline-flex items-center gap-1 text-xs font-medium text-[#3A5ADB] hover:underline"
+          className="group inline-flex items-center gap-1 text-xs font-medium text-[#365ADD] hover:underline"
         >
           Lihat semua ({current.count})
           <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -644,7 +644,7 @@ function EventPeople({ data, options, delay = 0 }: { data: Stats["eventPeople"];
               key={o.value || "belum"}
               onClick={() => setTab(o.value)}
               className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                active ? "bg-[#3A5ADB] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200/70"
+                active ? "bg-[#365ADD] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200/70"
               }`}
             >
               <span className={`h-1.5 w-1.5 rounded-full ${active ? "bg-white" : toneOf(o.warna).dot}`} />

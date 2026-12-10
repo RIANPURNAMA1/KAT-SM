@@ -184,7 +184,7 @@ export default async function AffiliateHome() {
             <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
               {upcoming.map((e) => (
                 <Link key={e.id} href={`/affiliate/events/${e.id}`} className="w-[56%] max-w-[200px] shrink-0 snap-start active:scale-[.98]">
-                  <div className="relative overflow-hidden rounded-[16px]">
+                  <div className="card-edge relative overflow-hidden rounded-[16px]">
                     <EventThumb url={e.bannerUrl} name={e.name} />
                     <span className="absolute right-2 top-2 grid h-9 w-9 place-content-center rounded-full bg-white text-center leading-none text-primary shadow-card">
                       <b className="text-[12px] font-extrabold">{day(e.startAt)}</b>
@@ -210,7 +210,7 @@ export default async function AffiliateHome() {
       </div>
 
       {/* ===== Desktop ===== */}
-      <div className="hidden space-y-5 lg:block">
+      <div className="stagger hidden space-y-5 lg:block">
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200/70 pb-4">
           <div>
             <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-ink">Selamat Datang, {aff.name.split(/\s+/)[0]}</h1>

@@ -5,7 +5,7 @@ import {
   Area, ComposedChart, CartesianGrid, Cell, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 
-const BLUE = "#3A5ADB";
+const BLUE = "#365ADD";
 const CYAN = "#22B8E0";
 const MINT = "#A7D8D0";
 const fmtRp = (n: number) => "Rp" + new Intl.NumberFormat("id-ID").format(n);
@@ -104,7 +104,7 @@ export function ActivityHeatmap({ cells }: { cells: { dow: number; blk: number; 
   const color = (n: number) => {
     if (n === 0) return "#EEF3FB";
     const t = n / max;
-    if (t > 0.75) return "#3A5ADB";
+    if (t > 0.75) return "#365ADD";
     if (t > 0.5) return "#5B8EF8";
     if (t > 0.25) return "#22B8E0";
     return "#A9CBE0";

@@ -41,7 +41,7 @@ export function BalanceCards({ data }: { data: BalanceData }) {
   );
 
   return (
-    <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br lg:rounded-md from-primary-700 via-primary to-brand-400 p-3 text-white shadow-card sm:p-4">
+    <div className="card-edge relative overflow-hidden rounded-[26px] bg-gradient-to-br lg:rounded-md from-primary-700 via-primary to-brand-400 p-3 text-white shadow-card sm:p-4">
       <span className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/10" />
       <span className="pointer-events-none absolute -bottom-12 left-1/3 h-32 w-32 rounded-full bg-white/10" />
       <div className="relative mb-2.5 flex items-center justify-between gap-2 px-1">

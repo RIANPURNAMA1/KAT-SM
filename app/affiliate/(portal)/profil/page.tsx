@@ -5,6 +5,7 @@ import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { fmtDate } from "@/lib/format";
 import { Card, Field, Input, Select, Textarea } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/forms";
+import { LogoutButton } from "@/components/affiliate/LogoutButton";
 import { PhotoUploader } from "@/components/affiliate/PhotoUploader";
 import { changeAffiliatePassword, updateAffiliateProfile } from "../../profile-actions";
 
@@ -88,6 +89,8 @@ export default async function AffiliateProfilePage() {
           </ActionForm>
         </Card>
       </div>
+
+      <LogoutButton />
     </div>
   );
 }

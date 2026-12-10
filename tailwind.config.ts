@@ -7,11 +7,11 @@ export default {
       colors: {
         brand: {
           50: "#EEF1FD", 100: "#DCE3FA", 200: "#BBC8F5", 300: "#92A6EF",
-          400: "#6B84E8", 500: "#3A5ADB", 600: "#3A5ADB", 700: "#2F49B8",
+          400: "#6B84E8", 500: "#365ADD", 600: "#365ADD", 700: "#2F49B8",
           800: "#1A3E8A", 900: "#1B376F",
         },
-        primary: { DEFAULT: "#3A5ADB", 50: "#EEF1FD", 100: "#DCE3FA", 600: "#3A5ADB", 700: "#2F49B8" },
-        sky2: { 400: "#6B84E8", 500: "#3A5ADB" },
+        primary: { DEFAULT: "#365ADD", 50: "#EEF1FD", 100: "#DCE3FA", 600: "#365ADD", 700: "#2F49B8" },
+        sky2: { 400: "#6B84E8", 500: "#365ADD" },
         canvas: "#EEF2F7",
         ink: { DEFAULT: "#111318", 700: "#2A2E37", 500: "#5B6170" },
       },

@@ -17,12 +17,12 @@ type Action ={ label: string; href?: string; event?: string };
 
 /** Kerangka kartu ala "Special Offers": label kecil, judul, angka besar, tombol pil; visual di kanan. */
 export function OfferCard({ tag, title, value, sub, action, visual }: { tag: string; title: string; value: ReactNode; sub?: ReactNode; action: Action; visual: ReactNode }) {
-  const btn = "mt-3 inline-flex h-8 items-center rounded-full bg-primary px-4 text-[12px] font-semibold text-white shadow-[0_6px_14px_-6px_rgba(58,90,219,.8)] active:scale-95";
+  const btn = "mt-3 inline-flex h-8 items-center rounded-full bg-primary px-4 text-[12px] font-semibold text-white shadow-[0_6px_14px_-6px_rgba(54,90,221,.8)] active:scale-95";
   return (
-    <div className="relative flex h-[164px] overflow-hidden rounded-[22px] bg-primary-50">
+    <div className="card-edge relative flex min-h-[172px] overflow-hidden rounded-[22px] bg-primary-50">
       <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center py-4 pl-4 pr-2">
-        <span className="w-fit max-w-full rounded-full bg-white px-2.5 py-1 text-[10px] leading-tight font-semibold text-ink-700 shadow-sm">{tag}</span>
-        <p className="mt-2 truncate text-[16px] font-bold leading-tight text-ink">{title}</p>
+        <span className="w-fit max-w-full rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold leading-snug text-ink-700 shadow-sm">{tag}</span>
+        <p className="mt-2 truncate pb-0.5 text-[16px] font-bold leading-[1.35] text-ink">{title}</p>
         <div className="mt-0.5 min-w-0">{value}</div>
         {sub}
         {action.href

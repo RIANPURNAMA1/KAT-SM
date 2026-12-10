@@ -108,7 +108,7 @@ export function AffiliateBottomNav() {
   const [sheet, setSheet] = useState(false);
   const tools = ITEMS.find((i) => i.children)!;
   const toolsOn = !!tools.children?.some(active);
-  const tab = "relative flex h-[56px] flex-1 flex-col items-center justify-center gap-1 active:scale-95 transition";
+  const tab = "relative flex h-[56px] flex-1 flex-col items-center justify-center gap-0.5 active:scale-95 transition";
   // Tutup menu saat pindah halaman
   const [last, setLast] = useState(path);
   if (last !== path) { setLast(path); setSheet(false); }
@@ -129,13 +129,13 @@ export function AffiliateBottomNav() {
           </div>
         </div>
       )}
-      <nav className="fixed inset-x-4 bottom-[calc(12px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-stretch rounded-full border border-white/50 bg-white/40 px-2 py-1 shadow-[0_12px_32px_-12px_rgba(30,50,120,.45)] backdrop-blur-2xl backdrop-saturate-150">
+      <nav className="nav-rise fixed inset-x-4 bottom-[calc(12px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-stretch rounded-full border border-white/50 bg-white/40 px-2 py-1 shadow-[0_12px_32px_-12px_rgba(30,50,120,.45)] backdrop-blur-2xl backdrop-saturate-150">
         {TAB_ORDER.map((i) => {
           const on = i.children ? toolsOn || sheet : active(i);
           const inner = (
             <>
-              <span className={cn("grid h-8 w-11 place-items-center rounded-xl transition", on ? "bg-white/80 text-primary shadow-sm" : "text-slate-500")}>
-                <i.icon className="h-[21px] w-[21px]" strokeWidth={on ? 2.2 : 1.8} fill={on ? "currentColor" : "none"} fillOpacity={on ? 0.18 : 0} />
+              <span className={cn("grid h-9 w-9 place-items-center rounded-full transition", on ? "bg-primary text-white shadow-soft" : "text-slate-500")}>
+                <i.icon className="h-[20px] w-[20px]" strokeWidth={on ? 2.2 : 1.8} />
               </span>
               <span className={cn("text-[11px] leading-none", on ? "font-semibold text-primary" : "font-medium text-slate-400")}>{TAB_LABEL[i.href] ?? i.label}</span>
             </>
@@ -166,7 +166,7 @@ export function AffiliateTopbar({ name, code, photoUrl }: { name: string; code: 
     <>
       {/* Mobile dashboard: header biru ala referensi (label kecil + nama, tombol kotak di kanan) */}
       {path === "/affiliate" ? (
-      <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-2.5 bg-primary px-4 text-white lg:hidden">
+      <header className="top-fade fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-2.5 bg-primary px-4 text-white lg:hidden">
         <Link href="/affiliate/profil" className="min-w-0 flex-1 leading-tight">
           <p className="text-[11.5px] text-white/75">Kode Affiliate{code ? "" : " belum ada"}</p>
           <p className="mt-0.5 flex items-center gap-1.5 truncate text-[15px] font-semibold">
@@ -184,7 +184,7 @@ export function AffiliateTopbar({ name, code, photoUrl }: { name: string; code: 
         </Link>
       </header>
       ) : (
-      <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-3 bg-white/90 px-4 backdrop-blur lg:hidden">
+      <header className="top-fade fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-3 bg-white/90 px-4 backdrop-blur lg:hidden">
         <Link href="/affiliate/profil" aria-label="Profil saya" className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-sm font-bold text-white ring-2 ring-white">{photoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : initials}</Link>
         <div className="min-w-0 flex-1 leading-tight">
           <p className="text-[11px] text-ink-500">Selamat datang 👋</p>
@@ -199,7 +199,7 @@ export function AffiliateTopbar({ name, code, photoUrl }: { name: string; code: 
       )}
 
       {/* Desktop: topbar logo, pil navigasi, profil */}
-      <header className="fixed inset-x-0 top-0 z-40 hidden h-14 items-center gap-3 border-b border-slate-200/70 bg-white/85 px-2 backdrop-blur lg:flex">
+      <header className="top-fade fixed inset-x-0 top-0 z-40 hidden h-14 items-center gap-3 border-b border-slate-200/70 bg-white/85 px-2 backdrop-blur lg:flex">
         <Link href="/affiliate" className="shrink-0"><Logo /></Link>
         <nav className="mx-auto flex items-center gap-1.5">
           {pills.map((p) => (

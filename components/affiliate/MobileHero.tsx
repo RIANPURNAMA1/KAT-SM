@@ -17,7 +17,7 @@ export function MobileHero({ data }: { data: BalanceData }) {
   const total = data.program.balance + data.event.balance;
 
   return (
-    <section className="rv relative overflow-hidden rounded-[30px] bg-gradient-to-br from-primary-700 via-primary to-brand-400 p-5 text-white shadow-[0_18px_40px_-16px_rgba(58,90,219,.7)]">
+    <section className="rv relative overflow-hidden rounded-[30px] bg-gradient-to-br from-primary-700 via-primary to-brand-400 p-5 text-white shadow-[0_18px_40px_-16px_rgba(54,90,221,.7)]">
       <span className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 rounded-full bg-white/10" />
       <span className="pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-white/10" />
       <span className="pointer-events-none absolute right-6 top-24 h-16 w-16 rounded-full bg-white/10" />

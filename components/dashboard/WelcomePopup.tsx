@@ -37,7 +37,7 @@ export function WelcomePopup({ name, role, items }: { name: string; role: string
   return (
     <div className={`fixed inset-0 z-[100] grid place-items-center p-4 transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`} role="dialog" aria-modal="true" aria-label="Selamat datang">
       <div className="absolute inset-0 bg-slate-900/55 backdrop-blur-sm" onClick={() => setOpen(false)} />
-      <div className={`relative w-full max-w-md overflow-hidden rounded-[28px] bg-white shadow-[0_30px_80px_-20px_rgba(58,90,219,.55)] transition-all duration-500 ${shown ? "translate-y-0 scale-100" : "translate-y-6 scale-95"}`}>
+      <div className={`relative w-full max-w-md overflow-hidden rounded-[28px] bg-white shadow-[0_30px_80px_-20px_rgba(54,90,221,.55)] transition-all duration-500 ${shown ? "translate-y-0 scale-100" : "translate-y-6 scale-95"}`}>
         {/* Hero */}
         <div className="relative overflow-hidden bg-gradient-to-br from-primary-700 via-primary to-brand-400 px-6 pb-12 pt-8 text-white">
           <span className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-white/10" />

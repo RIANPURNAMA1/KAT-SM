@@ -49,7 +49,7 @@ export async function AnalyticsSection({ affiliateId }: { affiliateId: number })
   const top = Math.max(1, f.clicks);
   const fu = (s: string[]) => a.followUp.filter((x) => s.includes(x.status)).reduce((n, x) => n + x.value, 0);
   const donut = [
-    { label: "Konversi", value: fu(["CONVERTED"]), color: "#3A5ADB" },
+    { label: "Konversi", value: fu(["CONVERTED"]), color: "#365ADD" },
     { label: "Dalam proses", value: fu(["CONTACTED", "INTERESTED", "FOLLOW_UP"]), color: "#FB923C" },
     { label: "Baru", value: fu(["NEW"]), color: "#C9D2E0" },
     { label: "Tidak tertarik", value: fu(["NOT_INTERESTED"]), color: "#94A3B8" },
@@ -74,7 +74,7 @@ export async function AnalyticsSection({ affiliateId }: { affiliateId: number })
           <div className="mt-3">
             <TrafficTrendChart data={a.trend} />
             <div className="mt-1 flex justify-center gap-4 text-[11px] text-slate-500">
-              <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#3A5ADB]" />Klik</span>
+              <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#365ADD]" />Klik</span>
               <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#22B8E0]" />Leads</span>
               <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#10B981]" />Lunas</span>
             </div>

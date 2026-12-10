@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
+import { SplashScreen } from "@/components/affiliate/SplashScreen";
 import { PendingScreen } from "@/components/affiliate/PendingScreen";
 import { AffiliateBottomNav, AffiliateRail, AffiliateTopbar } from "../AffiliateNav";
 
@@ -13,6 +14,7 @@ export default async function AffiliatePortalLayout({ children }: { children: Re
   return (
     <div className="app-backdrop min-h-screen p-0">
       <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("katsm_theme")==="dark")document.documentElement.classList.add("app-dark")}catch(e){}` }} />
+      <SplashScreen />
       <div className="app-frame min-h-screen rounded-none border-0 px-4 pb-3 pt-[4.75rem] shadow-none max-lg:!bg-[#F3F5F9] lg:px-2 lg:pt-[4.25rem]">
         <AffiliateTopbar name={aff.name} code={aff.code} photoUrl={aff.photoUrl} />
         <div className="flex gap-4 md:gap-5">
@@ -22,7 +24,7 @@ export default async function AffiliatePortalLayout({ children }: { children: Re
               <AffiliateRail />
             </aside>
           </div>
-          <main className="min-w-0 flex-1 pb-32 max-lg:[&_.rounded-md]:rounded-2xl max-lg:[&_[data-card]]:!rounded-3xl max-lg:[&_[data-card]]:!bg-white lg:pb-6">{children}</main>
+          <main className="page-in min-w-0 flex-1 pb-32 max-lg:[&_.rounded-md]:rounded-2xl max-lg:[&_[data-card]]:!rounded-3xl max-lg:[&_[data-card]]:!bg-white lg:pb-6">{children}</main>
         </div>
         <AffiliateBottomNav />
       </div>
