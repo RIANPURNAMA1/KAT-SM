@@ -28,6 +28,24 @@ export function RegisterForm({ terms }: { terms: string }) {
   const [state, setState] = useState<RegisterState>(null);
   const [pending, start] = useTransition();
   const [done, setDone] = useState(false);
+  // Wilayah Indonesia (API wilayah.id lewat proxy /api/wilayah): provinsi → kabupaten/kota.
+  type Wil = { code: string; name: string };
+  const [provList, setProvList] = useState<Wil[]>([]);
+  const [cityList, setCityList] = useState<Wil[]>([]);
+  const [provCode, setProvCode] = useState("");
+  const [cityName, setCityName] = useState("");
+  const [loadProv, setLoadProv] = useState(true);
+  const [loadCity, setLoadCity] = useState(false);
+  useEffect(() => {
+    fetch("/api/wilayah/provinces.json").then((r) => r.json()).then((j) => setProvList(j.data ?? [])).catch(() => {}).finally(() => setLoadProv(false));
+  }, []);
+  useEffect(() => {
+    setCityName("");
+    if (!provCode) { setCityList([]); return; }
+    setLoadCity(true);
+    fetch(`/api/wilayah/regencies/${provCode}.json`).then((r) => r.json()).then((j) => setCityList(j.data ?? [])).catch(() => {}).finally(() => setLoadCity(false));
+  }, [provCode]);
+  const provName = provList.find((p) => p.code === provCode)?.name ?? "";
   const errors = state?.errors ?? {};
   const inv = (k: string) => (errors[k] ? true : undefined);
 
@@ -79,7 +97,22 @@ export function RegisterForm({ terms }: { terms: string }) {
           <F label="Password" name="password" required hint="Minimal 8 karakter. Dipakai untuk login ke Member Area." error={errors.password}><Input name="password" type="password" autoComplete="new-password" aria-invalid={inv("password")} className={cn(errors.password && bad)} /></F>
           <F label="Konfirmasi password" name="password2" required error={errors.password2}><Input name="password2" type="password" autoComplete="new-password" aria-invalid={inv("password2")} className={cn(errors.password2 && bad)} /></F>
         </div>
-        <F label="Alamat di Indonesia" name="address" required error={errors.address}><Textarea name="address" aria-invalid={inv("address")} className={cn("min-h-[70px]", errors.address && bad)} /></F>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <F label="Provinsi" name="province" required error={errors.province}>
+            <Select value={provCode} onChange={(e) => setProvCode(e.target.value)} disabled={loadProv} aria-invalid={inv("province")} className={cn(errors.province && bad)}>
+              <option value="" disabled>{loadProv ? "Memuat provinsi..." : "Pilih provinsi"}</option>
+              {provList.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
+            </Select>
+            <input type="hidden" name="province" value={provName} />
+          </F>
+          <F label="Kabupaten / Kota" name="city" required error={errors.city}>
+            <Select value={cityName} onChange={(e) => setCityName(e.target.value)} disabled={!provCode || loadCity} aria-invalid={inv("city")} className={cn(errors.city && bad)}>
+              <option value="" disabled>{!provCode ? "Pilih provinsi dulu" : loadCity ? "Memuat..." : "Pilih kabupaten / kota"}</option>
+              {cityList.map((c) => <option key={c.code} value={c.name}>{c.name}</option>)}
+            </Select>
+            <input type="hidden" name="city" value={cityName} />
+          </F>
+        </div>
         <F label="Alamat di Korea" name="addressKorea" hint="Isi bila Anda berdomisili di Korea."><Textarea name="addressKorea" className="min-h-[70px]" /></F>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[10rem_1fr]">
           <F label="Kontak emergency" name="emergencyRelation" required error={errors.emergencyRelation}>

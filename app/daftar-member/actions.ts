@@ -20,7 +20,9 @@ export async function registerAffiliate(_: RegisterState, fd: FormData): Promise
     const name = str(fd.get("name"));
     const whatsapp = normalizeWa(str(fd.get("whatsapp")));
     const email = str(fd.get("email")).toLowerCase();
-    const address = str(fd.get("address"));
+    const province = str(fd.get("province")).slice(0, 100);
+    const city = str(fd.get("city")).slice(0, 100);
+    const address = `${city}, ${province}`; // alamat ringkas untuk tampilan lama di admin
     const gender = str(fd.get("gender"));
     const birthRaw = str(fd.get("birthDate"));
     const addressKorea = optStr(fd.get("addressKorea"));
@@ -36,7 +38,8 @@ export async function registerAffiliate(_: RegisterState, fd: FormData): Promise
     if (gender !== "L" && gender !== "P") errors.gender = "Pilih jenis kelamin.";
     const birthDate = /^\d{4}-\d{2}-\d{2}$/.test(birthRaw) ? new Date(`${birthRaw}T00:00:00Z`) : null;
     if (!birthDate || Number.isNaN(birthDate.getTime()) || birthDate > new Date() || birthDate.getUTCFullYear() < 1900) errors.birthDate = "Tanggal lahir tidak valid.";
-    if (address.length < 5) errors.address = "Alamat di Indonesia wajib diisi.";
+    if (!province) errors.province = "Pilih provinsi.";
+    if (!city) errors.city = "Pilih kabupaten / kota.";
     if (!["Suami", "Istri", "Kerabat"].includes(emergencyRelation)) errors.emergencyRelation = "Pilih hubungan (Suami/Istri/Kerabat).";
     if (emergencyPhone.length < 10 || emergencyPhone.length > 15) errors.emergencyPhone = "Nomor kontak emergency tidak valid.";
     if (password.length < 8) errors.password = "Password minimal 8 karakter.";
@@ -72,7 +75,7 @@ export async function registerAffiliate(_: RegisterState, fd: FormData): Promise
     if (affiliateId === undefined) {
       const a = await prisma.affiliate.create({
         data: {
-          name, whatsapp, email, passwordHash: await bcrypt.hash(password, 10), address: address.slice(0, 500),
+          name, whatsapp, email, passwordHash: await bcrypt.hash(password, 10), address: address.slice(0, 500), province, city,
           gender, birthDate, addressKorea: addressKorea?.slice(0, 500) ?? null, emergencyRelation, emergencyPhone,
           enagicId: optStr(fd.get("enagicId"))?.slice(0, 50) ?? null, sponsor: optStr(fd.get("sponsor"))?.slice(0, 150) ?? null,
           agreedTerms: true, status: "PENDING",
