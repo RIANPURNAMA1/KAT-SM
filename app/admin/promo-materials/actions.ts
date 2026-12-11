@@ -20,8 +20,8 @@ async function removePoster(url: string | null | undefined) {
 
 function done(message: string): ActionState {
   revalidatePath("/admin/promo-materials");
-  revalidatePath("/affiliate/tools/amunisi");
-  revalidatePath("/affiliate/program", "layout");
+  revalidatePath("/member/tools/amunisi");
+  revalidatePath("/member/program", "layout");
   return { ok: true, message };
 }
 

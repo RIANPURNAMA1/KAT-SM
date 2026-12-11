@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Loader2, Trash2 } from "lucide-react";
-import { removeAffiliatePhoto, uploadAffiliatePhoto } from "@/app/affiliate/profile-actions";
+import { removeAffiliatePhoto, uploadAffiliatePhoto } from "@/app/member/profile-actions";
 
 /** Foto profil: pilih → pratinjau → simpan. Hapus mengembalikan ke inisial. */
 export function PhotoUploader({ photoUrl, initials }: { photoUrl: string | null; initials: string }) {

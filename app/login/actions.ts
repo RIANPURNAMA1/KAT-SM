@@ -47,12 +47,12 @@ export async function loginAction(_: unknown, fd: FormData): Promise<{ ok: boole
   const affValid = Boolean(aff && affOk);
   const next = String(fd.get("next") ?? "");
   // Bila kedua akun cocok, ikuti tujuan: /affiliate -> affiliate, selain itu admin.
-  const useAffiliate = affValid && (!adminValid || next.startsWith("/affiliate"));
+  const useAffiliate = affValid && (!adminValid || next.startsWith("/member"));
 
   if (useAffiliate && aff) {
     await prisma.loginLog.create({ data: { email, success: true, reason: "AFF_LOGIN", ip, userAgent: ua } });
     await startAffiliateSession(aff.id);
-    return { ok: true, redirect: "/affiliate" };
+    return { ok: true, redirect: "/member" };
   }
 
   if (!admin || !adminValid) {

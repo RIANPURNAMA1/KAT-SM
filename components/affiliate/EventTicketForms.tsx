@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Loader2 } from "lucide-react";
-import { buyPoolTickets, buyTicketQuota, claimAllSaldoEvent, claimSaldoEvent, type EventActionState } from "@/app/affiliate/event-actions";
+import { buyPoolTickets, buyTicketQuota, claimAllSaldoEvent, claimSaldoEvent, type EventActionState } from "@/app/member/event-actions";
 
 const note = (s: EventActionState) =>
   s?.error ? <p className="mt-2 rounded-md bg-red-50 px-3 py-2 text-xs text-red-700">{s.error}</p>

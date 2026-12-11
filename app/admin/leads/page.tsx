@@ -60,7 +60,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Kota"><Input name="city" /></Field>
-                  <Field label="Kode member" hint="Opsional, mis. AFF001"><Input name="referralCode" /></Field>
+                  <Field label="Kode member" hint="Opsional, mis. DSS001"><Input name="referralCode" /></Field>
                 </div>
                 <label className="flex items-center gap-2 text-sm text-slate-700">
                   <input type="checkbox" name="createOrder" defaultChecked className="h-4 w-4 rounded border-slate-300" />

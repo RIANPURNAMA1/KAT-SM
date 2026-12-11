@@ -16,7 +16,7 @@ import { optStr, str, toInt } from "@/lib/utils";
 const done = (message: string, id?: number): ActionState => {
   revalidatePath("/admin/kelas");
   if (id) revalidatePath(`/admin/kelas/${id}`);
-  revalidatePath("/affiliate/kelas", "layout");
+  revalidatePath("/member/kelas", "layout");
   return { ok: true, message };
 };
 

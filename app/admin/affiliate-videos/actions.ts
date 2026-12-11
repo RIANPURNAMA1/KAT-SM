@@ -29,7 +29,7 @@ async function cleanupFile(url: string | null | undefined) {
 
 function done(message: string): ActionState {
   revalidatePath("/admin/affiliate-videos");
-  revalidatePath("/affiliate");
+  revalidatePath("/member");
   return { ok: true, message };
 }
 

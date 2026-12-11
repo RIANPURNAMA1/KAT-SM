@@ -1,7 +1,7 @@
 import { Download, ExternalLink } from "lucide-react";
 import { Card } from "@/components/ui";
 import { videoKind } from "@/lib/services/onboarding";
-import { CopyText } from "@/app/affiliate/CopyText";
+import { CopyText } from "@/app/member/CopyText";
 
 export type PromoRow = { id: number; kind: string; title: string; url: string; caption: string | null; description: string | null };
 

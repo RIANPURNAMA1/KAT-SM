@@ -7,19 +7,19 @@ import { Search, X } from "lucide-react";
 
 type F = { label: string; href: string; hint: string; keys: string };
 const FEATURES: F[] = [
-  { label: "Dashboard", href: "/affiliate", hint: "Ringkasan performa", keys: "beranda home ringkasan data join saldo" },
-  { label: "Program", href: "/affiliate/program", hint: "BDK, AJS dan program lain", keys: "bdk ajs bisnis korea akademi jadi sajang leads komisi" },
-  { label: "Tracking Peserta", href: "/affiliate/program/BDK", hint: "Tahap tiap pendaftar BDK", keys: "pendaftar peserta bayar video posisi jadwal bp konsultasi" },
-  { label: "Event Mendunia", href: "/affiliate/events", hint: "Jual tiket event", keys: "tiket seminar acara margin" },
-  { label: "Tools Marketing", href: "/affiliate/tools", hint: "Bahan promosi", keys: "promosi materi" },
-  { label: "Bank Konten", href: "/affiliate/tools/bank-konten", hint: "Gambar & video siap posting", keys: "konten gambar video media sosial" },
-  { label: "Amunisi Promosi", href: "/affiliate/tools/amunisi", hint: "Caption & naskah", keys: "caption naskah copywriting" },
-  { label: "Kelas Materi", href: "/affiliate/kelas", hint: "Video & file pembelajaran", keys: "belajar kursus video pdf pelajaran" },
-  { label: "Laporan Iklan", href: "/affiliate/laporan-iklan", hint: "Segera hadir", keys: "iklan ads campaign" },
-  { label: "Link Promosi Saya", href: "/affiliate/program", hint: "Salin link per program/event", keys: "link referral salin utm" },
-  { label: "Saldo", href: "/affiliate", hint: "Saldo iklan & event", keys: "komisi margin uang" },
-  { label: "Profil Saya", href: "/affiliate/profil", hint: "Foto, data, ganti password", keys: "akun password foto" },
-  { label: "Bantuan", href: "/affiliate/bantuan", hint: "Penjelasan semua fitur", keys: "help panduan faq tanya" },
+  { label: "Dashboard", href: "/member", hint: "Ringkasan performa", keys: "beranda home ringkasan data join saldo" },
+  { label: "Program", href: "/member/program", hint: "BDK, AJS dan program lain", keys: "bdk ajs bisnis korea akademi jadi sajang leads komisi" },
+  { label: "Tracking Peserta", href: "/member/program/BDK", hint: "Tahap tiap pendaftar BDK", keys: "pendaftar peserta bayar video posisi jadwal bp konsultasi" },
+  { label: "Event Mendunia", href: "/member/events", hint: "Jual tiket event", keys: "tiket seminar acara margin" },
+  { label: "Tools Marketing", href: "/member/tools", hint: "Bahan promosi", keys: "promosi materi" },
+  { label: "Bank Konten", href: "/member/tools/bank-konten", hint: "Gambar & video siap posting", keys: "konten gambar video media sosial" },
+  { label: "Amunisi Promosi", href: "/member/tools/amunisi", hint: "Caption & naskah", keys: "caption naskah copywriting" },
+  { label: "Kelas Materi", href: "/member/kelas", hint: "Video & file pembelajaran", keys: "belajar kursus video pdf pelajaran" },
+  { label: "Laporan Iklan", href: "/member/laporan-iklan", hint: "Segera hadir", keys: "iklan ads campaign" },
+  { label: "Link Promosi Saya", href: "/member/program", hint: "Salin link per program/event", keys: "link referral salin utm" },
+  { label: "Saldo", href: "/member", hint: "Saldo iklan & event", keys: "komisi margin uang" },
+  { label: "Profil Saya", href: "/member/profil", hint: "Foto, data, ganti password", keys: "akun password foto" },
+  { label: "Bantuan", href: "/member/bantuan", hint: "Penjelasan semua fitur", keys: "help panduan faq tanya" },
 ];
 
 /** Kolom cari fitur ala referensi: ketik lalu pilih, atau Enter untuk hasil teratas. */
@@ -48,7 +48,7 @@ export function FeatureSearch({ className = "", variant }: { className?: string;
       </form>
       {open && q.trim() && (
         <ul className="absolute inset-x-0 top-[calc(100%+6px)] z-30 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-soft">
-          {results.length === 0 && <li className="px-3 py-3 text-center text-xs text-ink-500">Fitur tidak ditemukan. Coba kata lain atau buka <Link href="/affiliate/bantuan" className="font-semibold text-primary">Bantuan</Link>.</li>}
+          {results.length === 0 && <li className="px-3 py-3 text-center text-xs text-ink-500">Fitur tidak ditemukan. Coba kata lain atau buka <Link href="/member/bantuan" className="font-semibold text-primary">Bantuan</Link>.</li>}
           {results.map((f) => (
             <li key={f.label}>
               <Link href={f.href} onClick={() => go(f.href)} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 hover:bg-slate-50">

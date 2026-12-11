@@ -2,7 +2,7 @@
 
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Input } from "@/components/ui";
-import { createEventLink } from "@/app/affiliate/link-actions";
+import { createEventLink } from "@/app/member/link-actions";
 
 export function EventLinkForm({ eventId }: { eventId: number }) {
   return (

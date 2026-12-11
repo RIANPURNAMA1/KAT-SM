@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Briefcase, CalendarDays, ChevronDown, Link2, Settings2 } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { CopyLink } from "@/app/affiliate/CopyLink";
+import { CopyLink } from "@/app/member/CopyLink";
 
 type L = { label: string; path: string };
 type Group = { key: string; title: string; code?: string; image?: string | null; manage: string; links: L[] };
@@ -67,14 +67,14 @@ export async function PromoLinksCard({ affiliateId, code, single }: { affiliateI
   const programs: Group[] = products.map(({ product: p }) => {
     const base = `/r/${code}/${p.code}`;
     return {
-      key: `p${p.id}`, title: p.name, code: p.code, image: p.imageUrl, manage: `/affiliate/program/${p.code}`,
+      key: `p${p.id}`, title: p.name, code: p.code, image: p.imageUrl, manage: `/member/program/${p.code}`,
       links: [{ label: "Link utama", path: base }, ...plinks.filter((l) => l.productId === p.id).map((l) => ({ label: l.label, path: `${base}?utm_source=${encodeURIComponent(l.source)}&utm_medium=affiliate` }))],
     };
   });
   const evMap = new Map<number, Group>();
   for (const l of elinks) {
     const base = `/tiket/${l.event.slug}?ref=${code}`;
-    const g = evMap.get(l.event.id) ?? { key: `e${l.event.id}`, title: l.event.name, manage: `/affiliate/events/${l.event.id}`, links: [{ label: "Link utama", path: base }] };
+    const g = evMap.get(l.event.id) ?? { key: `e${l.event.id}`, title: l.event.name, manage: `/member/events/${l.event.id}`, links: [{ label: "Link utama", path: base }] };
     g.links.push({ label: l.label, path: `${base}&utm_source=${encodeURIComponent(l.source)}` });
     evMap.set(l.event.id, g);
   }

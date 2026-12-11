@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Loader2, Minus, Plus, Ticket } from "lucide-react";
-import { buyPoolTickets, buyTicketQuota } from "@/app/affiliate/event-actions";
+import { buyPoolTickets, buyTicketQuota } from "@/app/member/event-actions";
 
 const rp = (n: number) => "Rp" + new Intl.NumberFormat("id-ID").format(n);
 

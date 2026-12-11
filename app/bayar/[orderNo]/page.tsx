@@ -57,7 +57,7 @@ export default async function InvoicePage({ params, searchParams }: {
   const last = order.payments[0];
   const lastRejected = last && last.status === "REJECTED" && order.status === "PENDING_PAYMENT" ? last : null;
   const gateway = gatewayProvider();
-  const backHref = order.type === "TICKET_QUOTA" && order.ticketType ? `/affiliate/events/${order.ticketType.event.id}` : undefined;
+  const backHref = order.type === "TICKET_QUOTA" && order.ticketType ? `/member/events/${order.ticketType.event.id}` : undefined;
   const item = order.product?.name ?? (order.ticketType ? `${order.ticketType.event.name} — ${order.ticketType.name}` : ORDER_TYPE_LABEL[order.type]);
 
   const steps = ["Pesanan dibuat", "Pembayaran", "Verifikasi", "Selesai"];

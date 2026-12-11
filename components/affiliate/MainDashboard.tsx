@@ -34,7 +34,7 @@ export function MainDashboard() {
     <div className="space-y-4">
       <div>
         <div className="flex items-center gap-2">
-          <h1 className="text-[22px] font-semibold leading-tight tracking-tight text-ink md:text-[30px]">Main Dashboard</h1>
+          <h1 className="text-[22px] font-semibold leading-tight tracking-tight text-ink md:text-[30px]">Leaderboard</h1>
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[10.5px] font-bold text-amber-700"><Sparkles className="h-3 w-3" /> Segera hadir</span>
         </div>
         <p className="mt-1 text-[13px] text-ink-500">Papan peringkat dan penghargaan member. Data akan tampil setelah fitur ini aktif.</p>

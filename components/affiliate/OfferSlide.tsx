@@ -64,7 +64,7 @@ export function BalanceOffer({ data }: { data: BalanceData }) {
         </div>
       }
       sub={<p className="truncate text-[10.5px] text-ink-500">Iklan {show(data.program.balance)} · Event {show(data.event.balance)}</p>}
-      action={{ label: "Lihat Event", href: "/affiliate/events" }}
+      action={{ label: "Lihat Event", href: "/member/events" }}
       visual={
         <div className="grid h-full w-full place-items-center bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-white">
           <span className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10" />

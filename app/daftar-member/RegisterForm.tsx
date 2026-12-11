@@ -131,7 +131,7 @@ export function RegisterForm({ terms }: { terms: string }) {
   // Setelah popup berhasil: sudah login otomatis, arahkan ke halaman menunggu verifikasi.
   useEffect(() => {
     if (!done) return;
-    const t = setTimeout(() => { router.replace("/affiliate"); router.refresh(); }, 3500);
+    const t = setTimeout(() => { router.replace("/member"); router.refresh(); }, 3500);
     return () => clearTimeout(t);
   }, [done, router]);
 
@@ -236,7 +236,7 @@ export function RegisterForm({ terms }: { terms: string }) {
             <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-emerald-500"><CheckCircle2 className="h-9 w-9" /></span>
             <h2 className="mt-4 text-xl font-bold tracking-tight text-slate-900">Pendaftaran Berhasil!</h2>
             <p className="mt-1.5 text-sm text-slate-500">Terima kasih{state?.name ? `, ${state.name}` : ""}. Akun Anda sudah dibuat dan Anda otomatis masuk. Tim kami akan memverifikasi pendaftaran Anda.</p>
-            <button type="button" onClick={() => { router.replace("/affiliate"); router.refresh(); }} className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-full bg-primary text-sm font-semibold text-white hover:bg-primary-700">Lanjut</button>
+            <button type="button" onClick={() => { router.replace("/member"); router.refresh(); }} className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-full bg-primary text-sm font-semibold text-white hover:bg-primary-700">Lanjut</button>
             <p className="mt-2 text-[11px] text-slate-400">Otomatis dialihkan sebentar lagi…</p>
           </div>
         </div>

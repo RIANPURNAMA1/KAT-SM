@@ -11,7 +11,7 @@ import { Card, EmptyRow, StatCard, StatusBadge, Table, Td, Th, THead } from "@/c
 
 export default async function AffiliateAdReports() {
   const aff = await getCurrentAffiliate();
-  if (!aff || aff.status !== "APPROVED") redirect("/affiliate");
+  if (!aff || aff.status !== "APPROVED") redirect("/member");
 
   const campaigns = await prisma.adCampaign.findMany({
     where: { affiliateId: aff.id },

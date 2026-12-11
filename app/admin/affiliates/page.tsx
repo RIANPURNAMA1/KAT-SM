@@ -9,7 +9,7 @@ import { CreateAffiliateButton, EditAffiliateButton, ReviewButtons } from "@/com
 import { AFFILIATE_STATUS_LABEL, affiliateStats } from "@/lib/services/affiliate";
 import { getBalancesByAffiliate } from "@/lib/services/wallet";
 import { affiliateWhere } from "./filters";
-import { CopyLink } from "@/app/affiliate/CopyLink";
+import { CopyLink } from "@/app/member/CopyLink";
 
 export const metadata = { title: "Member" };
 

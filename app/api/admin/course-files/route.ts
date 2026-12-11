@@ -42,6 +42,6 @@ export async function POST(req: Request) {
   const row = await prisma.courseFile.create({ data: { courseId, name, stored, size: file.size } });
   await audit(admin, "COURSE_FILE_UPLOADED", "affiliate", row.id, null, { courseId, name });
   revalidatePath(`/admin/kelas/${courseId}`);
-  revalidatePath("/affiliate/kelas", "layout");
+  revalidatePath("/member/kelas", "layout");
   return NextResponse.json({ ok: true, id: row.id });
 }

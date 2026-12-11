@@ -8,12 +8,12 @@ export const AFFILIATE_STATUS_LABEL: Record<string, string> = {
   INACTIVE: "Tidak Aktif",
 };
 
-/** AFF-006: kode affiliate berurutan AFF001, AFF002, ... (minimal 3 digit). */
+/** AFF-006: kode member berurutan DSS001, DSS002, ... (minimal 3 digit; kode lama AFFxxx tetap, urutan lanjut dari angka tertinggi keduanya). */
 export async function nextAffiliateCode(tx: Tx = prisma): Promise<string> {
   const rows = await tx.$queryRaw<{ n: bigint | number | null }[]>`
-    SELECT MAX(CAST(SUBSTRING(code, 4) AS UNSIGNED)) AS n FROM affiliates WHERE code REGEXP '^AFF[0-9]+$'`;
+    SELECT MAX(CAST(SUBSTRING(code, 4) AS UNSIGNED)) AS n FROM affiliates WHERE code REGEXP '^(AFF|DSS)[0-9]+$'`;
   const n = Number(rows[0]?.n ?? 0) + 1;
-  return `AFF${String(n).padStart(3, "0")}`;
+  return `DSS${String(n).padStart(3, "0")}`;
 }
 
 /** Statistik ringkas per affiliate (klik valid, leads, transaksi lunas, komisi). */
