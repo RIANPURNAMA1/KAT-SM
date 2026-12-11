@@ -55,7 +55,9 @@ export async function joinProgramData(affiliateId: number, affiliateCode: string
     for (const e of evs) events.get(e.id)!.name = e.name;
   }
   const sum = (rows: JoinRow[], k: "join" | "paid" | "pending") => rows.reduce((a, r) => a + r[k], 0);
-  const P = [...programs.values()].sort((a, b) => b.join - a.join || a.name.localeCompare(b.name));
+  // Program yang masih "Coming soon" (belum terintegrasi, mis. AJS) tidak ditampilkan dulu di Data Join Program.
+  const soon = new Set((await prisma.product.findMany({ where: { comingSoon: true }, select: { id: true } })).map((p) => p.id));
+  const P = [...programs.values()].filter((r) => !soon.has(r.id)).sort((a, b) => b.join - a.join || a.name.localeCompare(b.name));
   const E = [...events.values()].sort((a, b) => b.join - a.join);
   const all = [...P, ...E];
   return { total: sum(all, "join"), paid: sum(all, "paid"), pending: sum(all, "pending"), programs: P, events: E, bdkRows };

@@ -336,3 +336,6 @@ html.app-dark .brand-logo-dark { display: block; }
 html.app-dark .glass-panel { background: linear-gradient(160deg, rgba(30,41,59,.72), rgba(15,23,42,.55)); border-color: rgba(255,255,255,.18); box-shadow: 0 30px 70px -24px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.12); }
 html.app-dark .glass-tile { background: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.04)); border-color: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
 html.app-dark .glass-tile .text-ink { color: #e2e8f0 !important; }
+
+/* Placeholder kolom cari: Cal Sans hanya punya satu bobot (tebal), jadi placeholder memakai font sistem bobot normal. */
+.ph-plain::placeholder { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 400; }

@@ -27,7 +27,6 @@ export function CompactBalance({ data }: { data: BalanceData }) {
     <section className="card-edge relative overflow-hidden !rounded-xl bg-primary p-4 text-white shadow-[0_18px_40px_-18px_rgba(2,91,149,.75)]">
       <span className="pointer-events-none absolute -right-12 -top-14 h-44 w-44 rounded-full bg-white/10" />
       <span className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-white/10" />
-      <span className="pointer-events-none absolute right-16 top-6 h-16 w-16 rounded-full border border-white/15" />
       <div className="relative">
         <div className="flex items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-white/85"><Wallet className="h-4 w-4" strokeWidth={2.1} />Saldo Anda</p>

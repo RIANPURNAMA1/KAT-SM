@@ -42,7 +42,7 @@ export function FeatureSearch({ className = "", variant }: { className?: string;
         <input
           value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
           placeholder="Cari fitur... (program, event, kelas, bantuan)" aria-label="Cari fitur"
-          className={`h-12 w-full border border-transparent pl-11 pr-10 text-[14px] font-medium outline-none placeholder:font-normal placeholder:text-ink-500 ${variant === "band" ? "rounded-2xl !bg-white shadow-[0_8px_20px_-10px_rgba(0,0,0,.35)]" : "rounded-full"}`}
+          className={`ph-plain h-12 w-full border border-transparent pl-11 pr-10 text-[14px] font-medium outline-none placeholder:font-normal placeholder:text-ink-500 ${variant === "band" ? "rounded-2xl !bg-white shadow-[0_8px_20px_-10px_rgba(0,0,0,.35)]" : "rounded-full"}`}
         />
         {q && <button type="button" onClick={() => { setQ(""); setOpen(false); }} aria-label="Hapus" className="absolute right-3 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full bg-slate-200/70 text-ink-700"><X className="h-3.5 w-3.5" /></button>}
       </form>

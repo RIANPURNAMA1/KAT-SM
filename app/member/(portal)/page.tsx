@@ -3,7 +3,7 @@ import { MainDashboardPanel } from "@/components/affiliate/MainDashboardPanel";
 import { ComingSoonTile } from "@/components/affiliate/ComingSoonTile";
 import { type LucideIcon, BarChart3, Briefcase, CalendarDays, Clock, FileText, Trophy, Lock, CheckCircle2, UserRound, PlayCircle, MessageCircle, FolderOpen, XCircle, PauseCircle, ShoppingCart, Coins, Wallet, MapPin, Wrench } from "lucide-react";
 import { HighlightCarousel } from "@/components/affiliate/HighlightCarousel";
-import { EventButton, OfferCard, SlideImage } from "@/components/affiliate/OfferSlide";
+import { EventButton, OfferCard } from "@/components/affiliate/OfferSlide";
 import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { fmtDate, number, rupiah } from "@/lib/format";
@@ -99,7 +99,7 @@ export default async function AffiliateHome() {
   return (
     <div className="space-y-4">
       {/* ===== Mobile: pita biru (pencarian) menyambung header ===== */}
-      <div className="-mx-4 -mt-3 bg-primary px-4 pb-14 pt-3 lg:hidden">
+      <div className="-mx-4 -mt-[4.75rem] bg-primary px-4 pb-[2.875rem] pt-[4.75rem] lg:hidden">
         <div className="flex gap-2.5">
           <FeatureSearch className="min-w-0 flex-1" variant="band" />
           <EventButton event="open-analytics" label="Analitik Dashboard"
@@ -108,13 +108,13 @@ export default async function AffiliateHome() {
           </EventButton>
         </div>
         <EventButton event="toggle-main-dashboard" label="Leaderboard"
-          className="mt-2.5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-white text-[13px] font-bold text-primary shadow-[0_8px_18px_-10px_rgba(0,0,0,.45)] active:scale-[.98]">
+          className="shine-edge relative mt-2.5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white text-[13px] font-bold text-amber-600 shadow-[0_8px_18px_-10px_rgba(0,0,0,.45)] active:scale-[.98]">
           <Trophy className="h-[18px] w-[18px]" /> Leaderboard
         </EventButton>
       </div>
 
       {/* Lembar konten: putih membulat di mobile, biasa di desktop */}
-      <div className="dash-sheet-root space-y-4 max-lg:relative max-lg:-mx-4 max-lg:-mb-[8.75rem] max-lg:!mt-[-2.25rem] max-lg:min-h-[70vh] max-lg:rounded-t-[30px] max-lg:bg-white max-lg:px-5 max-lg:pb-[6.5rem] max-lg:pt-7">
+      <div className="dash-sheet-root space-y-4 max-lg:relative max-lg:-mx-4 max-lg:!-mb-[8.75rem] max-lg:!mt-[-2.25rem] max-lg:min-h-[70vh] max-lg:rounded-t-[30px] max-lg:bg-white max-lg:px-5 max-lg:pb-[calc(8.75rem+env(safe-area-inset-bottom))] max-lg:pt-5">
       <MainDashboardPanel />
       {!allDone && <NewMemberPopup name={aff.name.split(/\s+/)[0]} href="/member/sm-class" />}
       <div className="space-y-9 lg:hidden">
@@ -157,7 +157,12 @@ export default async function AffiliateHome() {
                 value={<p className="text-[26px] font-extrabold leading-none tracking-tight text-ink">{day(nextEvent.startAt)}<span className="ml-1 text-sm font-semibold uppercase text-ink-500">{mon(nextEvent.startAt)}</span></p>}
                 sub={nextEvent.location ? <p className="mt-1 truncate text-[10.5px] text-ink-500">{nextEvent.location}</p> : undefined}
                 action={{ label: "Promosikan", href: `/member/events/${nextEvent.id}` }}
-                visual={nextEvent.bannerUrl ? <SlideImage url={nextEvent.bannerUrl} alt={nextEvent.name} /> : <div className="h-full w-full [&>*]:!aspect-auto [&>*]:h-full [&>*]:w-full"><EventThumb url={null} name={nextEvent.name} /></div>}
+                visual={
+                  <div className="grid h-full w-full place-items-center bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-white">
+                    <span className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10" />
+                    <span className="relative ml-6 grid h-14 w-14 place-items-center rounded-full bg-white/15"><CalendarDays className="h-7 w-7" /></span>
+                  </div>
+                }
               />
             ) : null}
           </HighlightCarousel>

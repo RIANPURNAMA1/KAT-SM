@@ -59,7 +59,7 @@ function Group({ g, icon: Icon }: { g: Group; icon: typeof Link2 }) {
 export async function PromoLinksCard({ affiliateId, code, single }: { affiliateId: number; code: string | null; single?: boolean }) {
   if (!code) return null;
   const [products, plinks, elinks] = await Promise.all([
-    prisma.affiliateProduct.findMany({ where: { affiliateId }, include: { product: { select: { id: true, code: true, name: true, imageUrl: true } } }, orderBy: { assignedAt: "asc" } }),
+    prisma.affiliateProduct.findMany({ where: { affiliateId, product: { comingSoon: false } }, include: { product: { select: { id: true, code: true, name: true, imageUrl: true } } }, orderBy: { assignedAt: "asc" } }),
     prisma.affiliateLink.findMany({ where: { affiliateId }, orderBy: { createdAt: "asc" } }),
     prisma.eventLink.findMany({ where: { affiliateId }, include: { event: { select: { id: true, name: true, slug: true } } }, orderBy: { createdAt: "asc" } }),
   ]);

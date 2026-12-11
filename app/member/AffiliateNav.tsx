@@ -239,10 +239,11 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
     <>
       {/* Mobile dashboard: header biru ala referensi (label kecil + nama, tombol kotak di kanan) */}
       {path === "/member" ? (
-      <header className="top-fade fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-2.5 bg-primary px-4 text-white lg:hidden">
+      <header className="top-fade fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-2.5 rounded-b-[24px] bg-primary px-4 text-white shadow-[0_10px_24px_-12px_rgba(1,50,90,.55)] lg:hidden">
+        {/* Nama + No. ID Enagic; klik → profil */}
         <Link href="/member/profil" className="min-w-0 flex-1 leading-tight">
-          <p className="text-[11.5px] text-white/75">No. ID Enagic{enagicId ? "" : " belum diisi"}</p>
-          {enagicId && <p className="mt-0.5 truncate text-[15px] font-semibold">{enagicId}</p>}
+          <p className="truncate text-[15px] font-semibold">{name}</p>
+          <p className="mt-0.5 truncate text-[11.5px] text-white/75">No. ID Enagic: {enagicId ? <b className="font-semibold text-white">{enagicId}</b> : "belum diisi"}</p>
         </Link>
         <ThemeToggle className="!h-10 !w-10 !rounded-xl !bg-white/15 !text-white hover:!bg-white/25" />
         <button className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/15 text-white active:scale-95" onClick={() => setDrawer(true)} aria-label="Menu">
