@@ -142,6 +142,7 @@ model Affiliate {
   address        String?         @db.VarChar(500)
   city           String?         @db.VarChar(100)
   province       String?         @db.VarChar(100)
+  country        String?         @db.VarChar(100) // null / "Indonesia" = berdomisili di Indonesia
   extraInfo      String?         @db.Text
   gender         String?         @db.VarChar(1) // L / P
   birthDate      DateTime?       @db.Date

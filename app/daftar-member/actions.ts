@@ -18,14 +18,19 @@ export async function registerAffiliate(_: RegisterState, fd: FormData): Promise
   try {
     if (str(fd.get("website"))) return { ok: true, name: "" }; // honeypot anti-bot
     const name = str(fd.get("name"));
-    const whatsapp = normalizeWa(str(fd.get("whatsapp")));
+    const overseas = fd.get("overseas") === "on";
+    // Luar negeri: nomor sudah memakai kode negara (mis. +82...), jangan diubah ke awalan 62.
+    const intlWa = (v: string) => { let d = v.replace(/\D/g, ""); if (d.startsWith("00")) d = d.slice(2); return d; };
+    const whatsapp = overseas ? intlWa(str(fd.get("whatsapp"))) : normalizeWa(str(fd.get("whatsapp")));
     const email = str(fd.get("email")).toLowerCase();
     const province = str(fd.get("province")).slice(0, 100);
     const city = str(fd.get("city")).slice(0, 100);
-    const address = `${city}, ${province}`; // alamat ringkas untuk tampilan lama di admin
+    const country = overseas ? str(fd.get("country")).slice(0, 100) : "Indonesia";
+    // Dalam negeri: alamat ringkas dari wilayah. Luar negeri: alamat di Indonesia diisi manual.
+    const address = overseas ? str(fd.get("address")) : `${city}, ${province}`;
     const gender = str(fd.get("gender"));
     const birthRaw = str(fd.get("birthDate"));
-    const addressKorea = optStr(fd.get("addressKorea"));
+    const addressKorea = overseas && /korea/i.test(country) ? `${city}, ${province}, ${country}` : null; // kompatibel dengan tampilan lama
     const emergencyRelation = str(fd.get("emergencyRelation"));
     const emergencyPhone = normalizeWa(str(fd.get("emergencyPhone")));
     const password = String(fd.get("password") ?? "");
@@ -38,8 +43,10 @@ export async function registerAffiliate(_: RegisterState, fd: FormData): Promise
     if (gender !== "L" && gender !== "P") errors.gender = "Pilih jenis kelamin.";
     const birthDate = /^\d{4}-\d{2}-\d{2}$/.test(birthRaw) ? new Date(`${birthRaw}T00:00:00Z`) : null;
     if (!birthDate || Number.isNaN(birthDate.getTime()) || birthDate > new Date() || birthDate.getUTCFullYear() < 1900) errors.birthDate = "Tanggal lahir tidak valid.";
-    if (!province) errors.province = "Pilih provinsi.";
-    if (!city) errors.city = "Pilih kabupaten / kota.";
+    if (overseas && country.length < 2) errors.country = "Negara wajib diisi.";
+    if (!province) errors.province = overseas ? "Provinsi/State wajib diisi." : "Pilih provinsi.";
+    if (!city) errors.city = overseas ? "Kota wajib diisi." : "Pilih kabupaten / kota.";
+    if (overseas && address.length < 5) errors.address = "Alamat di Indonesia wajib diisi.";
     if (!["Suami", "Istri", "Kerabat"].includes(emergencyRelation)) errors.emergencyRelation = "Pilih hubungan (Suami/Istri/Kerabat).";
     if (emergencyPhone.length < 10 || emergencyPhone.length > 15) errors.emergencyPhone = "Nomor kontak emergency tidak valid.";
     if (password.length < 8) errors.password = "Password minimal 8 karakter.";
@@ -75,7 +82,7 @@ export async function registerAffiliate(_: RegisterState, fd: FormData): Promise
     if (affiliateId === undefined) {
       const a = await prisma.affiliate.create({
         data: {
-          name, whatsapp, email, passwordHash: await bcrypt.hash(password, 10), address: address.slice(0, 500), province, city,
+          name, whatsapp, email, passwordHash: await bcrypt.hash(password, 10), address: address.slice(0, 500), province, city, country,
           gender, birthDate, addressKorea: addressKorea?.slice(0, 500) ?? null, emergencyRelation, emergencyPhone,
           enagicId: optStr(fd.get("enagicId"))?.slice(0, 50) ?? null, sponsor: optStr(fd.get("sponsor"))?.slice(0, 150) ?? null,
           agreedTerms: true, status: "PENDING",

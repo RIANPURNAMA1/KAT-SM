@@ -121,6 +121,7 @@ export default async function AffiliateDetail({ params }: { params: Promise<{ id
                 ["Kontak emergency", a.emergencyPhone ? `${a.emergencyRelation ?? ""} · ${a.emergencyPhone}`.replace(/^ · /, "") : "-"],
                 ["No. ID Enagic", a.enagicId || "-"],
                 ["Sponsor langsung", a.sponsor || "-"],
+                ["Negara domisili", a.country || "Indonesia"],
                 ["Kota / Provinsi", [a.city, a.province].filter(Boolean).join(", ") || "-"],
                 ["Tanggal daftar", fmtDateTime(a.createdAt)],
                 ["Tanggal bergabung", fmtDate(a.joinedAt)],
