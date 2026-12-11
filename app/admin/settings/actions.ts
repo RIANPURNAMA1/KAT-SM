@@ -39,7 +39,7 @@ export async function saveSettings(_: ActionState, fd: FormData): Promise<Action
       }
     }
     if (Object.keys(after).length === 0) return { ok: true, message: "Tidak ada perubahan." };
-    await audit(actor, "SETTING_CHANGED", "setting", Object.keys(after).join(","), before, after);
+    await audit(actor, "SETTING_CHANGED", "setting", `${Object.keys(after).length} pengaturan`, before, after);
     return { ok: true, message: "Pengaturan disimpan." };
   } catch (e) {
     return fail(e);

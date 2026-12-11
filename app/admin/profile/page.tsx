@@ -4,7 +4,7 @@ import { getCurrentAdmin } from "@/lib/auth";
 import { fmtDateTime } from "@/lib/format";
 import { Avatar, Card, CardBody, CardHeader, DescList, Field, Input, PageHeader } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/forms";
-import { changePassword, updateProfile } from "./actions";
+import { changeEmail, changePassword, updateProfile } from "./actions";
 
 export const metadata = { title: "Profil Saya" };
 
@@ -30,6 +30,17 @@ export default async function ProfilePage() {
             <ActionForm action={updateProfile} className="space-y-3 border-t border-slate-100 pt-4">
               <Field label="Nama tampilan"><Input name="name" defaultValue={user.name} required /></Field>
               <SubmitButton size="sm">Simpan nama</SubmitButton>
+            </ActionForm>
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="Ubah email akses" />
+          <CardBody>
+            <ActionForm action={changeEmail} resetOnSuccess className="space-y-3">
+              <Field label="Email saat ini"><Input value={user.email} readOnly disabled /></Field>
+              <Field label="Email baru" hint="Dipakai untuk login dan menerima email sistem."><Input type="email" name="email" required autoComplete="email" /></Field>
+              <Field label="Password saat ini" hint="Konfirmasi demi keamanan."><Input type="password" name="current" required autoComplete="current-password" /></Field>
+              <SubmitButton>Ubah email</SubmitButton>
             </ActionForm>
           </CardBody>
         </Card>

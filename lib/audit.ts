@@ -29,7 +29,8 @@ export async function audit(
       actorName: actor?.name ?? "SYSTEM",
       action,
       module,
-      recordId: recordId === null ? null : String(recordId),
+      // Kolom VarChar(60): potong agar daftar panjang (mis. banyak key pengaturan) tidak menggagalkan penyimpanan.
+      recordId: recordId === null ? null : String(recordId).slice(0, 60),
       before: clean(before),
       after: clean(after),
       ip,
