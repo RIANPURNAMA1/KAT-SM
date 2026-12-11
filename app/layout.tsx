@@ -6,8 +6,8 @@ const inter = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-sans", d
 const interUi = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "KAT SM", template: "%s · KAT SM" },
-  description: "KAT SM — Centralized Member & Business Management System",
+  title: { default: "DSS Sukses Mendunia", template: "%s · DSS Sukses Mendunia" },
+  description: "DSS Sukses Mendunia — Digital Support System Member Sukses Mendunia",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
