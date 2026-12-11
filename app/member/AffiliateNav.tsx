@@ -203,16 +203,16 @@ export function AffiliateBottomNav({ groupUrl = "", smClassSoon = false }: { gro
       {soonOf && <ComingSoonDialog onClose={() => setSoonOf(null)} text={<>Fitur <b className="text-slate-700">{soonOf}</b> belum tersedia dan masih dalam pengembangan. Nantikan segera ya!</>} />}
       <nav className="nav-rise fixed inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-stretch rounded-[30px] border border-white/80 bg-white/95 px-2 pb-1.5 pt-2 shadow-[0_18px_40px_-14px_rgba(1,50,90,.5),0_2px_6px_rgba(1,50,90,.08)] backdrop-blur-xl">
         {TAB_LEFT.map(renderTab)}
-        {/* Tombol Menu di tengah: kotak membulat bergradasi, menyembul di atas bar */}
+        {/* Tombol Menu di tengah: bulat penuh bergradasi, menyembul di atas bar */}
         <div className="relative flex w-[80px] shrink-0 justify-center">
           <button
             type="button" onClick={() => setSheet((x) => !x)} aria-expanded={sheet} aria-label={sheet ? "Tutup menu" : "Buka menu"}
             className={cn(
-              "absolute -top-8 grid h-[60px] w-[60px] place-items-center rounded-[22px] bg-gradient-to-br from-primary via-primary to-brand-400 text-white ring-[6px] ring-white transition-all duration-300 active:scale-90",
+              "absolute -top-8 grid h-[60px] w-[60px] place-items-center rounded-full bg-gradient-to-br from-primary via-primary to-brand-400 text-white ring-[6px] ring-white transition-all duration-300 active:scale-90",
               sheet ? "rotate-45 shadow-[0_8px_18px_-8px_rgba(2,91,149,.7)]" : "shadow-[0_16px_28px_-10px_rgba(2,91,149,.9)]",
             )}
           >
-            <span className="pointer-events-none absolute inset-0 rounded-[22px] bg-gradient-to-b from-white/25 to-transparent" />
+            <span className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-white/25 to-transparent" />
             <LayoutGrid className={cn("absolute h-6 w-6 transition-all duration-300", sheet ? "scale-50 opacity-0" : "scale-100 opacity-100")} />
             <X className={cn("absolute h-6 w-6 -rotate-45 transition-all duration-300", sheet ? "scale-100 opacity-100" : "scale-50 opacity-0")} />
           </button>

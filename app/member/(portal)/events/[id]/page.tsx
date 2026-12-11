@@ -55,7 +55,10 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
   const ended = (event.endAt ?? event.startAt) < new Date();
   const poolOpen = poolOpenAt(event) <= new Date();
   // Berbayar bila ditandai berbayar ATAU ada jenis tiket aktif yang berharga.
-  const hasQuota = quotas.some((q) => q.status === "ACTIVE" || q.status === "EXHAUSTED");
+  // Link promosi tetap terbuka untuk member yang PERNAH punya kuota terkonfirmasi (aktif, habis, atau kedaluwarsa)
+  // atau pernah menjual tiket di event ini. Saat kuota tidak cukup, pembeli lewat link masuk waiting list member ini
+  // (lihat createTicketOrder), lalu member bisa membeli sisa tiket member lain di tab "Sisa tiket".
+  const hasQuota = quotas.some((q) => q.status === "ACTIVE" || q.status === "EXHAUSTED" || q.status === "EXPIRED") || sales.length > 0 || participants.length > 0;
   const needsPurchase = event.isPaid || event.ticketTypes.some((t) => t.normalPrice > 0);
   const link = `/tiket/${event.slug}?ref=${aff.code}`;
   const pending = quotas.filter((q) => q.status === "PENDING_PAYMENT");

@@ -107,12 +107,14 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
             <ProgramLink key={p.id} href={`/member/program/${encodeURIComponent(p.code)}`} comingSoon={p.comingSoon} name={p.name} className="group block">
               <Panel className="card-edge shine-edge relative h-full overflow-hidden transition group-hover:-translate-y-0.5 group-hover:shadow-soft">
                 <div className="relative">
-                  <ProductThumb url={p.imageUrl} name={p.name} />
+                  <div className={p.comingSoon ? "opacity-55 grayscale" : undefined}><ProductThumb url={p.imageUrl} name={p.name} /></div>
+                  {/* Program belum terintegrasi: lencana kuning "Soon" seperti di Menu Cepat */}
+                  {p.comingSoon && <span className="absolute right-2 top-2 z-10 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide text-white shadow-sm">Soon</span>}
                   <span className="pointer-events-none absolute inset-0 hidden place-items-center bg-slate-900/45 opacity-0 transition-opacity duration-200 group-hover:opacity-100 lg:grid">
-                    <span className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-semibold text-ink shadow-soft">Detail &amp; link promosi <ArrowUpRight className="h-4 w-4" /></span>
+                    <span className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-semibold text-ink shadow-soft">{p.comingSoon ? "Segera hadir" : <>Detail &amp; link promosi <ArrowUpRight className="h-4 w-4" /></>}</span>
                   </span>
                 </div>
-                <div className="p-3 sm:p-4">
+                <div className={`p-3 sm:p-4 ${p.comingSoon ? "opacity-55" : ""}`}>
                   <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10.5px] font-bold text-primary">{p.code}</span>
                   <p className="mt-2 line-clamp-2 text-[13px] font-semibold leading-snug text-ink sm:text-[15px]">{p.name}</p>
                   {p.description && <p className="mt-1 hidden line-clamp-2 text-xs leading-relaxed text-ink-500 sm:block">{p.description}</p>}
