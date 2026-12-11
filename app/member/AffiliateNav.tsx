@@ -232,7 +232,6 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
         <Link href="/member/profil" className="min-w-0 flex-1 leading-tight">
           <p className="text-[11.5px] text-white/75">No. ID Enagic{enagicId ? "" : " belum diisi"}</p>
           <p className="mt-0.5 flex items-center gap-1.5 truncate text-[15px] font-semibold">
-            <UserRound className="h-4 w-4 shrink-0 text-amber-300" strokeWidth={2.4} />
             <span className="truncate">{enagicId || "—"}</span>
             <ChevronDown className="h-4 w-4 shrink-0 text-amber-300" />
           </p>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { MainDashboardPanel } from "@/components/affiliate/MainDashboardPanel";
 import { ComingSoonTile } from "@/components/affiliate/ComingSoonTile";
-import { type LucideIcon, BarChart3, Briefcase, CalendarDays, Clock, FileText, Trophy, Lock, CheckCircle2, UserRound, PlayCircle, MessageCircle, FolderOpen, XCircle, PauseCircle, ShoppingCart, Coins, Wallet, MapPin, SlidersHorizontal, Wrench } from "lucide-react";
+import { type LucideIcon, BarChart3, Briefcase, CalendarDays, Clock, FileText, Trophy, Lock, CheckCircle2, UserRound, PlayCircle, MessageCircle, FolderOpen, XCircle, PauseCircle, ShoppingCart, Coins, Wallet, MapPin, Wrench } from "lucide-react";
 import { HighlightCarousel } from "@/components/affiliate/HighlightCarousel";
 import { EventButton, OfferCard, SlideImage } from "@/components/affiliate/OfferSlide";
 import { prisma } from "@/lib/db";
@@ -104,7 +104,7 @@ export default async function AffiliateHome() {
           <FeatureSearch className="min-w-0 flex-1" variant="band" />
           <EventButton event="open-analytics" label="Analitik Dashboard"
             className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-white/40 bg-white/10 text-white active:scale-95">
-            <SlidersHorizontal className="h-5 w-5" />
+            <BarChart3 className="h-5 w-5" />
           </EventButton>
         </div>
         <EventButton event="toggle-main-dashboard" label="Leaderboard"

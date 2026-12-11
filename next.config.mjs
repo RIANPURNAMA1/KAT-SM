@@ -3,6 +3,9 @@ const nextConfig = {
   // Library WhatsApp/email harus dimuat apa adanya oleh Node, bukan di-bundle.
   serverExternalPackages: ["@prisma/client", "bcryptjs", "exceljs", "@whiskeysockets/baileys", "pino", "qrcode", "nodemailer"],
   // URL lama form pendaftaran tetap berfungsi (link yang sudah tersebar).
+  // File upload yang ditambahkan setelah build tidak dilayani `next start`; arahkan ke route yang membaca dari disk.
+  // (file public/ yang sudah ada tetap dilayani lebih dulu oleh Next.)
+  async rewrites() { return [{ source: "/uploads/:path*", destination: "/api/uploads/:path*" }]; },
   async redirects() {
     return [
       { source: "/daftar-affiliate", destination: "/daftar-member", permanent: true },
