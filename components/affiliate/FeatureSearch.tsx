@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 
-type F = { label: string; href: string; hint: string; keys: string };
-const FEATURES: F[] = [
+export type F = { label: string; href: string; hint: string; keys: string };
+export const FEATURES: F[] = [
   { label: "Dashboard", href: "/member", hint: "Ringkasan performa", keys: "beranda home ringkasan data join saldo" },
   { label: "Program", href: "/member/program", hint: "BDK, AJS dan program lain", keys: "bdk ajs bisnis korea akademi jadi sajang leads komisi" },
   { label: "Tracking Peserta", href: "/member/program/BDK", hint: "Tahap tiap pendaftar BDK", keys: "pendaftar peserta bayar video posisi jadwal bp konsultasi" },
