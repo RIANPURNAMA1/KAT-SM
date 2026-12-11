@@ -10,7 +10,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
           {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
           <div className="mt-6">{children}</div>
         </div>
-        <p className="mt-6 text-center text-xs text-ink-500">© {new Date().getFullYear()} KAT SM · Centralized Affiliate &amp; Business Management</p>
+        <p className="mt-6 text-center text-xs text-ink-500">© {new Date().getFullYear()} DSS SM · Digital Support System - Member Sukses Mendunia</p>
       </div>
     </div>
   );

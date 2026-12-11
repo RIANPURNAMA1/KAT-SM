@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { MainDashboardPanel } from "@/components/affiliate/MainDashboardPanel";
 import { ComingSoonTile } from "@/components/affiliate/ComingSoonTile";
-import { type LucideIcon, BarChart3, Briefcase, CalendarDays, Clock, FileText, Trophy, Lock, CheckCircle2, UserRound, PlayCircle, MessageCircle, FolderOpen, XCircle, PauseCircle, ShoppingCart, Coins, Wallet, SlidersHorizontal, Wrench } from "lucide-react";
+import { type LucideIcon, BarChart3, Briefcase, CalendarDays, Clock, FileText, Trophy, Lock, CheckCircle2, UserRound, PlayCircle, MessageCircle, FolderOpen, XCircle, PauseCircle, ShoppingCart, Coins, Wallet, SlidersHorizontal, LayoutDashboard, Wrench } from "lucide-react";
 import { HighlightCarousel } from "@/components/affiliate/HighlightCarousel";
 import { EventButton, OfferCard, SlideImage } from "@/components/affiliate/OfferSlide";
 import { prisma } from "@/lib/db";
@@ -106,10 +107,15 @@ export default async function AffiliateHome() {
             <SlidersHorizontal className="h-5 w-5" />
           </EventButton>
         </div>
+        <EventButton event="toggle-main-dashboard" label="Main Dashboard"
+          className="mt-2.5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-white text-[13px] font-bold text-primary shadow-[0_8px_18px_-10px_rgba(0,0,0,.45)] active:scale-[.98]">
+          <LayoutDashboard className="h-[18px] w-[18px]" /> Main Dashboard
+        </EventButton>
       </div>
 
       {/* Lembar konten: putih membulat di mobile, biasa di desktop */}
       <div className="dash-sheet-root space-y-4 max-lg:relative max-lg:-mx-4 max-lg:-mb-[8.75rem] max-lg:!mt-[-2.25rem] max-lg:min-h-[70vh] max-lg:rounded-t-[30px] max-lg:bg-white max-lg:px-4 max-lg:pb-[9.5rem] max-lg:pt-6">
+      <MainDashboardPanel />
       <div className="space-y-7 lg:hidden">
         {/* Ringkasan: carousel ala "Special Offers" */}
         <section className="rv">
@@ -220,7 +226,13 @@ export default async function AffiliateHome() {
           </div>
           {aff.code && <span className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs text-ink-500">Kode affiliate <b className="ml-1 font-mono text-sm text-ink">{aff.code}</b></span>}
         </div>
-        <FeatureSearch className="max-w-xl" />
+        <div className="flex max-w-3xl flex-wrap items-center gap-2.5">
+          <FeatureSearch className="min-w-[260px] max-w-xl flex-1" />
+          <EventButton event="toggle-main-dashboard" label="Main Dashboard"
+            className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-white shadow-soft active:scale-95">
+            <LayoutDashboard className="h-[18px] w-[18px]" /> Main Dashboard
+          </EventButton>
+        </div>
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
           <div className="min-w-0 space-y-5">
             <JoinProgramCard data={joinData} />

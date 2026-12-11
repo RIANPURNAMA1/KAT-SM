@@ -14,7 +14,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await getCurrentAffiliate()) redirect("/affiliate");
   if (await getCurrentAdmin()) redirect("/admin");
   return (
-    <AuthShell title="Masuk ke KAT SM" subtitle="Admin maupun affiliate, gunakan email dan password akun Anda.">
+    <AuthShell title="Masuk ke Member Area" subtitle="Silahkan login menggunakan email &amp; password akun anda yang sudah terdaftar">
       <LoginForm next={next ?? ""} />
     </AuthShell>
   );
