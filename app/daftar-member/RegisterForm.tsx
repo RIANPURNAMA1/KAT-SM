@@ -3,12 +3,42 @@
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, CheckCircle2, ChevronDown, Loader2 } from "lucide-react";
-import { registerAffiliate, type RegisterState } from "./actions";
+import { CalendarDays, CheckCircle2, ChevronDown, Eye, EyeOff, KeyRound, Loader2, MapPin, PhoneCall, UserRound, type LucideIcon } from "lucide-react";
+import { checkEmailTaken, registerAffiliate, type RegisterState } from "./actions";
 import { Input, Select, Textarea } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 const bad = "!border-rose-500 !ring-4 !ring-rose-100";
+const fld = "!h-11 !rounded-xl";
+
+/** Bagian form bertajuk: ikon + judul + garis tipis. */
+function Section({ icon: Icon, title, desc, children }: { icon: LucideIcon; title: string; desc?: string; children: ReactNode }) {
+  return (
+    <section className="space-y-4">
+      <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary to-brand-400 text-white shadow-[0_8px_16px_-8px_rgba(2,91,149,.8)]"><Icon className="h-[18px] w-[18px]" strokeWidth={2} /></span>
+        <div className="min-w-0 leading-tight">
+          <h2 className="text-[15px] font-bold tracking-tight text-ink">{title}</h2>
+          {desc && <p className="mt-0.5 text-[11.5px] text-slate-500">{desc}</p>}
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Input password dengan tombol lihat/sembunyikan. */
+function PasswordInput({ name, invalid }: { name: string; invalid?: boolean }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <Input name={name} type={show ? "text" : "password"} autoComplete="new-password" aria-invalid={invalid ? true : undefined} className={cn(fld, "pr-11", invalid && bad)} />
+      <button type="button" onClick={() => setShow((x) => !x)} aria-label={show ? "Sembunyikan password" : "Lihat password"} className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+        {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      </button>
+    </div>
+  );
+}
 
 /** Kolom + label + pesan kesalahan merah di bawahnya. */
 function F({ label, name, required, hint, error, children, className }: { label: string; name: string; required?: boolean; hint?: string; error?: string; children: ReactNode; className?: string }) {
@@ -91,6 +121,14 @@ export function RegisterForm({ terms }: { terms: string }) {
   const [state, setState] = useState<RegisterState>(null);
   const [pending, start] = useTransition();
   const [done, setDone] = useState(false);
+  // Cek email langsung: "checking" | "taken" | "ok" | ""
+  const [emailState, setEmailState] = useState<"" | "checking" | "taken" | "ok">("");
+  function checkEmail(v: string) {
+    const e = v.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { setEmailState(""); return; }
+    setEmailState("checking");
+    checkEmailTaken(e).then((r) => setEmailState(r.taken ? "taken" : "ok")).catch(() => setEmailState(""));
+  }
   // Wilayah Indonesia (API wilayah.id lewat proxy /api/wilayah): provinsi → kabupaten/kota.
   type Wil = { code: string; name: string };
   const [provList, setProvList] = useState<Wil[]>([]);
@@ -110,13 +148,14 @@ export function RegisterForm({ terms }: { terms: string }) {
     fetch(`/api/wilayah/regencies/${provCode}.json`).then((r) => r.json()).then((j) => setCityList(j.data ?? [])).catch(() => {}).finally(() => setLoadCity(false));
   }, [provCode]);
   const provName = provList.find((p) => p.code === provCode)?.name ?? "";
-  const errors = state?.errors ?? {};
+  const errors: Record<string, string> = { ...(state?.errors ?? {}), ...(emailState === "taken" ? { email: "Email sudah terdaftar. Silakan masuk di halaman login." } : {}) };
   const inv = (k: string) => (errors[k] ? true : undefined);
 
   // Submit manual (tanpa reset form) supaya isian yang benar tidak hilang saat ada kesalahan.
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
+    if (emailState === "taken") { document.querySelector<HTMLElement>('[data-field="email"] input')?.focus(); return; }
     start(async () => {
       const r = await registerAffiliate(null, fd);
       setState(r);
@@ -137,84 +176,108 @@ export function RegisterForm({ terms }: { terms: string }) {
 
   return (
     <>
-      <form onSubmit={onSubmit} noValidate className="space-y-4">
+      <form onSubmit={onSubmit} noValidate className="space-y-7">
         {state?.error && <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{state.error}</div>}
         {state?.errors && <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">Periksa kolom yang ditandai merah, lalu kirim lagi. Isian lain tetap tersimpan.</div>}
         <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
 
-        <F label="Nama" name="name" required error={errors.name}><Input name="name" autoComplete="name" aria-invalid={inv("name")} className={cn(errors.name && bad)} /></F>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <F label="Email aktif" name="email" required error={errors.email}><Input name="email" type="email" autoComplete="email" aria-invalid={inv("email")} className={cn(errors.email && bad)} /></F>
-          <F label="No. WA" name="whatsapp" required error={errors.whatsapp} hint={overseas ? "Isi nomor WhatsApp dengan kode negara tempat Anda tinggal sekarang." : undefined}><Input name="whatsapp" inputMode="tel" placeholder={overseas ? "+82 10 xxxx xxxx" : "08xxxxxxxxxx"} aria-invalid={inv("whatsapp")} className={cn(errors.whatsapp && bad)} /></F>
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <F label="Jenis kelamin" name="gender" required error={errors.gender}>
-            <Select name="gender" defaultValue="" aria-invalid={inv("gender")} className={cn(errors.gender && bad)}>
-              <option value="" disabled>Pilih jenis kelamin</option>
-              <option value="L">Laki-laki</option>
-              <option value="P">Perempuan</option>
-            </Select>
-          </F>
-          <F label="Tanggal lahir" name="birthDate" required error={errors.birthDate}><BirthDatePicker invalid={Boolean(errors.birthDate)} /></F>
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <F label="Password" name="password" required hint="Minimal 8 karakter. Dipakai untuk login ke Member Area." error={errors.password}><Input name="password" type="password" autoComplete="new-password" aria-invalid={inv("password")} className={cn(errors.password && bad)} /></F>
-          <F label="Konfirmasi password" name="password2" required error={errors.password2}><Input name="password2" type="password" autoComplete="new-password" aria-invalid={inv("password2")} className={cn(errors.password2 && bad)} /></F>
-        </div>
-        {/* Domisili: Indonesia (pilih wilayah) atau luar negeri (isi manual + alamat di Indonesia) */}
-        <label className={cn("flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition", overseas ? "border-primary bg-primary-50/60" : "border-slate-200 bg-white hover:border-slate-300")}>
-          <input type="checkbox" name="overseas" checked={overseas} onChange={(e) => setOverseas(e.target.checked)} className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[var(--tw-primary,#025B95)]" />
-          <span className="min-w-0 leading-snug">
-            <span className="block text-sm font-semibold text-ink">Saya berdomisili di luar negeri</span>
-            <span className="mt-0.5 block text-xs text-ink-500">{overseas ? "Isi nomor WhatsApp dengan kode negara tempat Anda tinggal sekarang." : "Jika Anda tinggal di Indonesia, biarkan kotak ini tidak dicentang."}</span>
-          </span>
-        </label>
-        {!overseas ? (
+        <Section icon={UserRound} title="Data diri" desc="Sesuai identitas Anda.">
+          <F label="Nama" name="name" required error={errors.name}><Input name="name" autoComplete="name" aria-invalid={inv("name")} className={cn(fld, errors.name && bad)} /></F>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <F label="Provinsi" name="province" required error={errors.province}>
-              <Select value={provCode} onChange={(e) => setProvCode(e.target.value)} disabled={loadProv} aria-invalid={inv("province")} className={cn(errors.province && bad)}>
-                <option value="" disabled>{loadProv ? "Memuat provinsi..." : "Pilih provinsi"}</option>
-                {provList.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
-              </Select>
-              <input type="hidden" name="province" value={provName} />
+            <F label="Email aktif" name="email" required error={errors.email}>
+              <div className="relative">
+                <Input
+                  name="email" type="email" autoComplete="email" aria-invalid={inv("email")} placeholder="nama@email.com"
+                  onBlur={(e) => checkEmail(e.target.value)}
+                  onChange={() => { setEmailState(""); if (state?.errors?.email) setState({ ...state, errors: { ...state.errors, email: "" } }); }}
+                  className={cn(fld, "pr-10", errors.email && bad, emailState === "ok" && !errors.email && "!border-emerald-400")}
+                />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+                  {emailState === "checking" && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
+                  {emailState === "ok" && !errors.email && <CheckCircle2 className="h-4 w-4 text-emerald-500" />}
+                </span>
+              </div>
             </F>
-            <F label="Kabupaten / Kota" name="city" required error={errors.city}>
-              <Select value={cityName} onChange={(e) => setCityName(e.target.value)} disabled={!provCode || loadCity} aria-invalid={inv("city")} className={cn(errors.city && bad)}>
-                <option value="" disabled>{!provCode ? "Pilih provinsi dulu" : loadCity ? "Memuat..." : "Pilih kabupaten / kota"}</option>
-                {cityList.map((c) => <option key={c.code} value={c.name}>{c.name}</option>)}
-              </Select>
-              <input type="hidden" name="city" value={cityName} />
-            </F>
+            <F label="No. WA" name="whatsapp" required error={errors.whatsapp} hint={overseas ? "Isi nomor WhatsApp dengan kode negara tempat Anda tinggal sekarang." : undefined}><Input name="whatsapp" inputMode="tel" placeholder={overseas ? "+82 10 xxxx xxxx" : "08xxxxxxxxxx"} aria-invalid={inv("whatsapp")} className={cn(fld, errors.whatsapp && bad)} /></F>
           </div>
-        ) : (
-          <>
-            <F label="Negara" name="country" required error={errors.country}><Input name="country" placeholder="Contoh: Korea Selatan" aria-invalid={inv("country")} className={cn(errors.country && bad)} /></F>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <F label="Jenis kelamin" name="gender" required error={errors.gender}>
+              <Select name="gender" defaultValue="" aria-invalid={inv("gender")} className={cn(fld, errors.gender && bad)}>
+                <option value="" disabled>Pilih jenis kelamin</option>
+                <option value="L">Laki-laki</option>
+                <option value="P">Perempuan</option>
+              </Select>
+            </F>
+            <F label="Tanggal lahir" name="birthDate" required error={errors.birthDate}><BirthDatePicker invalid={Boolean(errors.birthDate)} /></F>
+          </div>
+        </Section>
+
+        <Section icon={MapPin} title="Domisili" desc="Tempat Anda tinggal saat ini.">
+          <label className={cn("flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition", overseas ? "border-primary bg-primary-50/60" : "border-slate-200 bg-white hover:border-slate-300")}>
+            <input type="checkbox" name="overseas" checked={overseas} onChange={(e) => setOverseas(e.target.checked)} className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[var(--tw-primary,#025B95)]" />
+            <span className="min-w-0 leading-snug">
+              <span className="block text-sm font-semibold text-ink">Saya berdomisili di luar negeri</span>
+              <span className="mt-0.5 block text-xs text-ink-500">{overseas ? "Isi nomor WhatsApp dengan kode negara tempat Anda tinggal sekarang." : "Jika Anda tinggal di Indonesia, biarkan kotak ini tidak dicentang."}</span>
+            </span>
+          </label>
+          {!overseas ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <F label="Provinsi/State" name="province" required error={errors.province}><Input name="province" placeholder="Contoh: Seoul" aria-invalid={inv("province")} className={cn(errors.province && bad)} /></F>
-              <F label="Kota" name="city" required error={errors.city}><Input name="city" placeholder="Contoh: Seoul" aria-invalid={inv("city")} className={cn(errors.city && bad)} /></F>
+              <F label="Provinsi" name="province" required error={errors.province}>
+                <Select value={provCode} onChange={(e) => setProvCode(e.target.value)} disabled={loadProv} aria-invalid={inv("province")} className={cn(fld, errors.province && bad)}>
+                  <option value="" disabled>{loadProv ? "Memuat provinsi..." : "Pilih provinsi"}</option>
+                  {provList.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
+                </Select>
+                <input type="hidden" name="province" value={provName} />
+              </F>
+              <F label="Kabupaten / Kota" name="city" required error={errors.city}>
+                <Select value={cityName} onChange={(e) => setCityName(e.target.value)} disabled={!provCode || loadCity} aria-invalid={inv("city")} className={cn(fld, errors.city && bad)}>
+                  <option value="" disabled>{!provCode ? "Pilih provinsi dulu" : loadCity ? "Memuat..." : "Pilih kabupaten / kota"}</option>
+                  {cityList.map((c) => <option key={c.code} value={c.name}>{c.name}</option>)}
+                </Select>
+                <input type="hidden" name="city" value={cityName} />
+              </F>
             </div>
-            <F label="Alamat di Indonesia" name="address" required error={errors.address}><Textarea name="address" aria-invalid={inv("address")} className={cn("min-h-[80px]", errors.address && bad)} /></F>
-          </>
-        )}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[10rem_1fr]">
-          <F label="Kontak emergency" name="emergencyRelation" required error={errors.emergencyRelation}>
-            <Select name="emergencyRelation" defaultValue="" aria-invalid={inv("emergencyRelation")} className={cn(errors.emergencyRelation && bad)}>
-              <option value="" disabled>Hubungan</option>
-              <option value="Suami">Suami</option>
-              <option value="Istri">Istri</option>
-              <option value="Kerabat">Kerabat</option>
-            </Select>
-          </F>
-          <F label="Nomor kontak emergency" name="emergencyPhone" required hint="Nomor suami/istri/kerabat yang bisa dihubungi." error={errors.emergencyPhone}><Input name="emergencyPhone" inputMode="tel" placeholder="08xxxxxxxxxx" aria-invalid={inv("emergencyPhone")} className={cn(errors.emergencyPhone && bad)} /></F>
-        </div>
-        <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3 sm:p-4">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Tidak wajib diisi</p>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <F label="No. ID Enagic" name="enagicId"><Input name="enagicId" placeholder="Kosongkan jika belum tahu" /></F>
-            <F label="Sponsor langsung" name="sponsor"><Input name="sponsor" placeholder="Kosongkan jika belum tahu" /></F>
+          ) : (
+            <>
+              <F label="Negara" name="country" required error={errors.country}><Input name="country" placeholder="Contoh: Korea Selatan" aria-invalid={inv("country")} className={cn(fld, errors.country && bad)} /></F>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <F label="Provinsi/State" name="province" required error={errors.province}><Input name="province" placeholder="Contoh: Seoul" aria-invalid={inv("province")} className={cn(fld, errors.province && bad)} /></F>
+                <F label="Kota" name="city" required error={errors.city}><Input name="city" placeholder="Contoh: Seoul" aria-invalid={inv("city")} className={cn(fld, errors.city && bad)} /></F>
+              </div>
+              <F label="Alamat di Indonesia" name="address" required error={errors.address}><Textarea name="address" aria-invalid={inv("address")} className={cn("min-h-[80px] !rounded-xl", errors.address && bad)} /></F>
+            </>
+          )}
+        </Section>
+
+        <Section icon={PhoneCall} title="Kontak darurat" desc="Orang yang bisa kami hubungi bila diperlukan.">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[10rem_1fr]">
+            <F label="Hubungan" name="emergencyRelation" required error={errors.emergencyRelation}>
+              <Select name="emergencyRelation" defaultValue="" aria-invalid={inv("emergencyRelation")} className={cn(fld, errors.emergencyRelation && bad)}>
+                <option value="" disabled>Pilih</option>
+                <option value="Suami">Suami</option>
+                <option value="Istri">Istri</option>
+                <option value="Kerabat">Kerabat</option>
+              </Select>
+            </F>
+            <F label="Nomor kontak emergency" name="emergencyPhone" required hint="Nomor suami/istri/kerabat yang bisa dihubungi." error={errors.emergencyPhone}><Input name="emergencyPhone" inputMode="tel" placeholder="08xxxxxxxxxx" aria-invalid={inv("emergencyPhone")} className={cn(fld, errors.emergencyPhone && bad)} /></F>
           </div>
-        </div>
-        <div className="max-h-32 overflow-y-auto whitespace-pre-line rounded-md border border-slate-100 bg-slate-50 p-3 text-xs text-slate-600">{terms}</div>
+          <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3 sm:p-4">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Tidak wajib diisi</p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <F label="No. ID Enagic" name="enagicId"><Input name="enagicId" placeholder="Kosongkan jika belum tahu" className={fld} /></F>
+              <F label="Sponsor langsung" name="sponsor"><Input name="sponsor" placeholder="Kosongkan jika belum tahu" className={fld} /></F>
+            </div>
+          </div>
+        </Section>
+
+        <Section icon={KeyRound} title="Keamanan akun" desc="Dipakai untuk login ke Member Area.">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <F label="Password" name="password" required hint="Minimal 8 karakter." error={errors.password}><PasswordInput name="password" invalid={Boolean(errors.password)} /></F>
+            <F label="Konfirmasi password" name="password2" required error={errors.password2}><PasswordInput name="password2" invalid={Boolean(errors.password2)} /></F>
+          </div>
+        </Section>
+
+        <div className="max-h-32 overflow-y-auto whitespace-pre-line rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-600">{terms}</div>
         <div data-field="agree">
           <label className={cn("flex items-start gap-2 text-sm", errors.agree ? "text-rose-600" : "text-slate-700")}>
             <input type="checkbox" name="agree" aria-invalid={inv("agree")} className={cn("mt-0.5 h-4 w-4 rounded border-slate-300", errors.agree && "border-rose-500 outline outline-2 outline-rose-300")} />
@@ -222,7 +285,7 @@ export function RegisterForm({ terms }: { terms: string }) {
           </label>
           {errors.agree && <p role="alert" className="mt-1 text-[11.5px] font-medium text-rose-600">{errors.agree}</p>}
         </div>
-        <button type="submit" disabled={pending} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-white shadow-soft transition hover:bg-primary-700 disabled:opacity-60">
+        <button type="submit" disabled={pending} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-primary via-primary to-brand-400 text-sm font-semibold text-white shadow-[0_14px_26px_-12px_rgba(2,91,149,.9),inset_0_1px_0_rgba(255,255,255,.3)] transition active:scale-[.99] disabled:opacity-60">
           {pending && <Loader2 className="h-4 w-4 animate-spin" />} {pending ? "Mengirim..." : "Daftar sebagai Member"}
         </button>
         <p className="text-center text-sm text-slate-500">

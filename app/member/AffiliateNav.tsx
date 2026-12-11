@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BarChart3, Briefcase, MessageCircle, CalendarDays, ChevronDown, FileText, FolderOpen, HelpCircle, Home, LayoutGrid, LogOut, Menu, Sparkles, Trophy, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
-import { Logo } from "@/components/shell/Logo";
+import { BrandLogo } from "@/components/shell/BrandLogo";
 import { cn } from "@/lib/utils";
 import { ComingSoonDialog } from "@/components/affiliate/ComingSoonDialog";
 
@@ -145,10 +145,8 @@ export function AffiliateBottomNav({ groupUrl = "", smClassSoon = false }: { gro
     const on = active(i);
     return (
       <Link key={i.href} href={i.href} aria-label={i.label} aria-current={on ? "page" : undefined} className={tab}>
-        {/* Penanda aktif: garis kecil di tepi atas bar */}
-        <span className={cn("absolute -top-1.5 h-[3px] rounded-full bg-primary transition-all duration-300", on ? "w-7 opacity-100" : "w-0 opacity-0")} />
-        <span className={cn("grid h-8 w-14 place-items-center rounded-full transition-all duration-300", on ? "bg-primary/10 text-primary" : "text-slate-400 group-active:bg-slate-100")}>
-          {i.href === "/member" ? <Home className="h-[21px] w-[21px]" strokeWidth={on ? 2.3 : 1.8} /> : <i.icon className="h-[21px] w-[21px]" strokeWidth={on ? 2.3 : 1.8} />}
+        <span className={cn("grid h-8 w-14 place-items-center transition-colors duration-300", on ? "text-primary" : "text-slate-400")}>
+          {i.href === "/member" ? <Home className="h-[22px] w-[22px]" strokeWidth={on ? 2.3 : 1.8} /> : <i.icon className="h-[22px] w-[22px]" strokeWidth={on ? 2.3 : 1.8} />}
         </span>
         <span className={cn("text-[10.5px] leading-none tracking-wide transition-colors", on ? "font-bold text-primary" : "font-medium text-slate-400")}>{TAB_LABEL[i.href] ?? i.label}</span>
       </Link>
@@ -271,7 +269,7 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
 
       {/* Desktop: topbar logo, pil navigasi, profil */}
       <header className="top-fade fixed inset-x-0 top-0 z-40 hidden h-14 items-center gap-3 border-b border-slate-200/70 bg-white/85 px-2 backdrop-blur lg:flex">
-        <Link href="/member" className="shrink-0"><Logo /></Link>
+        <Link href="/member" className="shrink-0"><BrandLogo className="h-9" /></Link>
         <nav className="mx-auto flex items-center gap-1.5">
           {pills.map((p) => (
             <Link key={p.href} href={p.href} className={cn("rounded-full border px-4 py-2 text-[13px] font-medium transition", p.on ? "border-primary bg-primary text-white" : "border-slate-200/80 bg-white/70 text-ink-700 hover:bg-white")}>{p.label}</Link>
@@ -291,7 +289,7 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm lg:hidden" onClick={() => setDrawer(false)}>
           <div className="app-frame h-full w-72 rounded-r-[28px] p-4" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between">
-              <Logo />
+              <BrandLogo className="h-9" />
               <button onClick={() => setDrawer(false)} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-ink-700"><X className="h-4 w-4" /></button>
             </div>
             <div className="h-[calc(100%-3.5rem)]"><AffiliateRail expanded onNavigate={() => setDrawer(false)} /></div>

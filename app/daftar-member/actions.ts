@@ -105,3 +105,24 @@ export async function registerAffiliate(_: RegisterState, fd: FormData): Promise
   await startAffiliateSession(affiliateId); // login otomatis
   return { ok: true, name: regName };
 }
+
+// Pembatas sederhana per IP (di memori) agar endpoint cek email tidak dipakai menebak banyak alamat.
+const hits = new Map<string, { n: number; t: number }>();
+
+/** Cek langsung (saat mengetik) apakah email sudah punya akun member. Bentuk validasinya sama dengan saat submit. */
+export async function checkEmailTaken(raw: string): Promise<{ taken: boolean }> {
+  const email = String(raw ?? "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 190) return { taken: false };
+  const { headers } = await import("next/headers");
+  const h = await headers();
+  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || "local";
+  const now = Date.now();
+  const rec = hits.get(ip);
+  if (!rec || now - rec.t > 60_000) hits.set(ip, { n: 1, t: now });
+  else if (++rec.n > 30) return { taken: false }; // lewat batas: abaikan; submit tetap memvalidasi
+  const found = await prisma.affiliate.findFirst({
+    where: { email, status: { in: ["PENDING", "APPROVED", "SUSPENDED"] }, passwordHash: { not: null } },
+    select: { id: true },
+  });
+  return { taken: Boolean(found) };
+}
