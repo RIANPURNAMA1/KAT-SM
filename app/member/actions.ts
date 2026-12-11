@@ -48,5 +48,6 @@ export async function markVideoDone(videoId: number) {
     where: { affiliateId_videoId: { affiliateId: aff.id, videoId } }, update: {}, create: { affiliateId: aff.id, videoId },
   });
   revalidatePath("/member");
+  revalidatePath("/member/sm-class");
   revalidatePath("/member/program", "layout");
 }

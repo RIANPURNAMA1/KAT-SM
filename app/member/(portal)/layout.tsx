@@ -1,3 +1,4 @@
+import { getOnboarding } from "@/lib/services/onboarding";
 import { redirect } from "next/navigation";
 import localFont from "next/font/local";
 import { prisma } from "@/lib/db";
@@ -16,9 +17,7 @@ export default async function AffiliatePortalLayout({ children }: { children: Re
   if (!aff) redirect("/login?next=/member");
   // Belum disetujui: hanya halaman status (tanpa menu), semua halaman portal lain tidak bisa diakses.
   if (aff.status !== "APPROVED") return <PendingScreen name={aff.name} status={aff.status} reason={aff.statusReason} />;
-  const rows = await prisma.setting.findMany({ where: { key: { in: ["affiliate_eform_url", "affiliate_rank_url"] } } });
-  const s = Object.fromEntries(rows.map((r) => [r.key, r.value]));
-  const safe = (u?: string) => (u && /^https?:\/\//i.test(u.trim()) ? u.trim() : "");
+  const ob = await getOnboarding(aff.id);
   return (
     <div className="app-backdrop min-h-screen p-0 font-sans" style={{ "--font-sans": calSans.style.fontFamily, "--font-inter": calSans.style.fontFamily } as React.CSSProperties}>
       <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("katsm_theme")==="dark")document.documentElement.classList.add("app-dark")}catch(e){}` }} />
@@ -34,7 +33,7 @@ export default async function AffiliatePortalLayout({ children }: { children: Re
           </div>
           <main className="page-in min-w-0 flex-1 pb-32 max-lg:[&_.rounded-md]:rounded-2xl max-lg:[&_[data-card]]:!rounded-3xl max-lg:[&_[data-card]]:!bg-white lg:pb-6">{children}</main>
         </div>
-        <AffiliateBottomNav eformUrl={safe(s.affiliate_eform_url)} rankUrl={safe(s.affiliate_rank_url)} />
+        <AffiliateBottomNav groupUrl={ob.groupUrl} smClassSoon={ob.videos.length === 0} />
       </div>
     </div>
   );

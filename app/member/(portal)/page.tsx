@@ -22,8 +22,7 @@ import { categoryLabels } from "@/lib/services/event-category";
 import { CopyLink } from "../CopyLink";
 import { AnalyticsSection } from "../AnalyticsSection";
 import { AnalyticsSheet } from "../AnalyticsSheet";
-import { VideoPlayer } from "../VideoPlayer";
-import { VideoReplay } from "../VideoReplay";
+import { NewMemberPopup } from "@/components/affiliate/NewMemberPopup";
 import { getOnboarding } from "@/lib/services/onboarding";
 import { joinProduct, leaveProduct } from "../actions";
 
@@ -77,7 +76,8 @@ export default async function AffiliateHome() {
   };
   const shortcuts: { label: string; icon: LucideIcon; href: string; tone: string; external?: boolean; disabled?: boolean; img?: string; soon?: boolean }[] = [
     { label: "Group Member", icon: MessageCircle, href: ob.groupUrl ?? "#", tone: "bg-emerald-500 text-white", external: true, disabled: !ob.groupUrl },
-    { label: "SM-Class", icon: FolderOpen, href: ob.materialsUrl ?? "#", tone: "bg-amber-500 text-white", external: true, disabled: !ob.materialsUrl },
+    // Belum ada video selamat datang → Coming soon; bila sudah ada, buka halaman SM-Class (video + bank materi)
+    { label: "SM-Class", icon: FolderOpen, href: "/member/sm-class", tone: "bg-amber-500 text-white", soon: total === 0 },
     { label: "Program", icon: Briefcase, href: "/member/program", tone: "bg-primary text-white" },
     { label: "Event", icon: CalendarDays, href: "/member/events", tone: "bg-rose-500 text-white" },
     { label: "Tools", icon: Wrench, href: "/member/tools", tone: "bg-violet-600 text-white" },
@@ -116,6 +116,7 @@ export default async function AffiliateHome() {
       {/* Lembar konten: putih membulat di mobile, biasa di desktop */}
       <div className="dash-sheet-root space-y-4 max-lg:relative max-lg:-mx-4 max-lg:-mb-[8.75rem] max-lg:!mt-[-2.25rem] max-lg:min-h-[70vh] max-lg:rounded-t-[30px] max-lg:bg-white max-lg:px-5 max-lg:pb-[6.5rem] max-lg:pt-7">
       <MainDashboardPanel />
+      {!allDone && <NewMemberPopup name={aff.name.split(/\s+/)[0]} href="/member/sm-class" />}
       <div className="space-y-9 lg:hidden">
         {/* Ringkasan: carousel ala "Special Offers" */}
         <section className="rv">
@@ -249,52 +250,6 @@ export default async function AffiliateHome() {
           </aside>
         </div>
       </div>
-
-      {/* Video berurutan */}
-      {total > 0 && !allDone && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-[15px] font-semibold text-slate-900">Video Ucapan Selamat Datang</h2>
-            <span className="text-xs text-slate-500">{ob.doneCount} dari {total} selesai</span>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(ob.doneCount / total) * 100}%` }} /></div>
-          {ob.videos.map((v, i) => {
-            const done = ob.doneIds.has(v.id);
-            const active = i === currentIdx;
-            const locked = !done && !active;
-            return (
-              <Card key={v.id} className={`p-4 ${locked ? "opacity-70" : ""}`}>
-                {done ? (
-                  <VideoReplay videoId={v.id} kind={v.kind} url={v.url} youtubeId={v.youtubeId} title={v.title}>
-                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${done ? "bg-emerald-500 text-white" : active ? "bg-brand-50 text-brand-600" : "bg-slate-100 text-slate-400"}`}>
-                    {done ? <CheckCircle2 className="h-5 w-5" /> : locked ? <Lock className="h-4 w-4" /> : <PlayCircle className="h-5 w-5" />}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Video {i + 1}</p>
-                    <p className="truncate text-sm font-semibold text-slate-900">{v.title}</p>
-                    {active && v.description && <p className="mt-0.5 text-xs text-slate-500">{v.description}</p>}
-                  </div>
-                  <span className="shrink-0 text-[11px] text-slate-400 sm:text-xs">{done ? "Tonton lagi" : active ? "Ditonton" : "Terkunci"}</span>
-                  </VideoReplay>
-                ) : (
-                  <div className="flex items-center gap-3">
-                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${done ? "bg-emerald-500 text-white" : active ? "bg-brand-50 text-brand-600" : "bg-slate-100 text-slate-400"}`}>
-                    {done ? <CheckCircle2 className="h-5 w-5" /> : locked ? <Lock className="h-4 w-4" /> : <PlayCircle className="h-5 w-5" />}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Video {i + 1}</p>
-                    <p className="truncate text-sm font-semibold text-slate-900">{v.title}</p>
-                    {active && v.description && <p className="mt-0.5 text-xs text-slate-500">{v.description}</p>}
-                  </div>
-                  <span className="shrink-0 text-[11px] text-slate-400 sm:text-xs">{done ? "Tonton lagi" : active ? "Ditonton" : "Terkunci"}</span>
-                  </div>
-                )}
-                {active && <div className="mt-4"><VideoPlayer videoId={v.id} kind={v.kind} url={v.url} youtubeId={v.youtubeId} title={v.title} /></div>}
-              </Card>
-            );
-          })}
-        </section>
-      )}
 
       <AnalyticsSheet><AnalyticsSection affiliateId={aff.id} /></AnalyticsSheet>
       </div>
