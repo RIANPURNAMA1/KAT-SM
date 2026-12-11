@@ -310,3 +310,8 @@ html.app-dark .card-edge.shine-edge { border-color: var(--shine-soft) !important
 /* Sidebar affiliate: hover halus. Jangan pakai kelas "hover:bg-primary-50" — selector [class*="bg-primary-50"] di atas ikut mengenainya dan mengecat biru permanen saat gelap. */
 .rail-hover:hover { background-color: #eef5fb; }
 html.app-dark .rail-hover:hover { background-color: rgba(255, 255, 255, .07) !important; }
+
+/* BrandLogo: ganti versi berwarna ↔ putih sesuai tema */
+.brand-logo-dark { display: none; }
+html.app-dark .brand-logo-light { display: none; }
+html.app-dark .brand-logo-dark { display: block; }

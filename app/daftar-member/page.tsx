@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/db";
-import { Logo } from "@/components/shell/Logo";
 import { RegisterForm } from "./RegisterForm";
 
 export const metadata = { title: "Daftar Member" };
@@ -11,7 +10,10 @@ export default async function DaftarAffiliatePage() {
   return (
     <div className="min-h-screen px-4 py-10">
       <div className="mx-auto w-full max-w-xl">
-        <div className="mb-6 flex justify-center"><Logo /></div>
+        <div className="mb-6 flex justify-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-katsm/5-login.png" alt="Sukses Mendunia — Digital Support System" width={959} height={274} className="h-[60px] w-auto max-w-full" />
+        </div>
         <div className="rounded-md border border-slate-200/70 bg-white p-6 shadow-card sm:p-8">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Pendaftaran</h1>
           <div className="mt-3 space-y-3 text-[13px] leading-relaxed text-slate-600">

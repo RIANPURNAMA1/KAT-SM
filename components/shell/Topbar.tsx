@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Bell, ChevronDown, CircleHelp, Mail, Menu, Search, Settings, X } from "lucide-react";
-import { Logo } from "./Logo";
+import { BrandLogo } from "./BrandLogo";
 import { Sidebar } from "./Sidebar";
 import { ThemeToggle } from "./ThemeToggle";
 import type { NavGroup } from "./nav";
@@ -56,7 +56,7 @@ export function Topbar({ admin, unread, pendingPayments, groups, badges, canSett
         <button className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200/80 bg-white text-ink-700 sm:h-10 sm:w-10 lg:hidden" onClick={() => setDrawer(true)} aria-label="Menu">
           <Menu className="h-5 w-5" />
         </button>
-        <Link href="/admin" className="shrink-0"><span className="sm:hidden"><Logo compact /></span><span className="hidden sm:block"><Logo /></span></Link>
+        <Link href="/admin" className="shrink-0"><BrandLogo className="h-8 sm:h-9" /></Link>
 
         <nav className="mx-auto hidden items-center gap-1.5 md:flex">
           {PILLS.map((p) => (
@@ -108,7 +108,7 @@ export function Topbar({ admin, unread, pendingPayments, groups, badges, canSett
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm lg:hidden" onClick={() => setDrawer(false)}>
           <div className="app-frame h-full w-72 rounded-r-[28px] p-4" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between">
-              <Logo />
+              <BrandLogo className="h-9" />
               <div className="flex items-center gap-2">
                 <span className="sm:hidden"><ThemeToggle /></span>
                 <button onClick={() => setDrawer(false)} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-ink-700"><X className="h-4 w-4" /></button>
