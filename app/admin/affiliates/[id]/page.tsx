@@ -12,7 +12,7 @@ import {
 } from "@/components/ui";
 import { ActionButton, ActionForm, CopyButton, SubmitButton } from "@/components/forms";
 import { AffiliatePasswordButton, EditAffiliateButton, ReviewButtons, StatusChangeButton } from "@/components/affiliate/AffiliateForms";
-import { assignProduct, unassignProduct } from "../actions";
+import { assignProduct, deleteAffiliate, unassignProduct } from "../actions";
 import { MousePointerClick, Contact, ShoppingBag, Percent, Wallet } from "lucide-react";
 
 export const metadata = { title: "Detail Member" };
@@ -78,6 +78,13 @@ export default async function AffiliateDetail({ params }: { params: Promise<{ id
             {canUpdate && (
               <EditAffiliateButton
                 a={{ id: a.id, name: a.name, whatsapp: a.whatsapp, email: a.email, gender: a.gender, birthDate: a.birthDate ? a.birthDate.toISOString().slice(0, 10) : null, address: a.address, addressKorea: a.addressKorea, emergencyRelation: a.emergencyRelation, emergencyPhone: a.emergencyPhone, enagicId: a.enagicId, sponsor: a.sponsor, notes: a.notes }}
+              />
+            )}
+            {can(admin, "affiliate", "delete") && (
+              <ActionButton
+                action={deleteAffiliate} fields={{ id: a.id }} label="Hapus member" variant="danger"
+                title="Hapus member permanen?" confirmLabel="Ya, hapus"
+                confirm={`Hapus ${a.name}${a.code ? ` (${a.code})` : ""} secara permanen? Akun login, akses program, link promosi, dan riwayat klik ikut terhapus. Leads dan order yang belum lunas tetap tersimpan tanpa pemilik. Tindakan ini tidak bisa dibatalkan.`}
               />
             )}
           </>

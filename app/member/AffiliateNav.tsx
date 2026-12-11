@@ -207,8 +207,9 @@ export function AffiliateBottomNav({ groupUrl = "", smClassSoon = false }: { gro
         <div className="relative flex w-[80px] shrink-0 justify-center">
           <button
             type="button" onClick={() => setSheet((x) => !x)} aria-expanded={sheet} aria-label={sheet ? "Tutup menu" : "Buka menu"}
+            // Border kilau berjalan di cincin putih tombol (shine-ring): biru di mode terang, putih di mode gelap.
             className={cn(
-              "absolute -top-8 grid h-[60px] w-[60px] place-items-center rounded-full bg-gradient-to-br from-primary via-primary to-brand-400 text-white ring-[6px] ring-white transition-all duration-300 active:scale-90",
+              "shine-edge shine-ring absolute -top-8 grid h-[60px] w-[60px] place-items-center rounded-full bg-gradient-to-br from-primary via-primary to-brand-400 text-white ring-[6px] ring-white transition-all duration-300 active:scale-90",
               sheet ? "rotate-45 shadow-[0_8px_18px_-8px_rgba(2,91,149,.7)]" : "shadow-[0_16px_28px_-10px_rgba(2,91,149,.9)]",
             )}
           >

@@ -18,7 +18,7 @@ export default async function SmClassPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-bold tracking-tight text-slate-900">SM-Class</h1>
-        <p className="text-sm text-slate-500">Mulai dari video selamat datang, lalu lanjut belajar bersama Tim DSS-SM.</p>
+        <p className="text-sm text-slate-500">Mulai dari video selamat datang, lalu lanjut belajar bersama Tim DSS Sukses Mendunia.</p>
       </div>
       {ob.materialsUrl && (
         <a href={ob.materialsUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-xl border border-slate-200/70 bg-white p-4 shadow-card hover:border-primary">

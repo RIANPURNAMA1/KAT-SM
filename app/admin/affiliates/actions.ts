@@ -1,6 +1,7 @@
 "use server";
 
 import bcrypt from "bcryptjs";
+import { redirect } from "next/navigation";
 import { AffiliateStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireAction } from "@/lib/auth";
@@ -209,4 +210,38 @@ export async function unassignProduct(_: ActionState, fd: FormData): Promise<Act
     await audit(actor, "AFFILIATE_PRODUCT_UNASSIGNED", "affiliate", affiliateId, { productId }, null);
     return { ok: true, message: "Produk dilepas dari member." };
   } catch (e) { return fail(e); }
+}
+
+/**
+ * Hapus member permanen. Hanya untuk member tanpa jejak keuangan: bila sudah ada komisi, riwayat saldo,
+ * kuota/penjualan/klaim tiket, kampanye iklan, atau order lunas, penghapusan ditolak (gunakan Nonaktifkan),
+ * karena data itu akan ikut terhapus (cascade) atau kehilangan pemiliknya.
+ * Yang ikut terhapus: akses produk, kunjungan link, link promosi, progres video/kelas, dompet kosong.
+ * Leads, order belum lunas, dan booking BP tetap ada tanpa pemilik (affiliateId = null).
+ */
+export async function deleteAffiliate(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const actor = await requireAction("affiliate", "delete");
+    const id = toInt(fd.get("id"));
+    const a = await prisma.affiliate.findUniqueOrThrow({ where: { id } });
+    const [commissions, ledger, quotas, sales, claims, campaigns, paidOrders] = await Promise.all([
+      prisma.commission.count({ where: { affiliateId: id } }),
+      prisma.walletLedger.count({ where: { wallet: { affiliateId: id } } }),
+      prisma.ticketQuota.count({ where: { affiliateId: id } }),
+      prisma.ticketSale.count({ where: { affiliateId: id } }),
+      prisma.ticketClaim.count({ where: { affiliateId: id } }),
+      prisma.adCampaign.count({ where: { affiliateId: id } }),
+      prisma.order.count({ where: { affiliateId: id, status: "PAID" } }),
+    ]);
+    const blockers = [
+      commissions && `${commissions} komisi`, ledger && `${ledger} riwayat saldo`, quotas && `${quotas} kuota tiket`,
+      sales && `${sales} penjualan tiket`, claims && `${claims} klaim tiket`, campaigns && `${campaigns} kampanye iklan`, paidOrders && `${paidOrders} order lunas`,
+    ].filter(Boolean);
+    if (blockers.length) throw new Error(`Member ini tidak bisa dihapus karena sudah punya ${blockers.join(", ")}. Gunakan "Nonaktifkan" agar riwayat keuangannya tetap tersimpan.`);
+    await prisma.$transaction(async (tx) => {
+      await tx.affiliate.delete({ where: { id } });
+      await audit(actor, "AFFILIATE_DELETED", "affiliate", id, { name: a.name, email: a.email, whatsapp: a.whatsapp, code: a.code, status: a.status }, null, tx);
+    });
+  } catch (e) { return fail(e); }
+  redirect("/admin/affiliates");
 }

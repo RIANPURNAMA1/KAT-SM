@@ -19,7 +19,7 @@ export default async function AffiliatePortalLayout({ children }: { children: Re
   if (aff.status !== "APPROVED") return <PendingScreen name={aff.name} status={aff.status} reason={aff.statusReason} />;
   const ob = await getOnboarding(aff.id);
   return (
-    <div className="app-backdrop min-h-screen p-0 font-sans" style={{ "--font-sans": calSans.style.fontFamily, "--font-inter": calSans.style.fontFamily } as React.CSSProperties}>
+    <div data-portal-root className="app-backdrop min-h-screen p-0 font-sans" style={{ "--font-sans": calSans.style.fontFamily, "--font-inter": calSans.style.fontFamily } as React.CSSProperties}>
       <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("katsm_theme")==="dark")document.documentElement.classList.add("app-dark")}catch(e){}` }} />
       <SplashScreen />
       <div className="app-frame min-h-screen rounded-none border-0 px-4 pb-3 pt-[4.75rem] shadow-none max-lg:!bg-[#F3F5F9] lg:px-2 lg:pt-[4.25rem]">

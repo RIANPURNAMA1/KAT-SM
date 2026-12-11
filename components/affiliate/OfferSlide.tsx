@@ -20,7 +20,7 @@ export function OfferCard({ tag, title, value, sub, action, visual }: { tag: str
   const btn = "mt-3 inline-flex h-8 items-center rounded-full bg-primary px-4 text-[12px] font-semibold text-white shadow-[0_6px_14px_-6px_rgba(2,91,149,.8)] active:scale-95";
   return (
     <div className="card-edge shine-edge relative flex min-h-[172px] overflow-hidden !rounded-xl bg-primary-50">
-      <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center py-4 pl-4 pr-2">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center py-4 pl-4 pr-11">
         <span className="w-fit max-w-full rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold leading-snug text-ink-700 shadow-sm">{tag}</span>
         <p className="mt-2 truncate pb-0.5 text-[16px] font-bold leading-[1.35] text-ink">{title}</p>
         <div className="mt-0.5 min-w-0">{value}</div>

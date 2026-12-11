@@ -339,3 +339,6 @@ html.app-dark .glass-tile .text-ink { color: #e2e8f0 !important; }
 
 /* Placeholder kolom cari: Cal Sans hanya punya satu bobot (tebal), jadi placeholder memakai font sistem bobot normal. */
 .ph-plain::placeholder { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 400; }
+
+/* Kilau berjalan di cincin luar (mis. tombol Menu bottom nav yang ber-ring putih 6px): garisnya di atas cincin, bukan di atas tombol. */
+.shine-ring::after { inset: -6px; padding: 2px; }
