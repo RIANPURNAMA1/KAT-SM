@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Award, Crown, Medal, Sparkles, Trophy, UserRound } from "lucide-react";
 
-const box = "rounded-[22px] border border-slate-200/80 bg-white p-4 shadow-card";
+const box = "rounded-xl border border-slate-200/80 bg-white p-4 shadow-card";
 const seg = (on: boolean) => `rounded-full px-3 py-1 text-[11px] font-semibold transition ${on ? "bg-primary text-white" : "text-ink-500 hover:text-ink"}`;
 
 function Toggle<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: [T, string][] }) {
@@ -50,7 +50,7 @@ export function MainDashboard() {
               <Toggle value={metric} onChange={setMetric} items={[["unit", "Unit"], ["omzet", "Omzet"]]} />
             </div>
           </div>
-          <ol className="divide-y divide-slate-100 rounded-2xl border border-slate-200/70">
+          <ol className="divide-y divide-slate-100 rounded-xl border border-slate-200/70">
             {Array.from({ length: 10 }, (_, i) => (
               <li key={i} className="flex items-center gap-3 px-3 py-2">
                 <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${i < 3 ? "bg-primary text-white" : "bg-slate-100 text-slate-500"}`}>{i + 1}</span>
@@ -67,7 +67,7 @@ export function MainDashboard() {
           <SectionHead icon={Crown} title="Top Income Board" sub="Affiliate berdasarkan penghasilan bulanan" />
           <div className="space-y-2.5">
             {TIERS.map((t) => (
-              <div key={t.name} className="rounded-2xl border border-slate-200/70 p-3">
+              <div key={t.name} className="rounded-xl border border-slate-200/70 p-3">
                 <div className="flex items-center gap-2.5">
                   <span className={`grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br ${t.tone}`}><t.Icon className="h-[18px] w-[18px]" /></span>
                   <div><p className="text-sm font-bold text-ink">{t.name}</p><p className="text-[11px] text-ink-500">{t.note}</p></div>
@@ -85,7 +85,7 @@ export function MainDashboard() {
         <div className="flex items-center gap-2"><h3 className="text-sm font-bold text-ink">Wall of Fame</h3><span className="rounded-full bg-primary-50 px-2 py-0.5 text-[10.5px] font-semibold text-primary">6A ke atas</span></div>
         <div className="mt-2.5 grid grid-cols-2 gap-3 md:grid-cols-4">
           {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="flex flex-col items-center rounded-2xl border border-slate-200/70 bg-slate-50 p-3 text-center">
+            <div key={i} className="flex flex-col items-center rounded-xl border border-slate-200/70 bg-slate-50 p-3 text-center">
               <span className="grid h-14 w-14 place-items-center rounded-full bg-white text-slate-300 shadow-sm"><UserRound className="h-7 w-7" /></span>
               <p className="mt-2 text-[13px] font-semibold text-ink">Nama</p>
               <p className="text-[11px] font-medium text-primary">Rank —</p>
@@ -94,7 +94,7 @@ export function MainDashboard() {
           ))}
         </div>
         <div className="mt-4 flex items-center gap-2"><h3 className="text-sm font-bold text-ink">Daftar Nama</h3><span className="rounded-full bg-primary-50 px-2 py-0.5 text-[10.5px] font-semibold text-primary">1A – 5A</span></div>
-        <p className="mt-2 rounded-2xl bg-slate-50 px-3 py-4 text-center text-xs text-ink-500">Belum ada data peringkat 1A – 5A</p>
+        <p className="mt-2 rounded-xl bg-slate-50 px-3 py-4 text-center text-xs text-ink-500">Belum ada data peringkat 1A – 5A</p>
       </section>
 
       {/* Award */}
@@ -102,7 +102,7 @@ export function MainDashboard() {
         <SectionHead icon={Award} title="Award / Reward Winners" sub="Pemenang penghargaan affiliate" />
         <div className="grid gap-3 sm:grid-cols-2">
           {["Best New Member", "Best Educator"].map((n) => (
-            <div key={n} className="flex items-center gap-3 rounded-2xl border border-slate-200/70 p-3">
+            <div key={n} className="flex items-center gap-3 rounded-xl border border-slate-200/70 p-3">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-amber-50 text-amber-600"><Award className="h-5 w-5" /></span>
               <div><p className="text-sm font-bold text-ink">{n}</p><p className="text-xs text-ink-500">Belum ada pemenang</p></div>
             </div>

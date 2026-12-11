@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { syncBdkPrice } from "@/lib/bdk";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { categoryLabels } from "@/lib/services/event-category";
-import { Card } from "@/components/ui";
+import { Panel } from "@/components/affiliate/Panel";
 import { EventThumb } from "@/components/affiliate/EventThumb";
 import { ProductThumb } from "@/components/affiliate/ProductThumb";
 
@@ -87,10 +87,10 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
       </div>
 
       {filtering && products.length === 0 && events.length === 0 && (
-        <Card className="p-8 text-center">
+        <Panel className="p-8 text-center">
           <p className="text-sm font-semibold text-ink">Tidak ada hasil</p>
           <p className="mt-1 text-xs text-ink-500">Coba kata kunci lain atau reset filter.</p>
-        </Card>
+        </Panel>
       )}
 
       {/* Program */}
@@ -100,11 +100,11 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
           <h2 className="text-[17px] font-semibold tracking-tight text-ink">Program</h2>
           <span className="text-xs text-ink-500">{products.length} program</span>
         </div>
-        {products.length === 0 && <Card className="p-4 text-center text-xs text-slate-500">Belum ada program yang tersedia.</Card>}
+        {products.length === 0 && <Panel className="p-4 text-center text-xs text-slate-500">Belum ada program yang tersedia.</Panel>}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {products.map((p) => (
             <Link key={p.id} href={`/affiliate/program/${encodeURIComponent(p.code)}`} className="group block">
-              <Card className="h-full overflow-hidden transition group-hover:-translate-y-0.5 group-hover:shadow-soft">
+              <Panel className="card-edge shine-edge relative h-full overflow-hidden transition group-hover:-translate-y-0.5 group-hover:shadow-soft">
                 <div className="relative">
                   <ProductThumb url={p.imageUrl} name={p.name} />
                   <span className="pointer-events-none absolute inset-0 hidden place-items-center bg-slate-900/45 opacity-0 transition-opacity duration-200 group-hover:opacity-100 lg:grid">
@@ -116,7 +116,7 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
                   <p className="mt-2 line-clamp-2 text-[13px] font-semibold leading-snug text-ink sm:text-[15px]">{p.name}</p>
                   {p.description && <p className="mt-1 hidden line-clamp-2 text-xs leading-relaxed text-ink-500 sm:block">{p.description}</p>}
                 </div>
-              </Card>
+              </Panel>
             </Link>
           ))}
         </div>
@@ -130,11 +130,11 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
           <h2 className="text-[17px] font-semibold tracking-tight text-ink">Event Mendatang</h2>
           <Link href="/affiliate/events" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">Lihat semua <ArrowUpRight className="h-3.5 w-3.5" /></Link>
         </div>
-        {events.length === 0 && <Card className="p-4 text-center text-xs text-slate-500">Belum ada event mendatang.</Card>}
+        {events.length === 0 && <Panel className="p-4 text-center text-xs text-slate-500">Belum ada event mendatang.</Panel>}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {events.map((e) => (
             <Link key={e.id} href={`/affiliate/events/${e.id}`} className="group block">
-              <Card className="h-full overflow-hidden transition group-hover:-translate-y-0.5 group-hover:shadow-soft">
+              <Panel className="card-edge shine-edge relative h-full overflow-hidden transition group-hover:-translate-y-0.5 group-hover:shadow-soft">
                 <div className="relative">
                   <EventThumb url={e.bannerUrl} name={e.name} />
                   <span className="absolute left-2 top-2 grid min-w-[40px] place-content-center rounded-lg bg-white/95 px-2 py-1 text-center leading-none text-primary shadow-card">
@@ -151,7 +151,7 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
                   <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-ink-500 sm:text-xs"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-400" /> {time(e.startAt)} WIB</p>
                   {e.location && <p className="mt-0.5 flex items-start gap-1.5 text-[11px] text-ink-500 sm:text-xs"><MapPin className="mt-px h-3.5 w-3.5 shrink-0 text-slate-400" /> <span className="line-clamp-1">{e.location}</span></p>}
                 </div>
-              </Card>
+              </Panel>
             </Link>
           ))}
         </div>

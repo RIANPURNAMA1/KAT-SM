@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { MainDashboardPanel } from "@/components/affiliate/MainDashboardPanel";
 import { ComingSoonTile } from "@/components/affiliate/ComingSoonTile";
-import { type LucideIcon, BarChart3, Briefcase, CalendarDays, Clock, FileText, Trophy, Lock, CheckCircle2, UserRound, PlayCircle, MessageCircle, FolderOpen, XCircle, PauseCircle, ShoppingCart, Coins, Wallet, SlidersHorizontal, LayoutDashboard, Wrench } from "lucide-react";
+import { type LucideIcon, BarChart3, Briefcase, CalendarDays, Clock, FileText, Trophy, Lock, CheckCircle2, UserRound, PlayCircle, MessageCircle, FolderOpen, XCircle, PauseCircle, ShoppingCart, Coins, Wallet, MapPin, SlidersHorizontal, LayoutDashboard, Wrench } from "lucide-react";
 import { HighlightCarousel } from "@/components/affiliate/HighlightCarousel";
 import { EventButton, OfferCard, SlideImage } from "@/components/affiliate/OfferSlide";
 import { prisma } from "@/lib/db";
@@ -76,14 +76,14 @@ export default async function AffiliateHome() {
     event: { balance: eventSales.unclaimed, tickets: eventSales.unclaimedTickets + eventSales.claimedTickets, claimable: claimableIds.length > 0 && eventSales.pendingAmount === 0, pending: eventSales.pendingAmount },
   };
   const shortcuts: { label: string; icon: LucideIcon; href: string; tone: string; external?: boolean; disabled?: boolean; img?: string; soon?: boolean }[] = [
-    { label: "Grup KAT SM", icon: MessageCircle, href: ob.groupUrl ?? "#", tone: "text-emerald-600", external: true, disabled: !ob.groupUrl },
-    { label: "SM-Class", icon: FolderOpen, href: ob.materialsUrl ?? "#", tone: "text-amber-600", external: true, disabled: !ob.materialsUrl },
-    { label: "Program", icon: Briefcase, href: "/affiliate/program", tone: "text-primary" },
-    { label: "Event", icon: CalendarDays, href: "/affiliate/events", tone: "text-violet-700" },
-    { label: "Tools", icon: Wrench, href: "/affiliate/tools", tone: "text-pink-600" },
-    { label: "Laporan Iklan", icon: BarChart3, href: "/affiliate/laporan-iklan", tone: "text-sky-700", soon: true },
-    { label: "E-Form Enagic", icon: FileText, href: ob.eformUrl ?? "#", tone: "text-primary", external: true, disabled: !ob.eformUrl, img: "/logo-enegic.png", soon: true },
-    { label: "Enagic Rank", icon: Trophy, href: ob.rankUrl ?? "#", tone: "text-primary", external: true, disabled: !ob.rankUrl, img: "/logo-enegic.png", soon: true },
+    { label: "Grup KAT SM", icon: MessageCircle, href: ob.groupUrl ?? "#", tone: "bg-emerald-500 text-white", external: true, disabled: !ob.groupUrl },
+    { label: "SM-Class", icon: FolderOpen, href: ob.materialsUrl ?? "#", tone: "bg-amber-500 text-white", external: true, disabled: !ob.materialsUrl },
+    { label: "Program", icon: Briefcase, href: "/affiliate/program", tone: "bg-primary text-white" },
+    { label: "Event", icon: CalendarDays, href: "/affiliate/events", tone: "bg-violet-600 text-white" },
+    { label: "Tools", icon: Wrench, href: "/affiliate/tools", tone: "bg-pink-500 text-white" },
+    { label: "Laporan Iklan", icon: BarChart3, href: "/affiliate/laporan-iklan", tone: "bg-sky-600 text-white", soon: true },
+    { label: "E-Form Enagic", icon: FileText, href: ob.eformUrl ?? "#", tone: "bg-white text-primary !ring-slate-200", external: true, disabled: !ob.eformUrl, img: "/logo-enegic.png", soon: true },
+    { label: "Enagic Rank", icon: Trophy, href: ob.rankUrl ?? "#", tone: "bg-white text-primary !ring-slate-200", external: true, disabled: !ob.rankUrl, img: "/logo-enegic.png", soon: true },
   ];
   const dl = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
   const day = (d: Date) => d.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric" });
@@ -114,9 +114,9 @@ export default async function AffiliateHome() {
       </div>
 
       {/* Lembar konten: putih membulat di mobile, biasa di desktop */}
-      <div className="dash-sheet-root space-y-4 max-lg:relative max-lg:-mx-4 max-lg:-mb-[8.75rem] max-lg:!mt-[-2.25rem] max-lg:min-h-[70vh] max-lg:rounded-t-[30px] max-lg:bg-white max-lg:px-4 max-lg:pb-[9.5rem] max-lg:pt-6">
+      <div className="dash-sheet-root space-y-4 max-lg:relative max-lg:-mx-4 max-lg:-mb-[8.75rem] max-lg:!mt-[-2.25rem] max-lg:min-h-[70vh] max-lg:rounded-t-[30px] max-lg:bg-white max-lg:px-5 max-lg:pb-[6.5rem] max-lg:pt-7">
       <MainDashboardPanel />
-      <div className="space-y-7 lg:hidden">
+      <div className="space-y-9 lg:hidden">
         {/* Ringkasan: carousel ala "Special Offers" */}
         <section className="rv">
           <Head title="Ringkasan Saya" href="/affiliate/program" label="Program" />
@@ -164,19 +164,20 @@ export default async function AffiliateHome() {
 
         <JoinProgramCard data={joinData} />
 
-        {/* Menu: ikon bulat ala "Services" */}
+        {/* Menu cepat: kartu dengan ubin ikon berwarna lembut */}
         <section className="rv" style={dl(120)}>
           <Head title="Menu Cepat" href="/affiliate/bantuan" label="Bantuan" />
-          <div className="grid grid-cols-4 gap-x-2 gap-y-4">
+          <div className="dark-edge grid grid-cols-4 gap-x-1.5 gap-y-5 !rounded-xl border border-slate-200/70 bg-white px-3 py-5 shadow-card">
             {shortcuts.map((sc) => {
-              if (sc.soon) return <ComingSoonTile key={sc.label} label={sc.label} icon={sc.img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={sc.img} alt="" className="h-[34px] w-[34px] object-contain" /> : <sc.icon className="h-[26px] w-[26px]" strokeWidth={2} />} />;
+              const glyph = sc.img /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={sc.img} alt="" className="h-[30px] w-[30px] object-contain" /> : <sc.icon className="h-6 w-6" strokeWidth={1.9} />;
+              if (sc.soon) return <ComingSoonTile key={sc.label} label={sc.label} icon={glyph} tone={sc.tone} />;
               const body = (
                 <>
-                  <span className={`grid h-[62px] w-[62px] place-items-center rounded-full bg-slate-100 transition active:scale-90 ${sc.tone} ${sc.disabled ? "opacity-40" : ""}`}>{sc.img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={sc.img} alt="" className="h-[34px] w-[34px] object-contain" /> : <sc.icon className="h-[26px] w-[26px]" strokeWidth={2} />}</span>
-                  <span className="w-full truncate text-center text-[11.5px] font-medium leading-tight text-ink-700">{sc.label}</span>
+                  <span className={`grid h-14 w-14 place-items-center !rounded-xl shadow-sm ring-1 ring-black/[0.04] transition active:scale-90 ${sc.tone} ${sc.disabled ? "opacity-40" : ""}`}>{glyph}</span>
+                  <span className="line-clamp-2 w-full text-center text-[11px] font-semibold leading-[1.15] text-ink-700">{sc.label}</span>
                 </>
               );
-              const cls = "flex min-w-0 flex-col items-center gap-1.5";
+              const cls = "flex min-w-0 flex-col items-center gap-2";
               if (sc.disabled) return <span key={sc.label} title="Link belum diatur admin" className={`${cls} cursor-not-allowed`}>{body}</span>;
               return sc.external
                 ? <a key={sc.label} href={sc.href} target="_blank" rel="noopener noreferrer" className={cls}>{body}</a>
@@ -189,22 +190,23 @@ export default async function AffiliateHome() {
         {upcoming.length > 0 && (
           <section className="rv" style={dl(200)}>
             <Head title="Event Mendatang" href="/affiliate/events" />
-            <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
+            <div className="scrollbar-none -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1">
               {upcoming.map((e) => (
-                <Link key={e.id} href={`/affiliate/events/${e.id}`} className="w-[56%] max-w-[200px] shrink-0 snap-start active:scale-[.98]">
-                  <div className="card-edge relative overflow-hidden rounded-[16px]">
+                <Link key={e.id} href={`/affiliate/events/${e.id}`} className="card-edge shine-edge relative group flex w-[62%] max-w-[230px] shrink-0 snap-start flex-col overflow-hidden !rounded-xl border border-slate-200/70 bg-white shadow-card transition active:scale-[.98]">
+                  <div className="relative">
                     <EventThumb url={e.bannerUrl} name={e.name} />
-                    <span className="absolute right-2 top-2 grid h-9 w-9 place-content-center rounded-full bg-white text-center leading-none text-primary shadow-card">
-                      <b className="text-[12px] font-extrabold">{day(e.startAt)}</b>
-                      <span className="text-[7.5px] font-semibold uppercase">{mon(e.startAt)}</span>
+                    <span className="absolute left-2.5 top-2.5 grid min-w-[40px] place-content-center rounded-lg bg-white/95 px-2 py-1 text-center leading-none text-primary shadow-card">
+                      <b className="text-[15px] font-extrabold">{day(e.startAt)}</b>
+                      <span className="mt-0.5 text-[9px] font-semibold uppercase">{mon(e.startAt)}</span>
                     </span>
                   </div>
-                  <div className="px-0.5 pt-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-md bg-primary-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-primary">{EVENT_CATEGORY_LABEL[e.category]}</span>
+                  <div className="flex flex-1 flex-col p-3">
+                    <span className="self-start rounded-md bg-primary-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-primary">{EVENT_CATEGORY_LABEL[e.category]}</span>
+                    <p className="mt-2 line-clamp-2 min-h-[2.4em] text-[13px] font-semibold leading-snug text-ink">{e.name}</p>
+                    <div className="mt-2 space-y-1 border-t border-slate-100 pt-2 text-[11px] text-ink-500">
+                      <p className="flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-400" />{e.startAt.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" })} WIB</p>
+                      {e.location && <p className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" /><span className="truncate">{e.location}</span></p>}
                     </div>
-                    <p className="mt-1 line-clamp-1 text-[13px] font-semibold leading-snug text-ink">{e.name}</p>
-                    {e.location && <p className="mt-0.5 truncate text-[11px] text-ink-500">{e.location}</p>}
                   </div>
                 </Link>
               ))}
@@ -212,13 +214,16 @@ export default async function AffiliateHome() {
           </section>
         )}
 
-        <PromoLinksCard affiliateId={aff.id} code={aff.code} />
-        {joinData.bdkRows && <ParticipantTracking bdk={joinData.bdkRows} />}
-        <CompactBalance data={balanceData} />
+        {/* Link promosi, tracking, dan saldo dirapatkan satu sama lain */}
+        <div className="space-y-3">
+          <PromoLinksCard affiliateId={aff.id} code={aff.code} />
+          {joinData.bdkRows && <ParticipantTracking bdk={joinData.bdkRows} />}
+          <CompactBalance data={balanceData} />
+        </div>
       </div>
 
       {/* ===== Desktop ===== */}
-      <div className="stagger hidden space-y-5 lg:block">
+      <div className="stagger hidden space-y-7 lg:block">
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200/70 pb-4">
           <div>
             <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-ink">Selamat Datang, {aff.name.split(/\s+/)[0]}</h1>
@@ -233,12 +238,12 @@ export default async function AffiliateHome() {
             <LayoutDashboard className="h-[18px] w-[18px]" /> Main Dashboard
           </EventButton>
         </div>
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
-          <div className="min-w-0 space-y-5">
+        <div className="grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_390px]">
+          <div className="min-w-0 space-y-7">
             <JoinProgramCard data={joinData} />
             {joinData.bdkRows && <ParticipantTracking bdk={joinData.bdkRows} />}
           </div>
-          <aside className="min-w-0 space-y-5">
+          <aside className="min-w-0 space-y-7">
             <CompactBalance data={balanceData} />
             <PromoLinksCard affiliateId={aff.id} code={aff.code} single />
           </aside>
@@ -261,7 +266,7 @@ export default async function AffiliateHome() {
               <Card key={v.id} className={`p-4 ${locked ? "opacity-70" : ""}`}>
                 {done ? (
                   <VideoReplay videoId={v.id} kind={v.kind} url={v.url} youtubeId={v.youtubeId} title={v.title}>
-                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${done ? "bg-emerald-50 text-emerald-600" : active ? "bg-brand-50 text-brand-600" : "bg-slate-100 text-slate-400"}`}>
+                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${done ? "bg-emerald-500 text-white" : active ? "bg-brand-50 text-brand-600" : "bg-slate-100 text-slate-400"}`}>
                     {done ? <CheckCircle2 className="h-5 w-5" /> : locked ? <Lock className="h-4 w-4" /> : <PlayCircle className="h-5 w-5" />}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -273,7 +278,7 @@ export default async function AffiliateHome() {
                   </VideoReplay>
                 ) : (
                   <div className="flex items-center gap-3">
-                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${done ? "bg-emerald-50 text-emerald-600" : active ? "bg-brand-50 text-brand-600" : "bg-slate-100 text-slate-400"}`}>
+                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${done ? "bg-emerald-500 text-white" : active ? "bg-brand-50 text-brand-600" : "bg-slate-100 text-slate-400"}`}>
                     {done ? <CheckCircle2 className="h-5 w-5" /> : locked ? <Lock className="h-4 w-4" /> : <PlayCircle className="h-5 w-5" />}
                   </span>
                   <div className="min-w-0 flex-1">

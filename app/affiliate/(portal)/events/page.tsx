@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { fmtDate, number, rupiah } from "@/lib/format";
 import { categoryLabels, listEventCategories } from "@/lib/services/event-category";
-import { Card } from "@/components/ui";
+import { Panel } from "@/components/affiliate/Panel";
 import { EventFilters } from "@/components/affiliate/EventFilters";
 
 export const metadata = { title: "Event Mendunia" };
@@ -36,7 +36,7 @@ function EventCard({ e, past, cat }: { e: Ev; past?: boolean; cat: Record<string
   const sameDay = e.endAt && dayOf(e.endAt) === dayOf(e.startAt) && monOf(e.endAt) === monOf(e.startAt);
   return (
     <Link href={`/affiliate/events/${e.id}`} aria-label={`Lihat detail event ${e.name}`} className="group block h-full active:scale-[.99]">
-      <Card className={`flex h-full flex-col overflow-hidden transition group-hover:shadow-soft ${past ? "opacity-75" : ""}`}>
+      <Panel className={`card-edge shine-edge relative flex h-full flex-col overflow-hidden transition group-hover:shadow-soft ${past ? "opacity-75" : ""}`}>
         <div className="relative">
           {e.bannerUrl ? (
             /* eslint-disable-next-line @next/next/no-img-element */
@@ -68,7 +68,7 @@ function EventCard({ e, past, cat }: { e: Ev; past?: boolean; cat: Record<string
           {e.description && <p className="mt-2.5 hidden line-clamp-3 whitespace-pre-line text-xs text-slate-500 sm:block">{e.description}</p>}
           <span className="mt-auto inline-flex items-center pt-3 text-[11px] font-semibold text-brand-600 group-hover:underline sm:text-xs">Lihat detail event →</span>
         </div>
-      </Card>
+      </Panel>
     </Link>
   );
 }
@@ -98,7 +98,7 @@ export default async function AffiliateEventsPage({ searchParams }: { searchPara
       {filtered && <p className="-mt-3 pl-1 text-xs text-ink-500">{events.length} event ditemukan{q ? <> untuk “{q}”</> : null}{cat ? <> · {EVENT_CATEGORY_LABEL[cat]}</> : null}</p>}
 
       <section className="space-y-3">
-        {upcoming.length === 0 && <Card className="p-4 text-center text-xs text-slate-500">{filtered ? "Tidak ada event yang akan datang untuk pencarian ini." : "Belum ada event yang akan datang."}</Card>}
+        {upcoming.length === 0 && <Panel className="p-4 text-center text-xs text-slate-500">{filtered ? "Tidak ada event yang akan datang untuk pencarian ini." : "Belum ada event yang akan datang."}</Panel>}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-5">{upcoming.map((e) => <EventCard key={e.id} e={e} cat={EVENT_CATEGORY_LABEL} />)}</div>
       </section>
       {past.length > 0 && (

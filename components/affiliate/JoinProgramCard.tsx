@@ -13,13 +13,13 @@ function Branch({ icon: Icon, title, rows, total, empty, event }: { icon: typeof
       {/* Batang pangkal dari total ke cabang */}
       <span className="pointer-events-none absolute left-1/2 top-0 h-4 w-px -translate-x-1/2 bg-white/40 lg:h-5" />
       <span className="pointer-events-none absolute left-1/2 top-0 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" />
-      <div className="rounded-3xl border border-white/25 bg-white/[.12] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-xl sm:p-4">
+      <div className="!rounded-xl border border-white/25 bg-white/[.12] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-xl sm:p-4">
         <div className="flex items-center gap-2.5">
           <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-primary shadow-sm"><Icon className="h-[18px] w-[18px]" strokeWidth={2} /></span>
           <p className="flex-1 text-[13.5px] font-bold tracking-tight">{title}</p>
           <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-primary shadow-sm">{n(total)}</span>
         </div>
-        {rows.length === 0 ? <p className="mt-3 rounded-2xl bg-white/10 px-3 py-2.5 text-[11.5px] text-white/75">{empty}</p> : (
+        {rows.length === 0 ? <p className="mt-3 !rounded-xl bg-white/10 px-3 py-2.5 text-[11.5px] text-white/75">{empty}</p> : (
           <ul className="relative ml-[17px] mt-1 pt-2">
             {rows.map((r, i) => {
               const last = i === rows.length - 1;
@@ -29,7 +29,7 @@ function Branch({ icon: Icon, title, rows, total, empty, event }: { icon: typeof
                   {!last && <span className="absolute left-0 top-0 h-full w-px bg-white/35" />}
                   <span className="absolute left-0 top-0 h-[22px] w-6 rounded-bl-2xl border-b border-l border-white/35" />
                   <span className="absolute left-[22px] top-[19px] h-[7px] w-[7px] rounded-full bg-white ring-[3px] ring-white/25" />
-                  <div className="rounded-2xl bg-white/[.14] px-3 py-2.5 transition hover:bg-white/20">
+                  <div className="!rounded-xl bg-white/[.14] px-3 py-2.5 transition hover:bg-white/20">
                     <div className="flex items-center justify-between gap-2">
                       <p className="flex min-w-0 items-center gap-1.5 text-[12.5px] font-semibold">
                         {r.code ? <span className="shrink-0 rounded-md bg-white px-1.5 py-px text-[10px] font-extrabold text-primary">{r.code}</span> : null}
@@ -97,7 +97,7 @@ function Charts({ data }: { data: JoinData }) {
   const leads = data.programs.reduce((x, r) => x + (r.leads ?? 0), 0);
   const tickets = data.events.reduce((x, r) => x + (r.tickets ?? 0), 0);
   const eMax = Math.max(1, ...data.events.flatMap((r) => [r.join, r.tickets ?? 0]));
-  const card = "rounded-3xl border border-white/25 bg-white/[.12] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-xl sm:p-4";
+  const card = "!rounded-xl border border-white/25 bg-white/[.12] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-xl sm:p-4";
   const head = (Icon: typeof Users, title: string, sub: string) => (
     <div className="flex items-center gap-2.5">
       <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-primary shadow-sm"><Icon className="h-[18px] w-[18px]" strokeWidth={2} /></span>
@@ -116,7 +116,7 @@ function Charts({ data }: { data: JoinData }) {
             { l: "Program", v: progJoin, d: "bg-amber-200" }, { l: "Event", v: evJoin, d: "bg-white" },
             { l: "Klik", v: clicks, d: "bg-sky-200" }, { l: "Leads", v: leads, d: "bg-emerald-200" },
           ].map((x) => (
-            <div key={x.l} className="rounded-2xl bg-white/[.14] px-2.5 py-2">
+            <div key={x.l} className="!rounded-xl bg-white/[.14] px-2.5 py-2">
               <p className="flex items-center gap-1.5 text-white/80"><span className={`h-2 w-2 rounded-full ${x.d}`} />{x.l}</p>
               <b className="text-base font-extrabold leading-tight">{n(x.v)}</b>
             </div>
@@ -126,12 +126,12 @@ function Charts({ data }: { data: JoinData }) {
       <div className="grid gap-3 lg:grid-cols-2">
         <div className={card}>
           {head(Briefcase, "Funnel Program", "Klik → Leads → Join")}
-          {data.programs.length === 0 ? <p className="mt-3 rounded-2xl bg-white/10 px-3 py-2.5 text-[11.5px] text-white/75">Belum ada program yang diambil.</p> : (
+          {data.programs.length === 0 ? <p className="mt-3 !rounded-xl bg-white/10 px-3 py-2.5 text-[11.5px] text-white/75">Belum ada program yang diambil.</p> : (
             <div className="mt-3 space-y-3">
               {data.programs.map((r) => {
                 const k = r.clicks ?? 0, l = r.leads ?? 0, m = Math.max(1, k, l, r.join);
                 return (
-                  <div key={r.id} className="space-y-1.5 rounded-2xl bg-white/[.12] p-2.5">
+                  <div key={r.id} className="space-y-1.5 !rounded-xl bg-white/[.12] p-2.5">
                     <p className="flex items-center gap-1.5 text-[12.5px] font-semibold">
                       {r.code ? <span className="shrink-0 rounded-md bg-white px-1.5 py-px text-[10px] font-extrabold text-primary">{r.code}</span> : null}
                       <span className="truncate">{r.name}</span>
@@ -147,10 +147,10 @@ function Charts({ data }: { data: JoinData }) {
         </div>
         <div className={card}>
           {head(CalendarDays, "Grafik Event", `${n(tickets)} tiket terjual`)}
-          {data.events.length === 0 ? <p className="mt-3 rounded-2xl bg-white/10 px-3 py-2.5 text-[11.5px] text-white/75">Belum ada pembelian tiket lewat link Anda.</p> : (
+          {data.events.length === 0 ? <p className="mt-3 !rounded-xl bg-white/10 px-3 py-2.5 text-[11.5px] text-white/75">Belum ada pembelian tiket lewat link Anda.</p> : (
             <div className="mt-3 space-y-3">
               {data.events.map((r) => (
-                <div key={r.id} className="space-y-1.5 rounded-2xl bg-white/[.12] p-2.5">
+                <div key={r.id} className="space-y-1.5 !rounded-xl bg-white/[.12] p-2.5">
                   <p className="truncate text-[12.5px] font-semibold">{r.name}</p>
                   <Step label="Join" value={r.join} max={eMax} tone="bg-emerald-200" />
                   <Step label="Tiket" value={r.tickets ?? 0} max={eMax} tone="bg-white" />
@@ -169,7 +169,7 @@ export function JoinProgramCard({ data, analyticsButton }: { data: JoinData; ana
   const progTotal = data.programs.reduce((a, r) => a + r.join, 0);
   const evTotal = data.events.reduce((a, r) => a + r.join, 0);
   return (
-    <section className="rv card-edge relative overflow-hidden rounded-[30px] bg-primary p-5 text-white shadow-[0_18px_40px_-16px_rgba(2,91,149,.7)] lg:rounded-md lg:p-5">
+    <section className="rv card-edge relative overflow-hidden !rounded-xl bg-primary p-5 text-white shadow-[0_18px_40px_-16px_rgba(2,91,149,.7)] lg:p-5">
       <span className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 rounded-full bg-white/10" />
       <span className="pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-white/10" />
       <div className="relative">

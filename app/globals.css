@@ -286,3 +286,27 @@ html.app-dark .rounded-t-\[30px\] { box-shadow: 0 -1px 0 #1f1f23; }
 /* Mode gelap: kartu ringkasan & join program diberi garis tepi putih */
 .card-edge { border: 1px solid transparent; }
 html.app-dark .card-edge { border-color: #fff !important; }
+
+/* Mode gelap: garis tepi putih tanpa menghapus border mode terang (menimpa aturan border-slate-* di atas) */
+html.app-dark .dark-edge { border-color: #fff !important; }
+
+/* Garis tepi berkilau yang berjalan mengelilingi kartu (Ringkasan Saya). */
+@property --edge-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes edge-spin { to { --edge-angle: 360deg; } }
+.shine-edge { --shine: rgba(2, 91, 149, .9); --shine-soft: rgba(2, 91, 149, .12); }
+html.app-dark .shine-edge { --shine: #fff; --shine-soft: rgba(255, 255, 255, .14); }
+html.app-dark .card-edge.shine-edge { border-color: var(--shine-soft) !important; } /* dasar redup; kilau putih berjalan di atasnya */
+.shine-edge::after {
+  content: ""; position: absolute; inset: 0; z-index: 20; pointer-events: none; border-radius: inherit; padding: 1.5px;
+  background: conic-gradient(from var(--edge-angle), transparent 0deg, transparent 250deg, var(--shine-soft) 290deg, var(--shine) 345deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: edge-spin 3.6s linear infinite;
+  filter: drop-shadow(0 0 3px var(--shine));
+}
+@media (prefers-reduced-motion: reduce) { .shine-edge::after { animation: none; } }
+.shine-edge:hover::after, .group:hover .shine-edge::after { animation-play-state: paused; } /* berhenti saat di-hover */
+
+/* Sidebar affiliate: hover halus. Jangan pakai kelas "hover:bg-primary-50" — selector [class*="bg-primary-50"] di atas ikut mengenainya dan mengecat biru permanen saat gelap. */
+.rail-hover:hover { background-color: #eef5fb; }
+html.app-dark .rail-hover:hover { background-color: rgba(255, 255, 255, .07) !important; }

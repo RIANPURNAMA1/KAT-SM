@@ -47,13 +47,13 @@ export function AffiliateRail({ expanded = false, onNavigate }: { expanded?: boo
           const childActive = !!i.children?.some(active);
           const on = i.children ? childActive : active(i);
           const icon = (
-            <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-full border transition", on ? "border-primary bg-primary text-white shadow-soft" : "border-primary-100 bg-white text-primary hover:border-primary hover:bg-primary-50")}>
+            <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-full border transition", on ? "border-primary bg-primary text-white shadow-soft" : "border-primary-100 bg-white text-primary hover:border-primary rail-hover")}>
               <i.icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
             </span>
           );
           if (!i.children) {
             return (
-              <Link key={i.href} href={i.href} onClick={onNavigate} title={i.label} className="flex items-center gap-3 rounded-full pr-3 hover:bg-primary-50">
+              <Link key={i.href} href={i.href} onClick={onNavigate} title={i.label} className="flex items-center gap-3 rounded-full pr-3 rail-hover">
                 {icon}
                 <span className={cn(label, on ? "font-semibold text-primary" : "text-ink-700")}>{i.label}</span>
               </Link>
@@ -62,7 +62,7 @@ export function AffiliateRail({ expanded = false, onNavigate }: { expanded?: boo
           const isOpen = open[i.href] ?? childActive;
           return (
             <div key={i.href} className="space-y-2">
-              <button type="button" onClick={() => setOpen((o) => ({ ...o, [i.href]: !isOpen }))} aria-expanded={isOpen} title={i.label} className="flex w-full items-center gap-3 rounded-full pr-3 text-left hover:bg-primary-50">
+              <button type="button" onClick={() => setOpen((o) => ({ ...o, [i.href]: !isOpen }))} aria-expanded={isOpen} title={i.label} className="flex w-full items-center gap-3 rounded-full pr-3 text-left rail-hover">
                 {icon}
                 <span className={cn(label, "flex-1", on ? "font-semibold text-primary" : "text-ink-700")}>{i.label}</span>
                 <ChevronDown className={cn(label, "h-4 w-4 text-ink-500 transition-transform", isOpen && "rotate-180")} />
@@ -70,8 +70,8 @@ export function AffiliateRail({ expanded = false, onNavigate }: { expanded?: boo
               {isOpen && i.children.map((c) => {
                 const con = active(c);
                 return (
-                  <Link key={c.href} href={c.href} onClick={onNavigate} title={c.label} className={cn("flex items-center gap-3 rounded-full pr-3 hover:bg-primary-50", expanded ? "pl-5" : "group-hover/rail:pl-5")}>
-                    <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full border transition", con ? "border-primary bg-primary text-white shadow-soft" : "border-primary-100 bg-white text-primary hover:border-primary hover:bg-primary-50")}>
+                  <Link key={c.href} href={c.href} onClick={onNavigate} title={c.label} className={cn("flex items-center gap-3 rounded-full pr-3 rail-hover", expanded ? "pl-5" : "group-hover/rail:pl-5")}>
+                    <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full border transition", con ? "border-primary bg-primary text-white shadow-soft" : "border-primary-100 bg-white text-primary hover:border-primary rail-hover")}>
                       <c.icon className="h-4 w-4" strokeWidth={1.8} />
                     </span>
                     <span className={cn(label, con ? "font-semibold text-primary" : "text-ink-700")}>{c.label}</span>
@@ -84,7 +84,7 @@ export function AffiliateRail({ expanded = false, onNavigate }: { expanded?: boo
       </div>
       <div className="mt-2 border-t border-slate-200/70 pt-3">
         <form action="/api/auth/affiliate-logout" method="post">
-          <button type="submit" title="Keluar" className="flex w-full items-center gap-3 rounded-full pr-3 hover:bg-primary-50">
+          <button type="submit" title="Keluar" className="flex w-full items-center gap-3 rounded-full pr-3 rail-hover">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-slate-200/80 bg-white text-rose-500"><LogOut className="h-[18px] w-[18px]" strokeWidth={1.8} /></span>
             <span className={cn(label, "text-rose-500")}>Keluar</span>
           </button>
@@ -95,11 +95,11 @@ export function AffiliateRail({ expanded = false, onNavigate }: { expanded?: boo
 }
 
 /** Tab bar bawah ala aplikasi mobile (hanya < lg). Tombol Menu di tengah membuka popup berisi seluruh menu. */
-const TAB_LABEL: Record<string, string> = { "/affiliate": "Home", "/affiliate/events": "Event", "/affiliate/laporan-iklan": "Laporan", "/affiliate/program": "Program" };
+const TAB_LABEL: Record<string, string> = { "/affiliate": "Home", "/affiliate/events": "Event", "/affiliate/tools": "Tools", "/affiliate/program": "Program" };
 const by = (h: string) => ITEMS.find((i) => i.href === h)!;
-// Kiri: Beranda, Program | Tengah: Menu | Kanan: Event, Laporan
+// Kiri: Beranda, Program | Tengah: Menu | Kanan: Event, Tools
 const TAB_LEFT: Item[] = [by("/affiliate"), by("/affiliate/program")];
-const TAB_RIGHT: Item[] = [by("/affiliate/events"), by("/affiliate/laporan-iklan")];
+const TAB_RIGHT: Item[] = [by("/affiliate/events"), by("/affiliate/tools")];
 // Isi popup menu lengkap (Tools dipecah jadi anak-anaknya)
 const MENU_ALL: Item[] = ITEMS.flatMap((i) => (i.children ? i.children : [i]));
 
