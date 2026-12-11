@@ -46,7 +46,7 @@ export function WelcomePopup({ name, role, items }: { name: string; role: string
           <span className="pointer-events-none absolute left-1/2 top-7 h-2 w-2 rounded-full bg-white/50" />
           <span className="pointer-events-none absolute bottom-10 right-1/3 h-2.5 w-2.5 rounded-full bg-white/40" />
           <button type="button" onClick={() => setOpen(false)} aria-label="Tutup" className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25"><X className="h-4 w-4" /></button>
-          <span className="relative inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider backdrop-blur"><Sparkles className="h-3.5 w-3.5" /> KAT SM Business Suite</span>
+          <span className="relative inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider backdrop-blur"><Sparkles className="h-3.5 w-3.5" /> DSS Sukses Mendunia</span>
           <p className="relative mt-4 text-[15px] text-white/85">{salam(hour)},</p>
           <h2 className="relative text-[28px] font-bold leading-tight tracking-tight">{first} <span className="inline-block origin-[70%_70%] animate-[wave_1.8s_ease-in-out_1]">👋</span></h2>
         </div>

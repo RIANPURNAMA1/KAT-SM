@@ -205,6 +205,7 @@ model Product {
   status            ProductStatus  @default(ACTIVE)
   externalUrl       String?        @db.VarChar(500) // mis. https://bisnisdikorea.com/daftar
   imageUrl          String?        @db.VarChar(500) // thumbnail program (ditampilkan di portal affiliate)
+  comingSoon        Boolean        @default(false) // belum terintegrasi: di portal member tampil popup "Coming soon" saat diklik
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 

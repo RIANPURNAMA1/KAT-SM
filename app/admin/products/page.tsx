@@ -59,7 +59,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                     <p className="font-mono text-xs font-semibold text-brand-600">{p.code}</p>
                     <h3 className="truncate text-base font-semibold text-slate-900">{p.name}</h3>
                   </div>
-                  <StatusBadge status={p.status} label={p.status === "ACTIVE" ? "Aktif" : "Nonaktif"} />
+                  <StatusBadge status={p.status} label={p.status === "ACTIVE" ? "Aktif" : "Nonaktif"} />{p.comingSoon && <span className="ml-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-semibold text-amber-700">Coming soon</span>}
                 </div>
                 <div className="mt-3 flex items-baseline gap-2">
                   <span className="text-2xl font-bold text-slate-900">{rupiah(p.price)}</span>
@@ -95,7 +95,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                 {canUpdate && (
                   <div className="mt-4 flex gap-2">
                     <EditProductButton
-                      p={{ id: p.id, code: p.code, name: p.name, description: p.description, price: p.price, commissionPercent: Number(p.commissionPercent), commissionBase: p.commissionBase, externalUrl: p.externalUrl, imageUrl: p.imageUrl }}
+                      p={{ id: p.id, code: p.code, name: p.name, description: p.description, price: p.price, commissionPercent: Number(p.commissionPercent), commissionBase: p.commissionBase, externalUrl: p.externalUrl, imageUrl: p.imageUrl, comingSoon: p.comingSoon }}
                     />
                     <ActionButton
                       action={toggleProductStatus}

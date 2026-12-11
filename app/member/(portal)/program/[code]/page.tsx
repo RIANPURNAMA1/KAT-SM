@@ -156,7 +156,7 @@ export default async function ProgramDetail({ params, searchParams }: { params: 
                   const ls = leadsOf(l.source);
                   return (
                     <tr key={l.id}>
-                      <Td><span className="block font-medium text-slate-900">{l.label}</span><span className="block max-w-xs truncate font-mono text-[11px] text-slate-400">{linkPath(l.source)}</span></Td>
+                      <Td><span className="block font-medium text-slate-900">{l.label}</span><span className="block max-w-[9rem] truncate sm:max-w-xs font-mono text-[11px] text-slate-400">{linkPath(l.source)}</span></Td>
                       <Td className="text-right">{number(clicksBySource.get(l.source) ?? 0)}</Td>
                       <Td className="text-right">{number(ls.length)}</Td>
                       <Td className="text-right">{number(ls.filter((x) => x.paymentStatus === "PAID").length)}</Td>

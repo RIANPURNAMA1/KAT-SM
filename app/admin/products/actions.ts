@@ -22,7 +22,7 @@ async function readProduct(fd: FormData) {
   if (externalUrl && !/^https?:\/\//i.test(externalUrl)) throw new Error("URL tujuan harus diawali http:// atau https://");
   return {
     code, name, price, commissionPercent: Math.round(percent * 100) / 100, commissionBase: commissionBase as "GROSS" | "NET",
-    description: optStr(fd.get("description")), externalUrl,
+    description: optStr(fd.get("description")), externalUrl, comingSoon: fd.get("comingSoon") === "on",
     ...(image ? { imageUrl: image } : {}),
   };
 }

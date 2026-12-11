@@ -7,6 +7,7 @@ import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { categoryLabels } from "@/lib/services/event-category";
 import { Panel } from "@/components/affiliate/Panel";
 import { EventThumb } from "@/components/affiliate/EventThumb";
+import { ProgramLink } from "@/components/affiliate/ProgramLink";
 import { ProductThumb } from "@/components/affiliate/ProductThumb";
 
 export const metadata = { title: "Program" };
@@ -35,7 +36,7 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
     }),
     tipe === "event" || kategori ? Promise.resolve([]) : prisma.product.findMany({
       where: { status: "ACTIVE", ...(q ? { OR: [{ name: { contains: q } }, { code: { contains: q } }, { description: { contains: q } }] } : {}) },
-      orderBy: { code: "asc" }, select: { id: true, code: true, name: true, description: true, imageUrl: true },
+      orderBy: { code: "asc" }, select: { id: true, code: true, name: true, description: true, imageUrl: true, comingSoon: true },
     }),
   ]);
   const href = (o: Partial<{ q: string; tipe: string; kategori: string }>) => {
@@ -103,7 +104,7 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
         {products.length === 0 && <Panel className="p-4 text-center text-xs text-slate-500">Belum ada program yang tersedia.</Panel>}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {products.map((p) => (
-            <Link key={p.id} href={`/member/program/${encodeURIComponent(p.code)}`} className="group block">
+            <ProgramLink key={p.id} href={`/member/program/${encodeURIComponent(p.code)}`} comingSoon={p.comingSoon} name={p.name} className="group block">
               <Panel className="card-edge shine-edge relative h-full overflow-hidden transition group-hover:-translate-y-0.5 group-hover:shadow-soft">
                 <div className="relative">
                   <ProductThumb url={p.imageUrl} name={p.name} />
@@ -117,7 +118,7 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
                   {p.description && <p className="mt-1 hidden line-clamp-2 text-xs leading-relaxed text-ink-500 sm:block">{p.description}</p>}
                 </div>
               </Panel>
-            </Link>
+            </ProgramLink>
           ))}
         </div>
       </section>

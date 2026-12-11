@@ -7,7 +7,7 @@ import { createProduct, updateProduct } from "@/app/admin/products/actions";
 
 export type ProductFormData = {
   id: number; code: string; name: string; description: string | null; price: number;
-  commissionPercent: number; commissionBase: "GROSS" | "NET"; externalUrl: string | null; imageUrl?: string | null;
+  commissionPercent: number; commissionBase: "GROSS" | "NET"; externalUrl: string | null; imageUrl?: string | null; comingSoon?: boolean;
 };
 
 function Fields({ p }: { p?: ProductFormData }) {
@@ -35,6 +35,10 @@ function Fields({ p }: { p?: ProductFormData }) {
           <input type="file" name="image" accept="image/*" className="text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-600" />
         </div>
       </Field>
+      <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:col-span-2">
+        <input type="checkbox" name="comingSoon" defaultChecked={p?.comingSoon ?? false} className="mt-0.5 h-4 w-4 rounded border-slate-300" />
+        <span className="text-sm"><span className="font-semibold text-slate-800">Belum terintegrasi (Coming soon)</span><span className="block text-xs text-slate-500">Bila dicentang, saat member mengklik program ini di menu Program, tampil popup &ldquo;Coming soon&rdquo; dan halaman detail tidak dibuka.</span></span>
+      </label>
       <Field label="Deskripsi" className="sm:col-span-2"><Textarea name="description" defaultValue={p?.description ?? ""} /></Field>
       {p && <p className="text-[11px] text-slate-400 sm:col-span-2">Perubahan harga/komisi hanya berlaku untuk transaksi baru. Komisi transaksi lama tersimpan sebagai snapshot.</p>}
     </div>
