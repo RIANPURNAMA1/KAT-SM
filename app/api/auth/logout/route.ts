@@ -6,7 +6,8 @@ import { audit } from "@/lib/audit";
 export async function POST(req: Request) {
   const admin = await getCurrentAdmin();
   if (admin) await audit(admin, "LOGOUT", "auth", admin.id);
-  const res = NextResponse.redirect(new URL("/login", req.url), 303);
+  // Redirect relatif: di balik proxy, req.url berisi host internal (localhost:3100).
+  const res = new NextResponse(null, { status: 303, headers: { Location: "/login" } });
   res.cookies.delete(SESSION_COOKIE);
   return res;
 }

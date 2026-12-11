@@ -4,7 +4,7 @@ import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Briefcase, CalendarDays, ChevronDown, FolderOpen, GraduationCap, HelpCircle, Home, LayoutGrid, LogOut, Menu, Sparkles, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Briefcase, CalendarDays, ChevronDown, FileText, FolderOpen, GraduationCap, HelpCircle, Home, LayoutGrid, LogOut, Menu, Sparkles, Trophy, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
 import { Logo } from "@/components/shell/Logo";
 import { cn } from "@/lib/utils";
 
@@ -103,8 +103,13 @@ const TAB_RIGHT: Item[] = [by("/affiliate/events"), by("/affiliate/laporan-iklan
 // Isi popup menu lengkap (Tools dipecah jadi anak-anaknya)
 const MENU_ALL: Item[] = ITEMS.flatMap((i) => (i.children ? i.children : [i]));
 
-export function AffiliateBottomNav() {
+export function AffiliateBottomNav({ eformUrl = "", rankUrl = "" }: { eformUrl?: string; rankUrl?: string }) {
   const active = useActive();
+  // Menu eksternal Enagic: ikut tampil di popup; tanpa URL tampil nonaktif ("Segera")
+  const EXTERNAL = [
+    { label: "E-Form Enagic", icon: FileText, url: eformUrl },
+    { label: "Enagic Rank", icon: Trophy, url: rankUrl },
+  ];
   const path = usePathname();
   const [sheet, setSheet] = useState(false);
   const tab = "relative flex h-[56px] flex-1 flex-col items-center justify-center gap-0.5 active:scale-95 transition";
@@ -164,6 +169,27 @@ export function AffiliateBottomNav() {
                 <m.icon className="h-[22px] w-[22px]" strokeWidth={1.8} />
                 <span className="w-full truncate text-[11.5px] font-semibold leading-tight">{m.label}</span>
               </Link>
+            );
+          })}
+          {EXTERNAL.map((m, k) => {
+            const idx = MENU_ALL.length + k;
+            const cls = cn(
+              "flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200/80 bg-slate-50 px-1.5 py-3 text-center text-ink-700 transition-all duration-300 ease-out",
+              sheet ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
+              m.url ? "active:scale-95" : "opacity-60",
+            );
+            const inner = (
+              <>
+                <m.icon className="h-[22px] w-[22px]" strokeWidth={1.8} />
+                <span className="w-full truncate text-[11.5px] font-semibold leading-tight">{m.label}</span>
+                {!m.url && <span className="-mt-1 text-[9.5px] text-ink-500">Segera</span>}
+              </>
+            );
+            const style = { transitionDelay: sheet ? `${70 + idx * 35}ms` : "0ms" };
+            return m.url ? (
+              <a key={m.label} href={m.url} target="_blank" rel="noopener noreferrer" tabIndex={sheet ? 0 : -1} onClick={() => setSheet(false)} style={style} className={cls}>{inner}</a>
+            ) : (
+              <div key={m.label} aria-disabled style={style} className={cls}>{inner}</div>
             );
           })}
         </div>

@@ -1,8 +1,12 @@
 import { redirect } from "next/navigation";
+import { Poppins } from "next/font/google";
+import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { SplashScreen } from "@/components/affiliate/SplashScreen";
 import { PendingScreen } from "@/components/affiliate/PendingScreen";
 import { AffiliateBottomNav, AffiliateRail, AffiliateTopbar } from "../AffiliateNav";
+
+const poppins = Poppins({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700", "800"], display: "swap" });
 
 export const dynamic = "force-dynamic";
 
@@ -11,8 +15,11 @@ export default async function AffiliatePortalLayout({ children }: { children: Re
   if (!aff) redirect("/login?next=/affiliate");
   // Belum disetujui: hanya halaman status (tanpa menu), semua halaman portal lain tidak bisa diakses.
   if (aff.status !== "APPROVED") return <PendingScreen name={aff.name} status={aff.status} reason={aff.statusReason} />;
+  const rows = await prisma.setting.findMany({ where: { key: { in: ["affiliate_eform_url", "affiliate_rank_url"] } } });
+  const s = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  const safe = (u?: string) => (u && /^https?:\/\//i.test(u.trim()) ? u.trim() : "");
   return (
-    <div className="app-backdrop min-h-screen p-0">
+    <div className="app-backdrop min-h-screen p-0 font-sans" style={{ "--font-sans": poppins.style.fontFamily, "--font-inter": poppins.style.fontFamily } as React.CSSProperties}>
       <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("katsm_theme")==="dark")document.documentElement.classList.add("app-dark")}catch(e){}` }} />
       <SplashScreen />
       <div className="app-frame min-h-screen rounded-none border-0 px-4 pb-3 pt-[4.75rem] shadow-none max-lg:!bg-[#F3F5F9] lg:px-2 lg:pt-[4.25rem]">
@@ -26,7 +33,7 @@ export default async function AffiliatePortalLayout({ children }: { children: Re
           </div>
           <main className="page-in min-w-0 flex-1 pb-32 max-lg:[&_.rounded-md]:rounded-2xl max-lg:[&_[data-card]]:!rounded-3xl max-lg:[&_[data-card]]:!bg-white lg:pb-6">{children}</main>
         </div>
-        <AffiliateBottomNav />
+        <AffiliateBottomNav eformUrl={safe(s.affiliate_eform_url)} rankUrl={safe(s.affiliate_rank_url)} />
       </div>
     </div>
   );
