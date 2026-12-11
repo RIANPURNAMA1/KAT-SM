@@ -50,7 +50,21 @@ export function TicketCard({ id, name, normalPrice, affiliatePrice, stock, activ
             <p className="text-xs font-semibold">{rp(normalPrice)}</p>
           </div>
         </div>
-        <p className="relative mt-2 inline-flex items-center rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium text-white/90">{pool ? `Sisa tiket member lain ${new Intl.NumberFormat("id-ID").format(stock)} · waiting list Anda ${pool.backlog}` : `Stok tersedia ${new Intl.NumberFormat("id-ID").format(stock)}${activeQuota > 0 ? ` · kuota aktif Anda ${activeQuota}` : ""}`}</p>
+        {pool ? (
+          // Mode sisa tiket: dua angka besar agar mudah dibaca
+          <div className="relative mt-3 grid grid-cols-2 gap-2">
+            <div className="rounded-xl bg-white/15 px-3 py-2.5">
+              <p className="text-[12px] font-medium leading-tight text-white/85">Sisa tiket member lain</p>
+              <p className="mt-1 text-[22px] font-extrabold leading-none">{new Intl.NumberFormat("id-ID").format(stock)}<span className="ml-1 text-[12px] font-semibold text-white/80">tiket</span></p>
+            </div>
+            <div className="rounded-xl bg-white/15 px-3 py-2.5">
+              <p className="text-[12px] font-medium leading-tight text-white/85">Waiting list Anda</p>
+              <p className="mt-1 text-[22px] font-extrabold leading-none">{pool.backlog}<span className="ml-1 text-[12px] font-semibold text-white/80">orang</span></p>
+            </div>
+          </div>
+        ) : (
+          <p className="relative mt-2.5 inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold text-white">{`Stok tersedia ${new Intl.NumberFormat("id-ID").format(stock)}${activeQuota > 0 ? ` · kuota aktif Anda ${activeQuota}` : ""}`}</p>
+        )}
       </div>
 
       {/* Bagian bawah (stub) dengan garis sobekan */}
@@ -60,7 +74,7 @@ export function TicketCard({ id, name, normalPrice, affiliatePrice, stock, activ
           <form action={action} className="space-y-2">
             <input type="hidden" name="ticketTypeId" value={id} />
             <input type="hidden" name="quantity" value={qty} />
-            {pool && max < 1 && <p className="rounded-xl bg-slate-50 px-3 py-2 text-center text-[11px] text-ink-500">{pool.reason}</p>}
+            {pool && max < 1 && <p className="rounded-xl bg-amber-50 px-3 py-2.5 text-center text-[13px] font-medium leading-snug text-amber-800">{pool.reason}</p>}
             <div className="flex items-center justify-between gap-3">
               <span className="text-[11px] font-semibold text-ink-700">Jumlah tiket</span>
               <div className="inline-flex items-center rounded-full border border-primary-100 bg-primary-50">
