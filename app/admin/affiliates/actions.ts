@@ -35,7 +35,7 @@ async function assignCodeAndApprove(affiliateId: number, actor: { id: number; na
         });
         await ensureWallet(tx, affiliateId);
         await audit(actor, "AFFILIATE_APPROVED", "affiliate", affiliateId, { status: a.status, code: a.code }, { status: "APPROVED", code }, tx);
-        await notify("AFFILIATE_REVIEWED", "Affiliate disetujui", `${a.name} disetujui dengan kode ${code}.`, `/admin/affiliates/${affiliateId}`, tx);
+        await notify("AFFILIATE_REVIEWED", "Member disetujui", `${a.name} disetujui dengan kode ${code}.`, `/admin/affiliates/${affiliateId}`, tx);
         return updated;
       });
     } catch (e) {
@@ -54,7 +54,7 @@ export async function approveAffiliate(_: ActionState, fd: FormData): Promise<Ac
     if (a.status !== "PENDING" && a.status !== "REJECTED") throw new Error("Hanya pendaftaran PENDING/REJECTED yang dapat disetujui.");
     const approved = await assignCodeAndApprove(id, actor, optStr(fd.get("reason")));
     if (approved) notifyAffiliate("approved", approved);
-    return { ok: true, message: "Affiliate disetujui." };
+    return { ok: true, message: "Member disetujui." };
   } catch (e) { return fail(e); }
 }
 
@@ -70,7 +70,7 @@ export async function rejectAffiliate(_: ActionState, fd: FormData): Promise<Act
     await prisma.$transaction(async (tx) => {
       await tx.affiliate.update({ where: { id }, data: { status: "REJECTED", statusReason: reason, reviewedById: actor.id, reviewedAt: new Date() } });
       await audit(actor, "AFFILIATE_REJECTED", "affiliate", id, { status: a.status }, { status: "REJECTED", reason }, tx);
-      await notify("AFFILIATE_REVIEWED", "Affiliate ditolak", `Pendaftaran ${a.name} ditolak: ${reason}`, `/admin/affiliates/${id}`, tx);
+      await notify("AFFILIATE_REVIEWED", "Member ditolak", `Pendaftaran ${a.name} ditolak: ${reason}`, `/admin/affiliates/${id}`, tx);
     });
     notifyAffiliate("rejected", a, reason);
     return { ok: true, message: "Pendaftaran ditolak." };
@@ -97,7 +97,7 @@ export async function changeAffiliateStatus(_: ActionState, fd: FormData): Promi
         await audit(actor, status === "SUSPENDED" ? "AFFILIATE_SUSPENDED" : "AFFILIATE_DEACTIVATED", "affiliate", id, { status: a.status }, { status, reason }, tx);
       });
     }
-    return { ok: true, message: "Status affiliate diperbarui." };
+    return { ok: true, message: "Status member diperbarui." };
   } catch (e) { return fail(e); }
 }
 
@@ -153,7 +153,7 @@ export async function createAffiliate(_: ActionState, fd: FormData): Promise<Act
       const approved = await assignCodeAndApprove(a.id, actor, "Ditambahkan oleh admin");
       if (approved) notifyAffiliate("approved", approved);
     }
-    return { ok: true, message: "Affiliate ditambahkan." };
+    return { ok: true, message: "Member ditambahkan." };
   } catch (e) { return fail(e); }
 }
 
@@ -166,7 +166,7 @@ export async function updateAffiliate(_: ActionState, fd: FormData): Promise<Act
     const before = await prisma.affiliate.findUniqueOrThrow({ where: { id } });
     const after = await prisma.affiliate.update({ where: { id }, data });
     await audit(actor, "AFFILIATE_UPDATED", "affiliate", id, before, after);
-    return { ok: true, message: "Profil affiliate disimpan." };
+    return { ok: true, message: "Profil member disimpan." };
   } catch (e) { return fail(e); }
 }
 
@@ -207,6 +207,6 @@ export async function unassignProduct(_: ActionState, fd: FormData): Promise<Act
     const productId = toInt(fd.get("productId"));
     await prisma.affiliateProduct.deleteMany({ where: { affiliateId, productId } });
     await audit(actor, "AFFILIATE_PRODUCT_UNASSIGNED", "affiliate", affiliateId, { productId }, null);
-    return { ok: true, message: "Produk dilepas dari affiliate." };
+    return { ok: true, message: "Produk dilepas dari member." };
   } catch (e) { return fail(e); }
 }

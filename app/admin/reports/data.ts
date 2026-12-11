@@ -81,7 +81,7 @@ async function affiliateReport(p: Period): Promise<ReportResult> {
   }).sort((a, b) => (b.revenue as number) - (a.revenue as number));
   return {
     summary: [
-      { label: "Affiliate aktif (berkode)", value: affs.filter((a) => a.status === "APPROVED").length, kind: "num" },
+      { label: "Member aktif (berkode)", value: affs.filter((a) => a.status === "APPROVED").length, kind: "num" },
       { label: "Pendaftar baru", value: newRegs, kind: "num" },
       { label: "Disetujui pada periode", value: approvedInPeriod, kind: "num" },
       { label: "Menunggu persetujuan", value: pending, kind: "num" },
@@ -93,7 +93,7 @@ async function affiliateReport(p: Period): Promise<ReportResult> {
       { header: "Saldo tersedia", key: "wallet", kind: "rp" },
     ],
     rows,
-    chart: { type: "bar", title: "Top 10 affiliate berdasarkan revenue", kind: "rp", data: rows.slice(0, 10).map((r) => ({ label: String(r.code), value: r.revenue as number })) },
+    chart: { type: "bar", title: "Top 10 member berdasarkan revenue", kind: "rp", data: rows.slice(0, 10).map((r) => ({ label: String(r.code), value: r.revenue as number })) },
   };
 }
 
@@ -132,7 +132,7 @@ async function referralReport(p: Period): Promise<ReportResult> {
       { label: "Leads dari referral", value: leads, kind: "num" },
     ],
     columns: [
-      { header: "Kode", key: "code" }, { header: "Affiliate", key: "name" }, { header: "Produk", key: "product" },
+      { header: "Kode", key: "code" }, { header: "Member", key: "name" }, { header: "Produk", key: "product" },
       { header: "Total klik", key: "total", kind: "num" }, { header: "Klik valid", key: "counted", kind: "num" }, { header: "Tidak dihitung", key: "invalid", kind: "num" },
       { header: "Pengunjung unik", key: "visitors", kind: "num" }, { header: "Leads", key: "leads", kind: "num" }, { header: "Klik→Lead", key: "rate", kind: "pct" },
       { header: "Sumber teratas", key: "topSource" },
@@ -149,13 +149,13 @@ async function leadsReport(p: Period): Promise<ReportResult> {
   return {
     summary: [
       { label: "Total leads", value: leads.length, kind: "num" },
-      { label: "Via affiliate", value: leads.filter((l) => l.affiliateId).length, kind: "num" },
+      { label: "Via member", value: leads.filter((l) => l.affiliateId).length, kind: "num" },
       { label: "Konversi (CONVERTED)", value: by("followUpStatus", "CONVERTED"), kind: "num" },
       { label: "Lunas", value: by("paymentStatus", "PAID"), kind: "num" },
     ],
     columns: [
       { header: "Tanggal", key: "date", kind: "datetime" }, { header: "Nama", key: "name" }, { header: "WhatsApp", key: "wa" }, { header: "Email", key: "email" },
-      { header: "Produk", key: "product" }, { header: "Affiliate", key: "affiliate" }, { header: "Sumber", key: "source" },
+      { header: "Produk", key: "product" }, { header: "Member", key: "affiliate" }, { header: "Sumber", key: "source" },
       { header: "Follow-up", key: "followUp", kind: "status" }, { header: "Pembayaran", key: "payment", kind: "status" },
     ],
     rows: leads.map((l) => ({
@@ -180,7 +180,7 @@ async function conversionReport(p: Period): Promise<ReportResult> {
   for (const l of leads) {
     const paid = l.paymentStatus === "PAID";
     add(`p:${l.productId}`, `Semua — ${l.product.code}`, l.product.code, paid);
-    add(`a:${l.affiliateId ?? 0}:${l.productId}`, l.affiliate ? `${l.affiliate.code} — ${l.affiliate.name}` : "Tanpa affiliate (pusat)", l.product.code, paid);
+    add(`a:${l.affiliateId ?? 0}:${l.productId}`, l.affiliate ? `${l.affiliate.code} — ${l.affiliate.name}` : "Tanpa member (pusat)", l.product.code, paid);
   }
   const rows = [...groups.entries()].sort(([a], [b]) => (a.startsWith("p:") === b.startsWith("p:") ? 0 : a.startsWith("p:") ? -1 : 1))
     .map(([, g]) => ({ segment: g.label, product: g.product, leads: g.leads, paid: g.paid, rate: safeDiv(g.paid, g.leads) }));
@@ -216,7 +216,7 @@ async function salesReport(p: Period): Promise<ReportResult> {
     ],
     columns: [
       { header: "No. Order", key: "orderNo" }, { header: "Tanggal", key: "date", kind: "datetime" }, { header: "Jenis", key: "type" },
-      { header: "Pelanggan", key: "customer" }, { header: "Item", key: "item" }, { header: "Affiliate", key: "affiliate" },
+      { header: "Pelanggan", key: "customer" }, { header: "Item", key: "item" }, { header: "Member", key: "affiliate" },
       { header: "Total", key: "total", kind: "rp" }, { header: "Status", key: "status", kind: "status" }, { header: "Dibayar", key: "paidAt", kind: "datetime" },
     ],
     rows: orders.map((o) => ({
@@ -239,7 +239,7 @@ async function commissionReport(p: Period): Promise<ReportResult> {
       { label: "Dibalik (reversal)", value: list.filter((c) => c.status === "REVERSED").reduce((s, c) => s + c.amount, 0), kind: "rp" },
     ],
     columns: [
-      { header: "Tanggal", key: "date", kind: "datetime" }, { header: "Affiliate", key: "affiliate" }, { header: "Produk", key: "product" },
+      { header: "Tanggal", key: "date", kind: "datetime" }, { header: "Member", key: "affiliate" }, { header: "Produk", key: "product" },
       { header: "Order", key: "orderNo" }, { header: "Dasar", key: "baseType" }, { header: "Nilai dasar", key: "base", kind: "rp" },
       { header: "Persen", key: "percent", kind: "num" }, { header: "Komisi", key: "amount", kind: "rp" }, { header: "Status", key: "status", kind: "status" },
     ],
@@ -267,7 +267,7 @@ async function walletReport(p: Period): Promise<ReportResult> {
       { label: "Pembalikan (periode)", value: mut("COMMISSION_REVERSAL"), kind: "rp" },
     ],
     columns: [
-      { header: "Kode", key: "code" }, { header: "Affiliate", key: "name" }, { header: "Total kredit", key: "credited", kind: "rp" },
+      { header: "Kode", key: "code" }, { header: "Member", key: "name" }, { header: "Total kredit", key: "credited", kind: "rp" },
       { header: "Tersedia", key: "available", kind: "rp" }, { header: "Dialokasikan", key: "allocated", kind: "rp" },
       { header: "Terpakai", key: "spent", kind: "rp" }, { header: "Dibalik", key: "reversed", kind: "rp" },
     ],
@@ -320,13 +320,13 @@ async function ticketReport(p: Period): Promise<ReportResult> {
   return {
     summary: [
       { label: "Tiket terjual", value: qty(), kind: "num" },
-      { label: "Via affiliate / pusat", value: `${qty("AFFILIATE")} / ${qty("CENTRAL")}` },
+      { label: "Via member / pusat", value: `${qty("AFFILIATE")} / ${qty("CENTRAL")}` },
       { label: "Nilai penjualan", value: sales.reduce((a, s) => a + s.quantity * s.salePrice, 0), kind: "rp" },
-      { label: "Margin affiliate", value: sales.reduce((a, s) => a + s.margin, 0), kind: "rp" },
+      { label: "Margin member", value: sales.reduce((a, s) => a + s.margin, 0), kind: "rp" },
     ],
     columns: [
       { header: "Kode tiket", key: "code" }, { header: "Tanggal", key: "date", kind: "datetime" }, { header: "Event", key: "event" }, { header: "Jenis", key: "type" },
-      { header: "Channel", key: "channel" }, { header: "Affiliate", key: "affiliate" }, { header: "Pembeli", key: "buyer" },
+      { header: "Channel", key: "channel" }, { header: "Member", key: "affiliate" }, { header: "Pembeli", key: "buyer" },
       { header: "Qty", key: "qty", kind: "num" }, { header: "Harga jual", key: "price", kind: "rp" }, { header: "Harga modal", key: "cost", kind: "rp" }, { header: "Margin", key: "margin", kind: "rp" },
     ],
     rows: sales.map((s) => ({
@@ -362,7 +362,7 @@ async function adsReport(p: Period): Promise<ReportResult> {
       { label: "ROAS", value: m.roas, kind: "x" },
     ],
     columns: [
-      { header: "Campaign", key: "campaign" }, { header: "Affiliate", key: "affiliate" }, { header: "Produk", key: "product" }, { header: "Platform", key: "platform" },
+      { header: "Campaign", key: "campaign" }, { header: "Member", key: "affiliate" }, { header: "Produk", key: "product" }, { header: "Platform", key: "platform" },
       { header: "Status", key: "status", kind: "status" }, { header: "Impression", key: "impressions", kind: "num" }, { header: "Reach", key: "reach", kind: "num" },
       { header: "Klik", key: "clicks", kind: "num" }, { header: "Spend", key: "spend", kind: "rp" }, { header: "Leads", key: "leads", kind: "num" },
       { header: "Konversi", key: "conversions", kind: "num" }, { header: "Revenue", key: "revenue", kind: "rp" }, { header: "CPL", key: "cpl", kind: "rp" },
@@ -403,7 +403,7 @@ async function bpReport(p: Period): Promise<ReportResult> {
 }
 
 export const REPORTS: ReportDef[] = [
-  { key: "affiliate", label: "Affiliate", module: "affiliate", run: affiliateReport },
+  { key: "affiliate", label: "Member", module: "affiliate", run: affiliateReport },
   { key: "referral", label: "Referral", module: "tracking", run: referralReport },
   { key: "leads", label: "Leads", module: "lead", run: leadsReport },
   { key: "conversion", label: "Konversi", module: "lead", run: conversionReport },

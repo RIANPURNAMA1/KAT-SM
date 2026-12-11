@@ -30,7 +30,7 @@ export async function buyTicketQuota(_: EventActionState, fd: FormData): Promise
     if ((tt.event.endAt ?? tt.event.startAt) < new Date()) throw new Error("Event sudah berakhir.");
     const { order } = await createQuotaPurchase(aff.id, ticketTypeId, quantity, null);
     orderNo = order.orderNo;
-    await notify("PAYMENT_VERIFY", "Pembelian tiket affiliate baru", `${aff.name} membeli ${quantity} tiket "${tt.name}" (${order.orderNo}). Menunggu pembayaran.`, "/admin/payments?grup=tiket&status=ALL");
+    await notify("PAYMENT_VERIFY", "Pembelian tiket member baru", `${aff.name} membeli ${quantity} tiket "${tt.name}" (${order.orderNo}). Menunggu pembayaran.`, "/admin/payments?grup=tiket&status=ALL");
     revalidatePath(`/affiliate/events/${tt.eventId}`);
   } catch (e) { return msg(e); }
   redirect(`/bayar/${orderNo}`);
@@ -48,7 +48,7 @@ export async function buyPoolTickets(_: EventActionState, fd: FormData): Promise
     if (!tt || !tt.isActive || tt.event.status !== "PUBLISHED") throw new Error("Tiket tidak tersedia.");
     const { order } = await createQuotaPurchase(aff.id, ticketTypeId, quantity, null, { fromPool: true });
     orderNo = order.orderNo;
-    await notify("PAYMENT_VERIFY", "Pembelian sisa tiket affiliate", `${aff.name} membeli ${quantity} tiket "${tt.name}" dari sisa tiket affiliate lain (${order.orderNo}). Menunggu pembayaran.`, "/admin/payments?grup=tiket&status=ALL");
+    await notify("PAYMENT_VERIFY", "Pembelian sisa tiket member", `${aff.name} membeli ${quantity} tiket "${tt.name}" dari sisa tiket member lain (${order.orderNo}). Menunggu pembayaran.`, "/admin/payments?grup=tiket&status=ALL");
     revalidatePath(`/affiliate/events/${tt.eventId}`);
   } catch (e) { return msg(e); }
   redirect(`/bayar/${orderNo}`);

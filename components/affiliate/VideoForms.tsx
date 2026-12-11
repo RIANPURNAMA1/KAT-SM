@@ -82,7 +82,7 @@ export function VideoFields({ v, cfg, extra }: { v?: V; cfg: Cfg; extra?: React.
             {url && <button type="button" onClick={() => setUrl("")} aria-label="Kosongkan" className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-slate-200 text-slate-400 hover:text-slate-600"><X className="h-4 w-4" /></button>}
           </div>
           {isUploaded(url) && <p className="mt-2 text-xs text-emerald-600">File terunggah dan siap disimpan. Klik Simpan untuk menerapkannya.</p>}
-          <p className="mt-1 text-[11px] text-slate-400">Link YouTube lebih ringan untuk banyak penonton. File upload disimpan di server dan hanya bisa diputar affiliate yang login.</p>
+          <p className="mt-1 text-[11px] text-slate-400">Link YouTube lebih ringan untuk banyak penonton. File upload disimpan di server dan hanya bisa diputar member yang login.</p>
         </div>
       </div>
 
@@ -90,7 +90,7 @@ export function VideoFields({ v, cfg, extra }: { v?: V; cfg: Cfg; extra?: React.
       <Field label="Deskripsi (opsional)"><Textarea name="description" defaultValue={v?.description ?? ""} maxLength={500} className="min-h-[70px]" /></Field>
       <label className="flex items-center gap-2 text-sm text-slate-600">
         <input type="checkbox" name="isActive" defaultChecked={v ? v.isActive : true} className="h-4 w-4 rounded border-slate-300" />
-        Tampilkan ke affiliate
+        Tampilkan ke member
       </label>
     </div>
   );

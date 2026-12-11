@@ -31,7 +31,7 @@ export const LEDGER_LABEL: Record<string, string> = {
 
 export const ORDER_TYPE_LABEL: Record<string, string> = {
   PRODUCT: "Pendaftaran Program",
-  TICKET_QUOTA: "Kuota Tiket Affiliate",
+  TICKET_QUOTA: "Kuota Tiket Member",
   TICKET: "Tiket",
 };
 

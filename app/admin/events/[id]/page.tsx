@@ -61,8 +61,8 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
       <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Peserta terdaftar" value={`${number(report.registrants)}${event.capacity ? ` / ${number(event.capacity)}` : ""}`} icon={<Users className="h-5 w-5" />} />
         <StatCard label="Hadir" value={number(report.attended)} hint={report.registrants ? `${((report.attended / report.registrants) * 100).toFixed(0)}% kehadiran` : "-"} tone="green" icon={<CalendarCheck className="h-5 w-5" />} />
-        <StatCard label="Tiket terjual" value={number(report.ticketsSold)} hint={`Affiliate ${number(report.soldAffiliate)} · Pusat ${number(report.soldCentral)}`} tone="cyan" icon={<Ticket className="h-5 w-5" />} />
-        <StatCard label="Revenue tiket" value={rupiah(report.revenue)} hint={`Margin affiliate ${rupiah(report.margin)}`} tone="violet" icon={<Wallet className="h-5 w-5" />} />
+        <StatCard label="Tiket terjual" value={number(report.ticketsSold)} hint={`Member ${number(report.soldAffiliate)} · Pusat ${number(report.soldCentral)}`} tone="cyan" icon={<Ticket className="h-5 w-5" />} />
+        <StatCard label="Revenue tiket" value={rupiah(report.revenue)} hint={`Margin member ${rupiah(report.margin)}`} tone="violet" icon={<Wallet className="h-5 w-5" />} />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-3">

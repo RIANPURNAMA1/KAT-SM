@@ -37,14 +37,14 @@ export function MainDashboard() {
           <h1 className="text-[22px] font-semibold leading-tight tracking-tight text-ink md:text-[30px]">Main Dashboard</h1>
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[10.5px] font-bold text-amber-700"><Sparkles className="h-3 w-3" /> Segera hadir</span>
         </div>
-        <p className="mt-1 text-[13px] text-ink-500">Papan peringkat dan penghargaan affiliate. Data akan tampil setelah fitur ini aktif.</p>
+        <p className="mt-1 text-[13px] text-ink-500">Papan peringkat dan penghargaan member. Data akan tampil setelah fitur ini aktif.</p>
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {/* Top 10 Sales Board */}
         <section className={box}>
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <SectionHead icon={Trophy} title="Top 10 Sales Board" sub="Peringkat penjualan affiliate" />
+            <SectionHead icon={Trophy} title="Top 10 Sales Board" sub="Peringkat penjualan member" />
             <div className="flex flex-wrap gap-1.5">
               <Toggle value={period} onChange={setPeriod} items={[["bulanan", "Bulanan"], ["tahunan", "Tahunan"]]} />
               <Toggle value={metric} onChange={setMetric} items={[["unit", "Unit"], ["omzet", "Omzet"]]} />
@@ -64,7 +64,7 @@ export function MainDashboard() {
 
         {/* Top Income Board */}
         <section className={box}>
-          <SectionHead icon={Crown} title="Top Income Board" sub="Affiliate berdasarkan penghasilan bulanan" />
+          <SectionHead icon={Crown} title="Top Income Board" sub="Member berdasarkan penghasilan bulanan" />
           <div className="space-y-2.5">
             {TIERS.map((t) => (
               <div key={t.name} className="rounded-xl border border-slate-200/70 p-3">
@@ -72,7 +72,7 @@ export function MainDashboard() {
                   <span className={`grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br ${t.tone}`}><t.Icon className="h-[18px] w-[18px]" /></span>
                   <div><p className="text-sm font-bold text-ink">{t.name}</p><p className="text-[11px] text-ink-500">{t.note}</p></div>
                 </div>
-                <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-center text-xs text-ink-500">Belum ada affiliate di tier ini</p>
+                <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-center text-xs text-ink-500">Belum ada member di tier ini</p>
               </div>
             ))}
           </div>
@@ -81,7 +81,7 @@ export function MainDashboard() {
 
       {/* Leaderboard */}
       <section className={box}>
-        <SectionHead icon={Medal} title="Leaderboard" sub="Peringkat affiliate berdasarkan rank" />
+        <SectionHead icon={Medal} title="Leaderboard" sub="Peringkat member berdasarkan rank" />
         <div className="flex items-center gap-2"><h3 className="text-sm font-bold text-ink">Wall of Fame</h3><span className="rounded-full bg-primary-50 px-2 py-0.5 text-[10.5px] font-semibold text-primary">6A ke atas</span></div>
         <div className="mt-2.5 grid grid-cols-2 gap-3 md:grid-cols-4">
           {Array.from({ length: 4 }, (_, i) => (
@@ -99,7 +99,7 @@ export function MainDashboard() {
 
       {/* Award */}
       <section className={box}>
-        <SectionHead icon={Award} title="Award / Reward Winners" sub="Pemenang penghargaan affiliate" />
+        <SectionHead icon={Award} title="Award / Reward Winners" sub="Pemenang penghargaan member" />
         <div className="grid gap-3 sm:grid-cols-2">
           {["Best New Member", "Best Educator"].map((n) => (
             <div key={n} className="flex items-center gap-3 rounded-xl border border-slate-200/70 p-3">

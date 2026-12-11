@@ -15,7 +15,7 @@ import { AffiliatePasswordButton, EditAffiliateButton, ReviewButtons, StatusChan
 import { assignProduct, unassignProduct } from "../actions";
 import { MousePointerClick, Contact, ShoppingBag, Percent, Wallet } from "lucide-react";
 
-export const metadata = { title: "Detail Affiliate" };
+export const metadata = { title: "Detail Member" };
 
 type MonthRow = { ym: string; n: bigint | number; amt?: bigint | number | null };
 
@@ -67,7 +67,7 @@ export default async function AffiliateDetail({ params }: { params: Promise<{ id
   return (
     <>
       <PageHeader
-        back={{ href: "/admin/affiliates", label: "Daftar affiliate" }}
+        back={{ href: "/admin/affiliates", label: "Daftar member" }}
         title={a.name}
         subtitle={<span className="flex flex-wrap items-center gap-2">{a.code && <span className="font-mono">{a.code}</span>}<StatusBadge status={a.status} label={AFFILIATE_STATUS_LABEL[a.status]} /></span>}
         actions={
@@ -99,7 +99,7 @@ export default async function AffiliateDetail({ params }: { params: Promise<{ id
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <Card className="xl:col-span-2">
-          <CardHeader title="Profil Affiliate" />
+          <CardHeader title="Profil Member" />
           <CardBody>
             <div className="mb-4 flex items-center gap-3">
               <Avatar name={a.name} className="h-12 w-12 text-base" />
@@ -110,7 +110,7 @@ export default async function AffiliateDetail({ params }: { params: Promise<{ id
             </div>
             <DescList
               items={[
-                ["Affiliate Code", a.code ?? "Belum dibuat"],
+                ["Member Code", a.code ?? "Belum dibuat"],
                 ["Status", AFFILIATE_STATUS_LABEL[a.status]],
                 ["WhatsApp", <a key="wa" className="text-brand-600 hover:underline" href={`https://wa.me/${a.whatsapp}`} target="_blank">{a.whatsapp}</a>],
                 ["Email", a.email],
@@ -151,7 +151,7 @@ export default async function AffiliateDetail({ params }: { params: Promise<{ id
       </div>
 
       <Card className="mt-5">
-        <CardHeader title="Produk & Referral Link" subtitle="Link unik per kombinasi affiliate dan produk" />
+        <CardHeader title="Produk & Referral Link" subtitle="Link unik per kombinasi member dan produk" />
         <CardBody className="space-y-3">
           {a.products.length === 0 && <p className="text-sm text-slate-400">Belum ada produk yang ditetapkan.</p>}
           {a.products.map((ap) => {
@@ -162,10 +162,10 @@ export default async function AffiliateDetail({ params }: { params: Promise<{ id
                   <p className="text-sm font-semibold text-slate-900">{ap.product.name}</p>
                   <p className="text-xs text-slate-400">Sejak {fmtDate(ap.assignedAt)} · {ap.product.status === "ACTIVE" ? "Aktif" : "Nonaktif"}</p>
                 </div>
-                <code className="min-w-0 flex-1 truncate rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">{link ?? "Link tersedia setelah affiliate disetujui"}</code>
+                <code className="min-w-0 flex-1 truncate rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">{link ?? "Link tersedia setelah member disetujui"}</code>
                 {link && <CopyButton text={link} label="Salin link" />}
                 {canUpdate && (
-                  <ActionButton action={unassignProduct} fields={{ id: a.id, productId: ap.productId }} label="Lepas" variant="ghost" confirm={`Lepas produk ${ap.product.code} dari affiliate ini?`} />
+                  <ActionButton action={unassignProduct} fields={{ id: a.id, productId: ap.productId }} label="Lepas" variant="ghost" confirm={`Lepas produk ${ap.product.code} dari member ini?`} />
                 )}
               </div>
             );

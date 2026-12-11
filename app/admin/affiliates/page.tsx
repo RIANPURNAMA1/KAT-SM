@@ -11,7 +11,7 @@ import { getBalancesByAffiliate } from "@/lib/services/wallet";
 import { affiliateWhere } from "./filters";
 import { CopyLink } from "@/app/affiliate/CopyLink";
 
-export const metadata = { title: "Affiliate" };
+export const metadata = { title: "Member" };
 
 export default async function AffiliatesPage({ searchParams }: { searchParams: Promise<SP> }) {
   const admin = await requirePage("affiliate");
@@ -49,11 +49,11 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
   return (
     <>
       <PageHeader
-        title="Affiliate"
-        subtitle="Kelola pendaftaran, verifikasi, status, dan performa affiliate."
+        title="Member"
+        subtitle="Kelola pendaftaran, verifikasi, status, dan performa member."
         actions={
           <>
-            <LinkButton href="/daftar-affiliate" target="_blank" variant="secondary"><ExternalLink className="h-4 w-4" /> Form Pendaftaran</LinkButton>
+            <LinkButton href="/daftar-member" target="_blank" variant="secondary"><ExternalLink className="h-4 w-4" /> Form Pendaftaran</LinkButton>
             {can(admin, "affiliate", "export") && (
               <a href={`/admin/affiliates/export${exportQs ? `?${exportQs}` : ""}`} className="inline-flex h-10 items-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 <Download className="h-4 w-4" /> Ekspor
@@ -66,12 +66,12 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
       <Card className="mb-4 p-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-0 flex-1">
-            <h2 className="text-[15px] font-semibold text-slate-900">Link pendaftaran affiliate</h2>
-            <p className="mt-0.5 text-xs text-slate-500">Bagikan link ini ke calon affiliate. Mereka mengisi data sendiri, lalu Anda verifikasi di sini.</p>
+            <h2 className="text-[15px] font-semibold text-slate-900">Link pendaftaran member</h2>
+            <p className="mt-0.5 text-xs text-slate-500">Bagikan link ini ke calon member. Mereka mengisi data sendiri, lalu Anda verifikasi di sini.</p>
           </div>
           <div className="flex w-full items-center gap-2 rounded-full border border-slate-200/80 bg-white/70 py-1 pl-4 pr-1 sm:w-auto sm:min-w-[22rem]">
-            <p className="min-w-0 flex-1 truncate font-mono text-xs text-slate-500">/daftar-affiliate</p>
-            <CopyLink path="/daftar-affiliate" />
+            <p className="min-w-0 flex-1 truncate font-mono text-xs text-slate-500">/daftar-member</p>
+            <CopyLink path="/daftar-member" />
           </div>
         </div>
       </Card>
@@ -90,7 +90,7 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
         <Table>
           <THead>
             <tr>
-              <Th>Affiliate</Th><Th>Kode</Th><Th>Kontak</Th><Th>Produk</Th><Th>Status</Th>
+              <Th>Member</Th><Th>Kode</Th><Th>Kontak</Th><Th>Produk</Th><Th>Status</Th>
               <Th className="text-right">Klik</Th><Th className="text-right">Leads</Th><Th className="text-right">Transaksi</Th>
               <Th className="text-right">Komisi</Th><Th className="text-right">Saldo Iklan</Th><Th>Daftar</Th><Th className="text-right">Aksi</Th>
             </tr>

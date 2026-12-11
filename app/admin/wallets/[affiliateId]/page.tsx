@@ -78,7 +78,7 @@ export default async function WalletDetail({ params, searchParams }: { params: P
         }
       />
 
-      {!affiliate.wallet && <div className="mb-4"><Alert tone="amber">Affiliate ini belum memiliki wallet. Wallet dibuat otomatis saat komisi pertama masuk atau saat penyesuaian pertama.</Alert></div>}
+      {!affiliate.wallet && <div className="mb-4"><Alert tone="amber">Member ini belum memiliki wallet. Wallet dibuat otomatis saat komisi pertama masuk atau saat penyesuaian pertama.</Alert></div>}
 
       <div className="mb-5 grid gap-3 lg:grid-cols-3">
         <Card className="p-5">

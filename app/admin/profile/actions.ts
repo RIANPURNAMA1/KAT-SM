@@ -43,7 +43,7 @@ export async function changeEmail(_: ActionState, fd: FormData): Promise<ActionS
       prisma.affiliate.findFirst({ where: { email } }),
     ]);
     if (dup) throw new Error("Email sudah digunakan admin lain.");
-    if (aff) throw new Error("Email sudah terdaftar sebagai akun affiliate.");
+    if (aff) throw new Error("Email sudah terdaftar sebagai akun member.");
     await prisma.adminUser.update({ where: { id: admin.id }, data: { email } });
     await audit(admin, "EMAIL_CHANGED", "auth", admin.id, { email: admin.email }, { email });
     revalidatePath("/admin/profile");

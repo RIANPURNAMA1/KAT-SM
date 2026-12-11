@@ -102,7 +102,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
                 {o.quotaPurchase && (
                   <DescList
                     items={[
-                      ["Kuota affiliate", `${o.quotaPurchase.quantity} tiket`],
+                      ["Kuota member", `${o.quotaPurchase.quantity} tiket`],
                       ["Sisa kuota", o.quotaPurchase.remaining],
                       ["Harga khusus / tiket", rupiah(o.quotaPurchase.unitCost)],
                       ["Status kuota", <StatusBadge key="s" status={o.quotaPurchase.status} />],
@@ -112,7 +112,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
                 {o.ticketSales.map((t) => (
                   <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-100 px-4 py-3 text-sm">
                     <div>
-                      <span className="font-mono font-semibold">{t.ticketCode}</span> · {t.quantity} tiket · <Badge tone={t.channel === "AFFILIATE" ? "blue" : "slate"}>{t.channel === "AFFILIATE" ? "Kuota affiliate" : "Stok pusat"}</Badge>
+                      <span className="font-mono font-semibold">{t.ticketCode}</span> · {t.quantity} tiket · <Badge tone={t.channel === "AFFILIATE" ? "blue" : "slate"}>{t.channel === "AFFILIATE" ? "Kuota member" : "Stok pusat"}</Badge>
                     </div>
                     <div className="text-xs text-slate-500">Margin affiliate: <span className="font-semibold text-slate-700">{rupiah(t.margin)}</span></div>
                   </div>
@@ -138,7 +138,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
           </Card>
 
           <Card>
-            <CardHeader title="Affiliate" />
+            <CardHeader title="Member" />
             <CardBody>
               {o.affiliate ? (
                 <DescList
@@ -148,7 +148,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
                   ]}
                 />
               ) : (
-                <p className="text-sm text-slate-500">Order langsung ke pusat (tanpa atribusi affiliate).</p>
+                <p className="text-sm text-slate-500">Order langsung ke pusat (tanpa atribusi member).</p>
               )}
             </CardBody>
           </Card>
@@ -171,7 +171,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
                 />
               ) : (
                 <p className="text-sm text-slate-500">
-                  {o.type !== "PRODUCT" ? "Order jenis ini tidak menghasilkan komisi." : !o.affiliateId ? "Tidak ada affiliate — tidak ada komisi." : "Komisi dihitung otomatis setelah pembayaran valid (PAID)."}
+                  {o.type !== "PRODUCT" ? "Order jenis ini tidak menghasilkan komisi." : !o.affiliateId ? "Tidak ada member — tidak ada komisi." : "Komisi dihitung otomatis setelah pembayaran valid (PAID)."}
                 </p>
               )}
             </CardBody>

@@ -39,7 +39,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader
         title="Program"
-        subtitle="Program affiliate yang dapat dikonfigurasi: harga, komisi, dan tujuan referral."
+        subtitle="Program member yang dapat dikonfigurasi: harga, komisi, dan tujuan referral."
         actions={
           <>
             <PeriodFilter label={period.label} defaultKey="all" />
@@ -68,7 +68,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                 <div className="mt-4 grid grid-cols-3 gap-2 rounded-md bg-slate-50 p-3 text-center">
                   <div><p className="text-[11px] text-slate-500">Leads</p><p className="font-semibold">{number(g(leads, p.id)?._count ?? 0)}</p></div>
                   <div><p className="text-[11px] text-slate-500">Join</p><p className="font-semibold">{number(pd?._count ?? 0)}</p></div>
-                  <div><p className="text-[11px] text-slate-500">Affiliate</p><p className="font-semibold">{number(g(affiliates, p.id)?._count ?? 0)}</p></div>
+                  <div><p className="text-[11px] text-slate-500">Member</p><p className="font-semibold">{number(g(affiliates, p.id)?._count ?? 0)}</p></div>
                 </div>
                 {p.code === "BDK" && (
                   <div className="mt-3 rounded-md border border-slate-200 p-3">
@@ -83,7 +83,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                       </div>
                     ) : <p className="mt-1 text-xs text-slate-500">Koneksi database BDK belum aktif.</p>}
                     <Link href="/admin/bdk" className="mt-2 inline-block text-xs font-medium text-brand-600 hover:underline">Lihat semua data BDK →</Link>
-                    <p className="mt-1 text-[11px] text-slate-400">Affiliate cukup mengambil program ini di menu Program, lalu membuat link: /r/KODE/BDK</p>
+                    <p className="mt-1 text-[11px] text-slate-400">Member cukup mengambil program ini di menu Program, lalu membuat link: /r/KODE/BDK</p>
                   </div>
                 )}
                 {p.externalUrl && (

@@ -27,7 +27,7 @@ export function LogoutButton() {
           <div role="alertdialog" aria-modal="true" aria-labelledby="logout-title" onClick={(e) => e.stopPropagation()} className="rv-pop w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl">
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-rose-50 text-rose-500"><LogOut className="h-6 w-6" /></span>
             <h3 id="logout-title" className="mt-4 text-lg font-bold text-ink">Keluar dari akun?</h3>
-            <p className="mt-1.5 text-sm text-ink-500">Anda perlu login kembali untuk mengakses portal affiliate.</p>
+            <p className="mt-1.5 text-sm text-ink-500">Anda perlu login kembali untuk mengakses portal member.</p>
             <div className="mt-5 grid grid-cols-2 gap-2.5">
               <button type="button" autoFocus disabled={busy} onClick={() => setOpen(false)} className="h-11 rounded-full border border-slate-200 bg-white text-sm font-semibold text-ink-700 hover:bg-slate-50 active:scale-95 disabled:opacity-60">Batal</button>
               <button type="button" disabled={busy} onClick={() => { setBusy(true); formRef.current?.submit(); }} className="h-11 rounded-full bg-rose-500 text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgba(244,63,94,.8)] hover:bg-rose-600 active:scale-95 disabled:opacity-60">{busy ? "Keluar..." : "Ya, keluar"}</button>

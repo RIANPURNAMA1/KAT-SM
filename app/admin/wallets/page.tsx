@@ -38,7 +38,7 @@ export default async function WalletsPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader
         title="Saldo Iklan"
-        subtitle="Advertising Wallet affiliate — bersumber dari komisi BDK & AJS. Saldo dihitung dari ledger mutasi."
+        subtitle="Advertising Wallet member — bersumber dari komisi BDK & AJS. Saldo dihitung dari ledger mutasi."
         actions={can(admin, "wallet", "export") && (
           <LinkButton href={`/admin/wallets/export${toQuery(sp)}`} variant="secondary" prefetch={false}>
             <Download className="h-4 w-4" /> Ekspor
@@ -80,12 +80,12 @@ export default async function WalletsPage({ searchParams }: { searchParams: Prom
       </div>
 
       <Card>
-        <CardHeader title="Saldo per Affiliate" subtitle="Klik affiliate untuk melihat mutasi & melakukan penyesuaian." />
-        <FilterBar sp={sp} placeholder="Cari nama atau kode affiliate..." />
+        <CardHeader title="Saldo per Member" subtitle="Klik member untuk melihat mutasi & melakukan penyesuaian." />
+        <FilterBar sp={sp} placeholder="Cari nama atau kode member..." />
         <Table>
           <THead>
             <tr>
-              <Th>Affiliate</Th>
+              <Th>Member</Th>
               {products.map((p) => <Th key={p.id} className="text-right">{p.code}: Tersedia / Alokasi / Terpakai</Th>)}
               <Th className="text-right">Total Tersedia</Th>
             </tr>

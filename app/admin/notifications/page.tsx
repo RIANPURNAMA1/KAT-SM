@@ -13,7 +13,7 @@ import { deleteOld, generateReminders, markAllRead, markRead } from "./actions";
 export const metadata = { title: "Notifikasi" };
 
 const NOTIF_TYPES: Record<string, string> = {
-  AFFILIATE_NEW: "Affiliate baru", AFFILIATE_REVIEWED: "Review affiliate", PAYMENT_IN: "Pembayaran masuk",
+  AFFILIATE_NEW: "Member baru", AFFILIATE_REVIEWED: "Review member", PAYMENT_IN: "Pembayaran masuk",
   PAYMENT_VERIFY: "Perlu verifikasi", COMMISSION: "Komisi", TICKET_SOLD_OUT: "Kuota tiket habis",
   EVENT_SOON: "Event mendekat", BP_NEW: "Presentasi", LEAD_NEW: "Lead baru", PASSWORD_RESET: "Reset password",
 };
@@ -40,7 +40,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
     <>
       <PageHeader
         title="Notifikasi"
-        subtitle="Notifikasi internal sistem: affiliate, pembayaran, komisi, tiket, event & presentasi."
+        subtitle="Notifikasi internal sistem: member, pembayaran, komisi, tiket, event & presentasi."
         actions={canUpdate && (
           <>
             <ActionButton action={generateReminders} label="Cek pengingat event" size="md" />

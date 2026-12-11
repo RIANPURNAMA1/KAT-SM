@@ -35,7 +35,7 @@ export function PriceFields({ isPaid, tickets, capacity }: { isPaid: boolean; ti
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-sm font-semibold text-slate-900">Jenis tiket</p>
-              <p className="text-xs text-slate-500">Harga event mengikuti tiket. Affiliate membeli tiket dengan harga affiliate lebih dulu, lalu menjualnya dengan harga normal.</p>
+              <p className="text-xs text-slate-500">Harga event mengikuti tiket. Member membeli tiket dengan harga member lebih dulu, lalu menjualnya dengan harga normal.</p>
             </div>
             <button type="button" onClick={() => setRows((r) => [...r, { name: "", normalPrice: 0, affiliatePrice: 0, stock: 0 }])} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:border-slate-300"><Plus className="h-3.5 w-3.5" /> Tambah tiket</button>
           </div>
@@ -58,7 +58,7 @@ export function PriceFields({ isPaid, tickets, capacity }: { isPaid: boolean; ti
                   </label>
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                  <span>Untung affiliate per tiket: <b className="text-emerald-600">{rp(Math.max(0, r.normalPrice - r.affiliatePrice))}</b>{r.locked ? ` · ${r.locked} tiket sudah dialokasikan/terjual` : ""}</span>
+                  <span>Untung member per tiket: <b className="text-emerald-600">{rp(Math.max(0, r.normalPrice - r.affiliatePrice))}</b>{r.locked ? ` · ${r.locked} tiket sudah dialokasikan/terjual` : ""}</span>
                   {rows.length > 1 && <button type="button" onClick={() => setRows((x) => x.filter((_, k) => k !== i))} className="inline-flex items-center gap-1 text-red-600 hover:underline"><Trash2 className="h-3.5 w-3.5" /> Hapus</button>}
                 </div>
               </div>

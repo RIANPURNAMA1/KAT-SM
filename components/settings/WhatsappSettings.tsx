@@ -124,14 +124,14 @@ export function WhatsappSettings({ editable }: { editable: boolean }) {
       </Card>
 
       <Card>
-        <CardHeader title="Pengaturan Notifikasi WhatsApp" subtitle="Pesan otomatis ke affiliate saat pendaftaran, disetujui, atau ditolak, serta kabar ke admin untuk pendaftar baru." />
+        <CardHeader title="Pengaturan Notifikasi WhatsApp" subtitle="Pesan otomatis ke member saat pendaftaran, disetujui, atau ditolak, serta kabar ke admin untuk pendaftar baru." />
         <CardBody className="space-y-4">
           <fieldset disabled={!editable} className="space-y-4">
             <label className={cn("flex items-center gap-2 text-sm font-medium text-slate-700", !connected && "opacity-60")}>
               <input type="checkbox" checked={enabled} disabled={!connected} onChange={(e) => setEnabled(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />
               Aktifkan notifikasi WhatsApp {!connected && <span className="text-xs font-normal text-slate-400">(hubungkan WhatsApp dulu)</span>}
             </label>
-            <Field label="Nomor admin" hint="Dikabari tiap ada pendaftar affiliate baru. Satu nomor per baris, maksimal 5. Format 08xx atau 628xx.">
+            <Field label="Nomor admin" hint="Dikabari tiap ada pendaftar member baru. Satu nomor per baris, maksimal 5. Format 08xx atau 628xx.">
               <Textarea value={numbersText} onChange={(e) => setNumbersText(e.target.value)} placeholder={"08123456789\n08987654321"} className="min-h-[80px]" />
             </Field>
 
@@ -139,7 +139,7 @@ export function WhatsappSettings({ editable }: { editable: boolean }) {
               <p className="text-sm font-semibold text-slate-900">Isi pesan</p>
               {events.map((e) => (
                 <div key={e} className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3.5">
-                  <p className="text-sm font-semibold text-ink">{AFF_EVENT_INFO[e].judul} <span className="font-normal text-slate-400">· ke affiliate</span></p>
+                  <p className="text-sm font-semibold text-ink">{AFF_EVENT_INFO[e].judul} <span className="font-normal text-slate-400">· ke member</span></p>
                   <p className="mb-2 text-xs text-slate-500">{AFF_EVENT_INFO[e].kapan}</p>
                   <Textarea value={msgs[e]} onChange={(ev) => setMsgs((m) => ({ ...m, [e]: ev.target.value }))} maxLength={2000} className="min-h-[110px]" />
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">

@@ -27,14 +27,14 @@ import { VideoReplay } from "../VideoReplay";
 import { getOnboarding } from "@/lib/services/onboarding";
 import { joinProduct, leaveProduct } from "../actions";
 
-export const metadata = { title: "Dashboard Affiliate" };
+export const metadata = { title: "Dashboard Member" };
 export const dynamic = "force-dynamic";
 
 const VIEW = {
   PENDING: { icon: Clock, tone: "bg-amber-50 text-amber-500", title: "Menunggu verifikasi admin", text: "Pendaftaran Anda sudah kami terima dan sedang diverifikasi oleh tim KAT SM. Dashboard akan aktif setelah pendaftaran disetujui." },
   REJECTED: { icon: XCircle, tone: "bg-rose-50 text-rose-500", title: "Pendaftaran ditolak", text: "Mohon maaf, pendaftaran Anda belum dapat disetujui." },
-  SUSPENDED: { icon: PauseCircle, tone: "bg-slate-100 text-slate-500", title: "Akun ditangguhkan", text: "Akun affiliate Anda sedang ditangguhkan. Hubungi admin untuk informasi lebih lanjut." },
-  INACTIVE: { icon: PauseCircle, tone: "bg-slate-100 text-slate-500", title: "Akun tidak aktif", text: "Akun affiliate Anda tidak aktif. Hubungi admin untuk informasi lebih lanjut." },
+  SUSPENDED: { icon: PauseCircle, tone: "bg-slate-100 text-slate-500", title: "Akun ditangguhkan", text: "Akun member Anda sedang ditangguhkan. Hubungi admin untuk informasi lebih lanjut." },
+  INACTIVE: { icon: PauseCircle, tone: "bg-slate-100 text-slate-500", title: "Akun tidak aktif", text: "Akun member Anda tidak aktif. Hubungi admin untuk informasi lebih lanjut." },
 } as const;
 
 export default async function AffiliateHome() {
@@ -229,7 +229,7 @@ export default async function AffiliateHome() {
             <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-ink">Selamat Datang, {aff.name.split(/\s+/)[0]}</h1>
             <p className="mt-1 text-sm text-ink-500">Pantau performa promosi, saldo, dan komisi Anda dalam satu tempat.</p>
           </div>
-          {aff.code && <span className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs text-ink-500">Kode affiliate <b className="ml-1 font-mono text-sm text-ink">{aff.code}</b></span>}
+          {aff.code && <span className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs text-ink-500">Kode member <b className="ml-1 font-mono text-sm text-ink">{aff.code}</b></span>}
         </div>
         <div className="flex max-w-3xl flex-wrap items-center gap-2.5">
           <FeatureSearch className="min-w-[260px] max-w-xl flex-1" />

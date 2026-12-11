@@ -24,8 +24,8 @@ export default async function CoursesPage() {
 
   return (
     <>
-      <PageHeader title="Kelas Materi" subtitle="Susun kelas dan video pembelajaran untuk affiliate." actions={canCreate ? <CreateCourseButton /> : undefined} />
-      <div className="mb-4"><Alert>Setiap kelas berisi beberapa video. Affiliate melihatnya di menu <b>Kelas Materi</b> dan progres tontonnya tercatat otomatis. Untuk <b>upload video</b>, klik <b>Kelola Video</b> pada kelas, lalu tombol <b>Tambah Video</b>.</Alert></div>
+      <PageHeader title="Kelas Materi" subtitle="Susun kelas dan video pembelajaran untuk member." actions={canCreate ? <CreateCourseButton /> : undefined} />
+      <div className="mb-4"><Alert>Setiap kelas berisi beberapa video. Member melihatnya di menu <b>Kelas Materi</b> dan progres tontonnya tercatat otomatis. Untuk <b>upload video</b>, klik <b>Kelola Video</b> pada kelas, lalu tombol <b>Tambah Video</b>.</Alert></div>
       <Card>
         <Table>
           <THead><tr><Th className="w-14">Urutan</Th><Th>Kelas</Th><Th className="text-right">Video</Th><Th>Status</Th><Th className="text-right">Video selesai ditonton</Th><Th className="text-right">Aksi</Th></tr></THead>
@@ -56,7 +56,7 @@ export default async function CoursesPage() {
                       {i < courses.length - 1 && <ActionButton action={moveCourse} fields={{ id: c.id, dir: "down" }} label={<ArrowDown className="h-3.5 w-3.5" />} />}
                       <EditCourseButton c={{ id: c.id, title: c.title, description: c.description, coverUrl: c.coverUrl, isActive: c.isActive, requireSequence: c.requireSequence }} />
                     </>)}
-                    {canDelete && <ActionButton action={deleteCourse} fields={{ id: c.id }} label="Hapus" variant="danger" confirm={`Hapus kelas "${c.title}"? Semua video di dalamnya dan progres tonton affiliate ikut terhapus.`} />}
+                    {canDelete && <ActionButton action={deleteCourse} fields={{ id: c.id }} label="Hapus" variant="danger" confirm={`Hapus kelas "${c.title}"? Semua video di dalamnya dan progres tonton member ikut terhapus.`} />}
                   </div>
                 </Td>
               </tr>

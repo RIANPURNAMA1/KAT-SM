@@ -57,7 +57,7 @@ export default async function TrackingPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader
         title="Referral Tracking"
-        subtitle="Kunjungan referral link, atribusi first eligible affiliate touch, dan konversi ke leads."
+        subtitle="Kunjungan referral link, atribusi first eligible member touch, dan konversi ke leads."
         actions={
           <>
             <form method="get" className="flex items-center gap-2">
@@ -79,11 +79,11 @@ export default async function TrackingPage({ searchParams }: { searchParams: Pro
       </div>
 
       <Card>
-        <CardHeader title="Performa Referral per Affiliate × Produk" subtitle={period.label} />
+        <CardHeader title="Performa Referral per Member × Produk" subtitle={period.label} />
         <Table className="mt-3">
           <THead>
             <tr>
-              <Th>Affiliate</Th><Th>Produk</Th><Th className="text-right">Klik</Th><Th className="text-right">Klik valid</Th>
+              <Th>Member</Th><Th>Produk</Th><Th className="text-right">Klik</Th><Th className="text-right">Klik valid</Th>
               <Th className="text-right">Leads</Th><Th className="text-right">Join</Th><Th className="text-right">Klik → Leads</Th><Th className="text-right">Leads → Join</Th>
             </tr>
           </THead>
@@ -136,7 +136,7 @@ export default async function TrackingPage({ searchParams }: { searchParams: Pro
         <CardHeader title="Kunjungan Terbaru" subtitle="20 kunjungan terakhir" />
         <Table className="mt-3">
           <THead>
-            <tr><Th>Waktu</Th><Th>Affiliate</Th><Th>Produk</Th><Th>Visitor</Th><Th>UTM</Th><Th>Perangkat</Th><Th>Status</Th></tr>
+            <tr><Th>Waktu</Th><Th>Member</Th><Th>Produk</Th><Th>Visitor</Th><Th>UTM</Th><Th>Perangkat</Th><Th>Status</Th></tr>
           </THead>
           <tbody>
             {recent.length === 0 && <EmptyRow colSpan={7} />}

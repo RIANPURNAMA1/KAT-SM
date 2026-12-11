@@ -79,7 +79,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
             refCode={validAff?.code ?? ""}
             eventName={event.name}
             via={validAff && !redirectedToCentral ? validAff.name : undefined}
-            notice={redirectedToCentral ? "Kuota affiliate habis, pembelian dialihkan ke pusat." : undefined}
+            notice={redirectedToCentral ? "Kuota member habis, pembelian dialihkan ke pusat." : undefined}
           />
         )}
       </div>

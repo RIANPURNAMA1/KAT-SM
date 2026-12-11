@@ -20,7 +20,7 @@ const GUIDES: { icon: LucideIcon; tone: string; title: string; href: string; int
     icon: Link2, tone: "bg-sky-50 text-sky-600", title: "Link Promosi & Atribusi", href: "/affiliate",
     intro: "Cara kerja link yang Anda bagikan.",
     steps: [
-      "Setiap link membawa kode affiliate Anda, jadi pendaftar atau pembeli yang datang lewat link itu tercatat atas nama Anda.",
+      "Setiap link membawa kode member Anda, jadi pendaftar atau pembeli yang datang lewat link itu tercatat atas nama Anda.",
       "Klik adalah jumlah kunjungan ke link. Leads adalah orang yang mengisi form pendaftaran, walau belum bayar. Join adalah yang sudah membayar.",
       "Tambahkan sumber trafik (misalnya Facebook atau Instagram) supaya Anda tahu kanal mana yang paling efektif.",
       "Klik berulang dari perangkat yang sama dalam waktu singkat tidak dihitung ganda.",
@@ -39,7 +39,7 @@ const GUIDES: { icon: LucideIcon; tone: string; title: string; href: string; int
     icon: CalendarDays, tone: "bg-violet-50 text-violet-600", title: "Event Mendunia", href: "/affiliate/events",
     intro: "Seminar dan acara yang bisa Anda jual tiketnya.",
     steps: [
-      "Lihat daftar event beserta tanggal, lokasi, dan harga tiket khusus affiliate.",
+      "Lihat daftar event beserta tanggal, lokasi, dan harga tiket khusus member.",
       "Bagikan link tiket event. Setiap pembelian lewat link Anda menghasilkan margin yang masuk ke Saldo Event.",
       "Pembeli mengisi form data diri (yang bisa berbeda tiap event) lalu membayar. Tiket terkirim setelah pembayaran lunas.",
       "Event dan jumlah tiket terjual juga tampil di Data Join Program.",
@@ -55,7 +55,7 @@ const GUIDES: { icon: LucideIcon; tone: string; title: string; href: string; int
   },
   {
     icon: GraduationCap, tone: "bg-rose-50 text-rose-600", title: "Kelas Materi", href: "/affiliate/kelas",
-    intro: "Pembelajaran untuk affiliate, diatur oleh admin.",
+    intro: "Pembelajaran untuk member, diatur oleh admin.",
     steps: [
       "Pilih kelas lalu tonton pelajaran berurutan. Video tidak bisa dipercepat, dan pelajaran ditandai selesai setelah ditonton sampai habis.",
       "Beberapa kelas menyediakan berkas pendukung (PDF atau dokumen) yang bisa diunduh.",
@@ -98,7 +98,7 @@ export default function AffiliateHelp() {
     <div className="space-y-5">
       <div>
         <h1 className="text-[22px] font-bold tracking-tight text-ink lg:text-[28px]">Bantuan</h1>
-        <p className="mt-0.5 text-sm text-ink-500">Penjelasan fitur-fitur di portal affiliate. Ketuk judul untuk membuka.</p>
+        <p className="mt-0.5 text-sm text-ink-500">Penjelasan fitur-fitur di portal member. Ketuk judul untuk membuka.</p>
       </div>
 
       <div className="grid items-start gap-3 xl:grid-cols-2">

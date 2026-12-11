@@ -39,7 +39,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader
         title="Pendaftaran & Order"
-        subtitle="Order pendaftaran program (BDK/AJS), kuota tiket affiliate, dan penjualan tiket."
+        subtitle="Order pendaftaran program (BDK/AJS), kuota tiket member, dan penjualan tiket."
         actions={
           <>
             <PeriodFilter label={period.label} defaultKey="all" />
@@ -64,11 +64,11 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
           <FilterSelect name="type" sp={sp} all="Semua jenis" options={Object.entries(ORDER_TYPE_LABEL)} />
           <FilterSelect name="status" sp={sp} all="Semua status" options={Object.entries(ORDER_STATUS_LABEL)} />
           <FilterSelect name="product" sp={sp} all="Semua produk" options={products.map((p) => [String(p.id), p.code])} />
-          <FilterSelect name="affiliate" sp={sp} all="Semua affiliate" options={[["none", "Tanpa affiliate"], ...affiliates.map((a) => [String(a.id), `${a.code} — ${a.name}`] as [string, string])]} />
+          <FilterSelect name="affiliate" sp={sp} all="Semua member" options={[["none", "Tanpa member"], ...affiliates.map((a) => [String(a.id), `${a.code} — ${a.name}`] as [string, string])]} />
         </FilterBar>
         <Table>
           <THead>
-            <tr><Th>No. Order</Th><Th>Pelanggan</Th><Th>Item</Th><Th>Affiliate</Th><Th className="text-right">Total</Th><Th>Status</Th><Th>Tanggal</Th></tr>
+            <tr><Th>No. Order</Th><Th>Pelanggan</Th><Th>Item</Th><Th>Member</Th><Th className="text-right">Total</Th><Th>Status</Th><Th>Tanggal</Th></tr>
           </THead>
           <tbody>
             {rows.length === 0 && <EmptyRow colSpan={7} />}

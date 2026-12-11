@@ -1,6 +1,6 @@
 export const MODULES = {
   dashboard: "Dashboard",
-  affiliate: "Affiliate",
+  affiliate: "Member",
   product: "Program",
   tracking: "Referral Tracking",
   lead: "Leads",

@@ -25,7 +25,7 @@ function Fields({ p, targets }: { p?: P; targets: Targets }) {
           </Select>
         </Field>
       )}
-      <Field label="Untuk" hint="Materi ini dipakai untuk program atau event yang mana. Di sisi affiliate, materi dikelompokkan per program/event.">
+      <Field label="Untuk" hint="Materi ini dipakai untuk program atau event yang mana. Di sisi member, materi dikelompokkan per program/event.">
         <Select name="target" defaultValue={p?.productId ? `P:${p.productId}` : p?.eventId ? `E:${p.eventId}` : ""}>
           <option value="">Umum (semua program &amp; event)</option>
           {targets.products.length > 0 && <optgroup label="Program">{targets.products.map((x) => <option key={x.id} value={`P:${x.id}`}>{x.name}</option>)}</optgroup>}
@@ -44,11 +44,11 @@ function Fields({ p, targets }: { p?: P; targets: Targets }) {
         </Field>
         {p?.kind === "POSTER" && /* eslint-disable-next-line @next/next/no-img-element */ <img src={p.url} alt="" className="mt-2 h-28 rounded-md border border-slate-200 object-cover" />}
       </div>
-      <Field label="Caption (siap salin)" hint="Teks yang bisa langsung disalin affiliate untuk posting."><Textarea name="caption" defaultValue={p?.caption ?? ""} maxLength={5000} className="min-h-[110px]" /></Field>
+      <Field label="Caption (siap salin)" hint="Teks yang bisa langsung disalin member untuk posting."><Textarea name="caption" defaultValue={p?.caption ?? ""} maxLength={5000} className="min-h-[110px]" /></Field>
       <Field label="Keterangan / panduan"><Textarea name="description" defaultValue={p?.description ?? ""} maxLength={1000} className="min-h-[70px]" /></Field>
       <label className="flex items-center gap-2 text-sm text-slate-600">
         <input type="checkbox" name="isActive" defaultChecked={p ? p.isActive : true} className="h-4 w-4 rounded border-slate-300" />
-        Tampilkan ke affiliate
+        Tampilkan ke member
       </label>
     </div>
   );

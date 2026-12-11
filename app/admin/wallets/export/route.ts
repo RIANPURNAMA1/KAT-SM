@@ -25,7 +25,7 @@ export async function GET(req: Request) {
   }
   await audit(admin, "EXPORT", "wallet", null, null, { count: rows.length });
   return xlsxResponse(`saldo-iklan-${new Date().toISOString().slice(0, 10)}`, "Saldo Iklan", [
-    { header: "Affiliate", value: (r) => r.w.affiliate.name, width: 24 },
+    { header: "Member", value: (r) => r.w.affiliate.name, width: 24 },
     { header: "Kode", value: (r) => r.w.affiliate.code },
     { header: "Status", value: (r) => r.w.affiliate.status },
     { header: "Sumber", value: (r) => r.p.code },

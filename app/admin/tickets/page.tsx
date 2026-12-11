@@ -14,7 +14,7 @@ export const metadata = { title: "Tiket" };
 
 const TABS = [
   ["types", "Jenis Tiket"],
-  ["quotas", "Kuota Affiliate"],
+  ["quotas", "Kuota Member"],
   ["sales", "Penjualan"],
   ["claims", "Klaim"],
   ["expiry", "Kedaluwarsa"],
@@ -39,10 +39,10 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Ticket Management" subtitle="Jenis tiket, kuota harga khusus affiliate, penjualan, klaim, dan laporan." />
+      <PageHeader title="Ticket Management" subtitle="Jenis tiket, kuota harga khusus member, penjualan, klaim, dan laporan." />
       <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Tiket terjual (lunas)" value={number(soldAgg._sum.quantity ?? 0)} icon={<Ticket className="h-5 w-5" />} />
-        <StatCard label="Margin affiliate" value={rupiah(soldAgg._sum.margin ?? 0)} tone="green" icon={<Wallet className="h-5 w-5" />} />
+        <StatCard label="Margin member" value={rupiah(soldAgg._sum.margin ?? 0)} tone="green" icon={<Wallet className="h-5 w-5" />} />
         <StatCard label="Kuota aktif" value={number(activeQuota)} hint={`Sisa ${number(quotaRemaining._sum.remaining ?? 0)} tiket`} tone="cyan" icon={<Boxes className="h-5 w-5" />} />
         <StatCard label="Klaim menunggu" value={number(pendingClaims)} tone="amber" icon={<Users className="h-5 w-5" />} href="/admin/tickets?tab=claims" />
       </div>
@@ -81,13 +81,13 @@ async function TypesTab({ admin, eventId, events }: { admin: CurrentAdmin; event
           </Field>
           <Field label="Nama tiket"><Input name="name" placeholder="Reguler" required /></Field>
           <Field label="Harga normal"><Input name="normalPrice" type="number" min={0} placeholder="100000" required /></Field>
-          <Field label="Harga affiliate"><Input name="affiliatePrice" type="number" min={0} placeholder="70000" required /></Field>
+          <Field label="Harga member"><Input name="affiliatePrice" type="number" min={0} placeholder="70000" required /></Field>
           <Field label="Stok"><Input name="stock" type="number" min={0} placeholder="300" required /></Field>
           <div className="md:col-span-6 flex justify-end"><SubmitButton>Tambah jenis tiket</SubmitButton></div>
         </ActionForm>
       )}
       <Table>
-        <THead><tr><Th>Jenis tiket</Th><Th>Harga normal</Th><Th>Harga affiliate</Th><Th>Stok</Th><Th>Dialokasikan</Th><Th>Terjual pusat</Th><Th>Sisa pusat</Th><Th>Status</Th><Th className="text-right">Aksi</Th></tr></THead>
+        <THead><tr><Th>Jenis tiket</Th><Th>Harga normal</Th><Th>Harga member</Th><Th>Stok</Th><Th>Dialokasikan</Th><Th>Terjual pusat</Th><Th>Sisa pusat</Th><Th>Status</Th><Th className="text-right">Aksi</Th></tr></THead>
         <tbody>
           {types.length === 0 && <EmptyRow colSpan={9} text="Belum ada jenis tiket." />}
           {types.map((t) => (
@@ -129,9 +129,9 @@ async function QuotasTab({ admin, eventId, sp }: { admin: CurrentAdmin; eventId?
     <>
       {can(admin, "ticket", "create") && (
         <ActionForm action={requestQuota} resetOnSuccess className="grid gap-3 border-b border-slate-100 p-5 md:grid-cols-4 md:items-end">
-          <Field label="Affiliate">
+          <Field label="Member">
             <Select name="affiliateId" required defaultValue="">
-              <option value="">Pilih affiliate</option>
+              <option value="">Pilih member</option>
               {affiliates.map((a) => <option key={a.id} value={a.id}>{a.code} — {a.name}</option>)}
             </Select>
           </Field>
@@ -149,9 +149,9 @@ async function QuotasTab({ admin, eventId, sp }: { admin: CurrentAdmin; eventId?
         <Alert>Kuota baru berstatus <b>Menunggu Bayar</b>. Setelah pembayaran diverifikasi di menu Pembayaran, kuota otomatis aktif dan stok pusat dialokasikan.</Alert>
       </div>
       <Table className="mt-3">
-        <THead><tr><Th>Affiliate</Th><Th>Tiket</Th><Th>Jumlah</Th><Th>Sisa</Th><Th>Harga beli / jual</Th><Th>Invoice</Th><Th>Status</Th><Th>Dibuat</Th></tr></THead>
+        <THead><tr><Th>Member</Th><Th>Tiket</Th><Th>Jumlah</Th><Th>Sisa</Th><Th>Harga beli / jual</Th><Th>Invoice</Th><Th>Status</Th><Th>Dibuat</Th></tr></THead>
         <tbody>
-          {quotas.length === 0 && <EmptyRow colSpan={8} text="Belum ada kuota affiliate." />}
+          {quotas.length === 0 && <EmptyRow colSpan={8} text="Belum ada kuota member." />}
           {quotas.map((q) => (
             <tr key={q.id}>
               <Td><Link href={`/admin/affiliates/${q.affiliateId}`} className="font-semibold text-slate-800 hover:text-brand-600">{q.affiliate.name}</Link><p className="text-xs text-slate-400">{q.affiliate.code}</p></Td>
@@ -230,7 +230,7 @@ async function ClaimsTab({ admin }: { admin: CurrentAdmin }) {
         </ActionForm>
       )}
       <Table className="mt-2">
-        <THead><tr><Th>Affiliate</Th><Th>Kuota</Th><Th>Tiket</Th><Th>Nilai klaim</Th><Th>Catatan</Th><Th>Status</Th><Th>Dibuat</Th><Th className="text-right">Aksi</Th></tr></THead>
+        <THead><tr><Th>Member</Th><Th>Kuota</Th><Th>Tiket</Th><Th>Nilai klaim</Th><Th>Catatan</Th><Th>Status</Th><Th>Dibuat</Th><Th className="text-right">Aksi</Th></tr></THead>
         <tbody>
           {claims.length === 0 && <EmptyRow colSpan={8} text="Belum ada klaim." />}
           {claims.map((c) => (
@@ -276,7 +276,7 @@ async function ExpiryTab({ admin }: { admin: CurrentAdmin }) {
         {can(admin, "ticket", "update") && <ActionButton action={runExpireQuotas} label="Proses kuota kedaluwarsa" variant="primary" size="md" confirm="Tandai semua kuota aktif dari event yang sudah berakhir sebagai kedaluwarsa?" />}
       </div>
       <Table>
-        <THead><tr><Th>Affiliate</Th><Th>Event / Tiket</Th><Th>Event berakhir</Th><Th>Sisa kuota</Th><Th>Status</Th></tr></THead>
+        <THead><tr><Th>Member</Th><Th>Event / Tiket</Th><Th>Event berakhir</Th><Th>Sisa kuota</Th><Th>Status</Th></tr></THead>
         <tbody>
           {quotas.length === 0 && <EmptyRow colSpan={5} text="Tidak ada kuota yang kedaluwarsa / perlu diproses." />}
           {quotas.map((q) => (
@@ -304,7 +304,7 @@ async function ReportTab({ eventId }: { eventId?: number }) {
     <div>
       <CardHeader title="Laporan Penjualan Tiket" subtitle="Hanya penjualan dengan pembayaran lunas." />
       <Table className="mt-3">
-        <THead><tr><Th>Event / Tiket</Th><Th>Stok</Th><Th>Dialokasikan</Th><Th>Terjual pusat</Th><Th>Terjual affiliate</Th><Th>Sisa pusat</Th><Th>Sisa kuota affiliate</Th><Th>Revenue</Th><Th>Margin affiliate</Th></tr></THead>
+        <THead><tr><Th>Event / Tiket</Th><Th>Stok</Th><Th>Dialokasikan</Th><Th>Terjual pusat</Th><Th>Terjual member</Th><Th>Sisa pusat</Th><Th>Sisa kuota member</Th><Th>Revenue</Th><Th>Margin member</Th></tr></THead>
         <tbody>
           {rows.length === 0 && <EmptyRow colSpan={9} />}
           {rows.map((r) => (

@@ -26,7 +26,7 @@ function Fields({ p }: { p?: ProductFormData }) {
       <Field label="URL pendaftaran eksternal" className="sm:col-span-2" hint="Tujuan referral link bila tidak ada landing page terbit, mis. https://bisnisdikorea.com/daftar">
         <Input name="externalUrl" type="url" defaultValue={p?.externalUrl ?? ""} placeholder="https://" />
       </Field>
-      <Field label="Thumbnail program" hint="JPG/PNG/WEBP, maks 4MB. Rasio 16:9 disarankan. Tampil di menu Program affiliate." className="sm:col-span-2">
+      <Field label="Thumbnail program" hint="JPG/PNG/WEBP, maks 4MB. Rasio 16:9 disarankan. Tampil di menu Program member." className="sm:col-span-2">
         <div className="flex items-center gap-4">
           {p?.imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element

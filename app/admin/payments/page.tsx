@@ -221,7 +221,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-medium text-slate-900">{p.order.customerName}</span>
                       {p.order.type === "TICKET_QUOTA"
-                        ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10.5px] font-semibold text-amber-700 ring-1 ring-amber-200">Affiliate</span>
+                        ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10.5px] font-semibold text-amber-700 ring-1 ring-amber-200">Member</span>
                         : <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700 ring-1 ring-emerald-200">{p.order.type === "PRODUCT" ? "Peserta program" : "Peserta event"}</span>}
                     </div>
                     <div className="text-xs text-slate-500">{[p.senderName, p.bankName].filter(Boolean).join(" · ") || `+${p.order.customerWhatsapp}`}</div>

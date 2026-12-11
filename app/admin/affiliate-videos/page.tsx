@@ -25,10 +25,10 @@ export default async function AffiliateVideosPage() {
     <>
       <PageHeader
         title="Video Sambutan"
-        subtitle="Video panduan yang wajib ditonton affiliate secara berurutan di dashboard mereka."
+        subtitle="Video panduan yang wajib ditonton member secara berurutan di dashboard mereka."
         actions={canCreate ? <CreateVideoButton cfg={cfg} /> : undefined}
       />
-      <div className="mb-4"><Alert>Affiliate menonton dari video teratas ke bawah. Video berikutnya terbuka setelah video sebelumnya selesai. Mengubah urutan atau menambah video baru langsung berlaku di dashboard affiliate.</Alert></div>
+      <div className="mb-4"><Alert>Member menonton dari video teratas ke bawah. Video berikutnya terbuka setelah video sebelumnya selesai. Mengubah urutan atau menambah video baru langsung berlaku di dashboard member.</Alert></div>
       <Card>
         <Table>
           <THead><tr><Th className="w-16">Urutan</Th><Th>Video</Th><Th>Status</Th><Th className="text-right">Selesai ditonton</Th><Th>Dibuat</Th><Th className="text-right">Aksi</Th></tr></THead>
@@ -54,7 +54,7 @@ export default async function AffiliateVideosPage() {
                         <EditVideoButton cfg={cfg} v={{ id: v.id, title: v.title, description: v.description, url: v.url, isActive: v.isActive }} />
                       </>
                     )}
-                    {canDelete && <ActionButton action={deleteVideo} fields={{ id: v.id }} label="Hapus" variant="danger" confirm={`Hapus video "${v.title}"? Progres tonton affiliate untuk video ini juga ikut terhapus.`} />}
+                    {canDelete && <ActionButton action={deleteVideo} fields={{ id: v.id }} label="Hapus" variant="danger" confirm={`Hapus video "${v.title}"? Progres tonton member untuk video ini juga ikut terhapus.`} />}
                   </div>
                 </Td>
               </tr>

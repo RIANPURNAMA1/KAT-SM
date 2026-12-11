@@ -76,7 +76,7 @@ export function RegisterForm({ terms }: { terms: string }) {
           <F label="Tanggal lahir" name="birthDate" required error={errors.birthDate}><Input name="birthDate" type="date" autoComplete="bday" aria-invalid={inv("birthDate")} className={cn(errors.birthDate && bad)} /></F>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <F label="Password" name="password" required hint="Minimal 8 karakter. Dipakai untuk login ke dashboard affiliate." error={errors.password}><Input name="password" type="password" autoComplete="new-password" aria-invalid={inv("password")} className={cn(errors.password && bad)} /></F>
+          <F label="Password" name="password" required hint="Minimal 8 karakter. Dipakai untuk login ke Member Area." error={errors.password}><Input name="password" type="password" autoComplete="new-password" aria-invalid={inv("password")} className={cn(errors.password && bad)} /></F>
           <F label="Konfirmasi password" name="password2" required error={errors.password2}><Input name="password2" type="password" autoComplete="new-password" aria-invalid={inv("password2")} className={cn(errors.password2 && bad)} /></F>
         </div>
         <F label="Alamat di Indonesia" name="address" required error={errors.address}><Textarea name="address" aria-invalid={inv("address")} className={cn("min-h-[70px]", errors.address && bad)} /></F>
@@ -103,12 +103,12 @@ export function RegisterForm({ terms }: { terms: string }) {
         <div data-field="agree">
           <label className={cn("flex items-start gap-2 text-sm", errors.agree ? "text-rose-600" : "text-slate-700")}>
             <input type="checkbox" name="agree" aria-invalid={inv("agree")} className={cn("mt-0.5 h-4 w-4 rounded border-slate-300", errors.agree && "border-rose-500 outline outline-2 outline-rose-300")} />
-            Saya menyetujui syarat dan ketentuan program affiliate KAT SM.
+            Saya menyetujui syarat dan ketentuan Member Area.
           </label>
           {errors.agree && <p role="alert" className="mt-1 text-[11.5px] font-medium text-rose-600">{errors.agree}</p>}
         </div>
         <button type="submit" disabled={pending} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-white shadow-soft transition hover:bg-primary-700 disabled:opacity-60">
-          {pending && <Loader2 className="h-4 w-4 animate-spin" />} {pending ? "Mengirim..." : "Daftar sebagai Affiliate"}
+          {pending && <Loader2 className="h-4 w-4 animate-spin" />} {pending ? "Mengirim..." : "Daftar sebagai Member"}
         </button>
         <p className="text-center text-sm text-slate-500">
           Sudah punya akun? <Link href="/login" className="font-medium text-brand-600 hover:underline">Masuk</Link>

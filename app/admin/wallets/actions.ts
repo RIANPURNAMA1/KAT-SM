@@ -16,7 +16,7 @@ export async function adjustWalletAction(_: ActionState, fd: FormData): Promise<
     const direction = str(fd.get("direction")) === "DEBIT" ? "DEBIT" : "CREDIT";
     const amount = toInt(fd.get("amount"));
     const reason = str(fd.get("reason"));
-    if (!affiliateId || !productId) throw new Error("Affiliate dan sumber produk wajib dipilih.");
+    if (!affiliateId || !productId) throw new Error("Member dan sumber produk wajib dipilih.");
     if (amount <= 0) throw new Error("Nominal harus lebih dari 0.");
     if (reason.length < 5) throw new Error("Alasan penyesuaian wajib diisi (min. 5 karakter).");
     const affiliate = await prisma.affiliate.findUniqueOrThrow({ where: { id: affiliateId }, select: { name: true } });

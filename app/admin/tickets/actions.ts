@@ -18,7 +18,7 @@ export async function saveTicketType(_: ActionState, fd: FormData): Promise<Acti
     const stock = toInt(fd.get("stock"));
     if (name.length < 2) throw new Error("Nama jenis tiket wajib diisi.");
     if (normalPrice < 0 || affiliatePrice < 0) throw new Error("Harga tidak boleh negatif.");
-    if (affiliatePrice > normalPrice) throw new Error("Harga khusus affiliate tidak boleh melebihi harga normal.");
+    if (affiliatePrice > normalPrice) throw new Error("Harga khusus member tidak boleh melebihi harga normal.");
     if (stock < 0) throw new Error("Stok tidak boleh negatif.");
     if (id) {
       const before = await prisma.ticketType.findUniqueOrThrow({ where: { id } });
@@ -57,7 +57,7 @@ export async function requestQuota(_: ActionState, fd: FormData): Promise<Action
   try {
     const admin = await requireAction("ticket", "create");
     const { order } = await createQuotaPurchase(toInt(fd.get("affiliateId")), toInt(fd.get("ticketTypeId")), toInt(fd.get("quantity")), admin);
-    return { ok: true, message: `Pengajuan kuota dibuat. Invoice ${order.orderNo} — kirim link /bayar/${order.orderNo} ke affiliate. Kuota aktif setelah pembayaran diverifikasi.` };
+    return { ok: true, message: `Pengajuan kuota dibuat. Invoice ${order.orderNo} — kirim link /bayar/${order.orderNo} ke member. Kuota aktif setelah pembayaran diverifikasi.` };
   } catch (e) {
     return fail(e);
   }

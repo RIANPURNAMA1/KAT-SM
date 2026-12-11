@@ -22,7 +22,7 @@ export default async function AffiliateProfilePage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-ink md:text-[34px]">Profil Saya</h1>
-        <p className="mt-1 text-[13px] text-ink-500 md:text-sm">Kelola foto, data diri, dan keamanan akun affiliate Anda.</p>
+        <p className="mt-1 text-[13px] text-ink-500 md:text-sm">Kelola foto, data diri, dan keamanan akun member Anda.</p>
       </div>
 
       {/* Ringkasan akun */}
@@ -31,7 +31,7 @@ export default async function AffiliateProfilePage() {
         <div className="mt-5 grid gap-2.5 border-t border-slate-100 pt-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
           {([
             [UserRound, "Nama", a.name],
-            [BadgeCheck, "Kode affiliate", a.code ?? "-"],
+            [BadgeCheck, "Kode member", a.code ?? "-"],
             [Mail, "Email (login)", a.email],
             [Phone, "WhatsApp", `+${a.whatsapp}`],
           ] as const).map(([Icon, k, v]) => (
@@ -48,7 +48,7 @@ export default async function AffiliateProfilePage() {
         {/* Data diri */}
         <Card className="p-4 sm:p-5">
           <h2 className="text-[15px] font-semibold text-ink">Data diri</h2>
-          <p className="mt-0.5 text-xs text-ink-500">Email dan kode affiliate tidak dapat diubah sendiri. Hubungi admin bila perlu.</p>
+          <p className="mt-0.5 text-xs text-ink-500">Email dan kode member tidak dapat diubah sendiri. Hubungi admin bila perlu.</p>
           <ActionForm action={updateAffiliateProfile} className="mt-4 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Nama lengkap" required className="sm:col-span-2"><Input name="name" defaultValue={a.name} required minLength={2} maxLength={150} /></Field>

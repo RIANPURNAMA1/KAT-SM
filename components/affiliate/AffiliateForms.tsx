@@ -52,9 +52,9 @@ function ProfileFields({ a }: { a?: Profile }) {
 export function CreateAffiliateButton() {
   return (
     <Modal
-      title="Tambah affiliate"
+      title="Tambah member"
       wide
-      trigger={(open) => <Button onClick={open}><Plus className="h-4 w-4" /> Tambah Affiliate</Button>}
+      trigger={(open) => <Button onClick={open}><Plus className="h-4 w-4" /> Tambah Member</Button>}
     >
       {(close) => (
         <ActionForm action={createAffiliate} onSuccess={close} className="space-y-4">
@@ -72,7 +72,7 @@ export function CreateAffiliateButton() {
 
 export function EditAffiliateButton({ a, size = "md" }: { a: Profile; size?: "sm" | "md" }) {
   return (
-    <Modal title="Ubah profil affiliate" wide trigger={(open) => <Button variant="secondary" size={size} onClick={open}><Pencil className="h-4 w-4" /> Ubah Profil</Button>}>
+    <Modal title="Ubah profil member" wide trigger={(open) => <Button variant="secondary" size={size} onClick={open}><Pencil className="h-4 w-4" /> Ubah Profil</Button>}>
       {(close) => (
         <ActionForm action={updateAffiliate} onSuccess={close} className="space-y-4">
           <input type="hidden" name="id" value={a.id} />
@@ -92,7 +92,7 @@ export function ReviewButtons({ id, canApprove, canReject, allowReject, size = "
           {(close) => (
             <ActionForm action={approveAffiliate} onSuccess={close} className="space-y-4">
               <input type="hidden" name="id" value={id} />
-              <p className="text-sm text-slate-600">Sistem akan membuat kode affiliate otomatis dan wallet saldo iklan.</p>
+              <p className="text-sm text-slate-600">Sistem akan membuat kode member otomatis dan wallet saldo iklan.</p>
               <Field label="Catatan (opsional)"><Textarea name="reason" /></Field>
               <div className="flex justify-end"><SubmitButton variant="success">Setujui</SubmitButton></div>
             </ActionForm>
@@ -117,7 +117,7 @@ export function ReviewButtons({ id, canApprove, canReject, allowReject, size = "
 export function StatusChangeButton({ id, current }: { id: number; current: string }) {
   const options = [["APPROVED", "Aktifkan (Disetujui)"], ["SUSPENDED", "Tangguhkan"], ["INACTIVE", "Nonaktifkan"]].filter(([v]) => v !== current);
   return (
-    <Modal title="Ubah status affiliate" trigger={(open) => <Button variant="secondary" onClick={open}>Ubah Status</Button>}>
+    <Modal title="Ubah status member" trigger={(open) => <Button variant="secondary" onClick={open}>Ubah Status</Button>}>
       {(close) => (
         <ActionForm action={changeAffiliateStatus} onSuccess={close} className="space-y-4">
           <input type="hidden" name="id" value={id} />
@@ -146,11 +146,11 @@ export function AffiliatePasswordButton({ id, email, size = "md" }: { id: number
     setPw(v); setPw2(v); setShow(true);
   };
   return (
-    <Modal title="Ubah password affiliate" trigger={(open) => <Button variant="secondary" size={size} onClick={open}><KeyRound className="h-4 w-4" /> Ubah Password</Button>}>
+    <Modal title="Ubah password member" trigger={(open) => <Button variant="secondary" size={size} onClick={open}><KeyRound className="h-4 w-4" /> Ubah Password</Button>}>
       {(close) => (
         <ActionForm action={setAffiliatePassword} resetOnSuccess onSuccess={() => { setPw(""); setPw2(""); setShow(false); }} className="space-y-4">
           <input type="hidden" name="id" value={id} />
-          <p className="text-sm text-slate-600">Atur password baru untuk <b>{email}</b>. Password lama langsung tidak berlaku. Sampaikan password baru secara pribadi dan sarankan affiliate menggantinya di menu Profil.</p>
+          <p className="text-sm text-slate-600">Atur password baru untuk <b>{email}</b>. Password lama langsung tidak berlaku. Sampaikan password baru secara pribadi dan sarankan member menggantinya di menu Profil.</p>
           <Field label="Password baru" hint="Minimal 8 karakter.">
             <div className="flex gap-2">
               <Input type={show ? "text" : "password"} name="password" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} required autoComplete="new-password" />

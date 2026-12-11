@@ -15,7 +15,7 @@ export function EmailSettingsForm({ s, editable }: { s: EmailForm; editable: boo
   return (
     <div className="space-y-5">
       <Card>
-        <CardHeader title="Pengaturan Email (SMTP)" subtitle="Akun pengirim untuk email notifikasi ke affiliate. Password SMTP disimpan terenkripsi." />
+        <CardHeader title="Pengaturan Email (SMTP)" subtitle="Akun pengirim untuk email notifikasi ke member. Password SMTP disimpan terenkripsi." />
         <CardBody>
           <ActionForm action={saveEmailSettingsAction} className="space-y-4">
             <fieldset disabled={!editable} className="space-y-4">

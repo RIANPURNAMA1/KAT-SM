@@ -4,18 +4,18 @@ export const metadata = { title: "Bantuan" };
 
 const FLOWS: { title: string; steps: string[] }[] = [
   {
-    title: "1. Affiliate",
+    title: "1. Member",
     steps: [
-      "Calon affiliate mendaftar melalui formulir publik /daftar-affiliate, status menjadi PENDING.",
-      "Admin Affiliate memeriksa data di menu Affiliate lalu menyetujui (APPROVE) atau menolak (REJECT). Kode affiliate dibuat otomatis saat disetujui.",
-      "Tetapkan produk (BDK/AJS) yang boleh dipromosikan; referral link unik dibuat per kombinasi affiliate dan produk.",
+      "Calon member mendaftar melalui formulir publik /daftar-member, status menjadi PENDING.",
+      "Admin Member memeriksa data di menu Member lalu menyetujui (APPROVE) atau menolak (REJECT). Kode member dibuat otomatis saat disetujui.",
+      "Tetapkan produk (BDK/AJS) yang boleh dipromosikan; referral link unik dibuat per kombinasi member dan produk.",
     ],
   },
   {
     title: "2. Referral, Leads & Atribusi",
     steps: [
       "Setiap klik referral link dicatat (visitor ID pseudonim, UTM, perangkat). Klik ulang kurang dari 30 menit atau lonjakan klik dari IP yang sama tidak dihitung.",
-      "Atribusi memakai aturan first eligible affiliate touch: affiliate valid pertama pada perjalanan pengunjung.",
+      "Atribusi memakai aturan first eligible member touch: member valid pertama pada perjalanan pengunjung.",
       "Setiap pengisi formulir menjadi lead (1 nomor WhatsApp per produk). Status follow-up dan status pembayaran dikelola terpisah.",
     ],
   },
@@ -31,7 +31,7 @@ const FLOWS: { title: string; steps: string[] }[] = [
   {
     title: "4. Saldo Iklan (Advertising Wallet)",
     steps: [
-      "Seluruh komisi BDK dan AJS masuk ke saldo iklan affiliate, dipisah per produk; tidak ada pencairan ke rekening.",
+      "Seluruh komisi BDK dan AJS masuk ke saldo iklan member, dipisah per produk; tidak ada pencairan ke rekening.",
       "Saldo dihitung dari ledger: Tersedia, lalu Dialokasikan (alokasi ke campaign), lalu Terpakai (spend). Sisa alokasi dapat dikembalikan ke saldo tersedia.",
       "Penyesuaian manual wajib disertai alasan dan tercatat di audit log.",
     ],
@@ -39,15 +39,15 @@ const FLOWS: { title: string; steps: string[] }[] = [
   {
     title: "5. Iklan",
     steps: [
-      "Buat campaign di menu Iklan & Laporan, lalu alokasikan dana dari saldo tersedia affiliate.",
+      "Buat campaign di menu Iklan & Laporan, lalu alokasikan dana dari saldo tersedia member.",
       "Input laporan secara manual. Spend otomatis mengurangi dana teralokasi. CPL, CPC, CPM, dan ROAS dihitung otomatis (N/A bila pembagi nol).",
     ],
   },
   {
     title: "6. Event, Tiket & Business Presentation",
     steps: [
-      "Admin membuat event dan jenis tiket (harga normal dan harga khusus affiliate).",
-      "Affiliate membeli kuota tiket; kuota aktif setelah pembayaran valid. Penjualan melalui link affiliate mengurangi kuota secara atomik; bila kuota habis, penjualan dialihkan ke pusat.",
+      "Admin membuat event dan jenis tiket (harga normal dan harga khusus member).",
+      "Member membeli kuota tiket; kuota aktif setelah pembayaran valid. Penjualan melalui link member mengurangi kuota secara atomik; bila kuota habis, penjualan dialihkan ke pusat.",
       "Jadwal business presentation mengelola kuota peserta, konfirmasi, kehadiran, hasil, dan follow-up.",
     ],
   },

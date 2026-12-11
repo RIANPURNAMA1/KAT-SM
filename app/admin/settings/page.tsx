@@ -66,16 +66,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                   <BankAccountsField initial={s.bank_accounts ?? ""} />
                 </Field>
                 <Field label="Instruksi pembayaran"><Textarea name="payment_instructions" defaultValue={s.payment_instructions ?? ""} /></Field>
-                <Field label="Syarat & ketentuan affiliate" hint="Ditampilkan pada formulir pendaftaran affiliate publik.">
+                <Field label="Syarat & ketentuan member" hint="Ditampilkan pada formulir pendaftaran member publik.">
                   <Textarea name="affiliate_terms" defaultValue={s.affiliate_terms ?? ""} className="min-h-[140px]" />
                 </Field>
                 <Field label="Link grup WhatsApp peserta/pembeli" hint="Muncul sebagai pop up & tombol 'Gabung grup WhatsApp' setelah pembeli mengirim bukti pembayaran."><Input name="buyer_group_url" defaultValue={s.buyer_group_url ?? ""} placeholder="https://chat.whatsapp.com/..." /></Field>
-                <Field label="Link grup KAT SM (affiliate)" hint="Tombol 'Gabung Grup KAT SM' di dashboard affiliate. Contoh: link grup WhatsApp/Telegram."><Input name="affiliate_group_url" defaultValue={s.affiliate_group_url ?? ""} placeholder="https://chat.whatsapp.com/..." /></Field>
-                <Field label="Link E-Form Enagic (affiliate)" hint="Tombol 'E-Form Enagic' di menu cepat dashboard affiliate."><Input name="affiliate_eform_url" defaultValue={s.affiliate_eform_url ?? ""} placeholder="https://..." /></Field>
-                <Field label="Link Enagic Rank (affiliate)" hint="Tombol 'Enagic Rank' di menu cepat dashboard affiliate."><Input name="affiliate_rank_url" defaultValue={s.affiliate_rank_url ?? ""} placeholder="https://..." /></Field>
-                <Field label="Link bank materi (affiliate)" hint="Tombol 'SM-Class' di menu cepat, mis. folder Google Drive."><Input name="affiliate_materials_url" defaultValue={s.affiliate_materials_url ?? ""} placeholder="https://drive.google.com/..." /></Field>
+                <Field label="Link grup KAT SM (member)" hint="Tombol 'Gabung Grup KAT SM' di dashboard member. Contoh: link grup WhatsApp/Telegram."><Input name="affiliate_group_url" defaultValue={s.affiliate_group_url ?? ""} placeholder="https://chat.whatsapp.com/..." /></Field>
+                <Field label="Link E-Form Enagic (member)" hint="Tombol 'E-Form Enagic' di menu cepat dashboard member."><Input name="affiliate_eform_url" defaultValue={s.affiliate_eform_url ?? ""} placeholder="https://..." /></Field>
+                <Field label="Link Enagic Rank (member)" hint="Tombol 'Enagic Rank' di menu cepat dashboard member."><Input name="affiliate_rank_url" defaultValue={s.affiliate_rank_url ?? ""} placeholder="https://..." /></Field>
+                <Field label="Link bank materi (member)" hint="Tombol 'SM-Class' di menu cepat, mis. folder Google Drive."><Input name="affiliate_materials_url" defaultValue={s.affiliate_materials_url ?? ""} placeholder="https://drive.google.com/..." /></Field>
                 <div className="space-y-3 rounded-md border border-slate-200 p-3">
-                  <p className="text-xs font-semibold text-ink-700">Upload video affiliate</p>
+                  <p className="text-xs font-semibold text-ink-700">Upload video member</p>
                   <label className="flex items-center gap-2 text-sm text-slate-600">
                     <input type="checkbox" name="video_upload_enabled" defaultChecked={vcfg.enabled} className="h-4 w-4 rounded border-slate-300" />
                     Izinkan upload file video (jika dimatikan, hanya link video yang bisa dipakai)
@@ -87,8 +87,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                     ))}
                   </div>
                 </div>
-                <Field label="Link Telegram Bank Konten (affiliate)" hint="Tombol 'Bank Konten' di menu Tools Marketing affiliate."><Input name="content_bank_telegram_url" defaultValue={s.content_bank_telegram_url ?? ""} placeholder="https://t.me/..." /></Field>
-                <Field label="Kebijakan tiket kedaluwarsa" hint="Perlakuan kuota tiket affiliate yang belum terjual saat event berakhir.">
+                <Field label="Link Telegram Bank Konten (member)" hint="Tombol 'Bank Konten' di menu Tools Marketing member."><Input name="content_bank_telegram_url" defaultValue={s.content_bank_telegram_url ?? ""} placeholder="https://t.me/..." /></Field>
+                <Field label="Kebijakan tiket kedaluwarsa" hint="Perlakuan kuota tiket member yang belum terjual saat event berakhir.">
                   <Select name="ticket_expiry_policy" defaultValue={s.ticket_expiry_policy ?? "FORFEIT"}>
                     <option value="FORFEIT">Hangus (tidak dikembalikan)</option>
                     <option value="RETURN_TO_CENTRAL">Dikembalikan ke stok pusat</option>

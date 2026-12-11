@@ -274,7 +274,7 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
           <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-xs font-bold text-white ring-2 ring-white">{photoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : initials}</span>
           <span className="text-left leading-tight">
             <span className="block text-sm font-semibold text-ink">{name}</span>
-            <span className="block text-xs text-ink-500">Affiliate{code ? ` · ${code}` : ""}</span>
+            <span className="block text-xs text-ink-500">Member{code ? ` · ${code}` : ""}</span>
           </span>
         </Link>
       </header>

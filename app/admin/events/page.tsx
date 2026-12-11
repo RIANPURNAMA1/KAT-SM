@@ -80,10 +80,10 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                 <Td>
                   <div className="flex items-center justify-end gap-1.5">
                     {can(admin, "event", "update") && e.status === "DRAFT" && (
-                      <ActionButton action={setEventStatus} fields={{ id: e.id, status: "PUBLISHED" }} label="Publikasikan" variant="success" confirm={`Publikasikan "${e.name}"? Event akan tampil untuk umum dan affiliate.`} confirmLabel="Publikasikan" />
+                      <ActionButton action={setEventStatus} fields={{ id: e.id, status: "PUBLISHED" }} label="Publikasikan" variant="success" confirm={`Publikasikan "${e.name}"? Event akan tampil untuk umum dan member.`} confirmLabel="Publikasikan" />
                     )}
                     {can(admin, "event", "update") && e.status === "PUBLISHED" && (
-                      <ActionButton action={setEventStatus} fields={{ id: e.id, status: "DRAFT" }} label="Jadikan Draft" confirm={`Jadikan "${e.name}" draft? Event disembunyikan dari umum dan affiliate.`} confirmLabel="Jadikan Draft" />
+                      <ActionButton action={setEventStatus} fields={{ id: e.id, status: "DRAFT" }} label="Jadikan Draft" confirm={`Jadikan "${e.name}" draft? Event disembunyikan dari umum dan member.`} confirmLabel="Jadikan Draft" />
                     )}
                     <LinkButton href={`/admin/events/${e.id}`} variant="secondary" size="sm"><Eye className="h-3.5 w-3.5" /> Detail</LinkButton>
                     {can(admin, "event", "update") && <LinkButton href={`/admin/events/${e.id}/edit`} variant="secondary" size="sm"><Pencil className="h-3.5 w-3.5" /> Ubah</LinkButton>}

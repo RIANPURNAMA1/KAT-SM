@@ -63,7 +63,7 @@ export default async function CampaignDetail({ params }: { params: Promise<{ id:
           <CardBody className="space-y-4">
             <DescList items={[
               ["Anggaran rencana", rupiah(c.budget)],
-              ["Saldo tersedia affiliate", rupiah(bal?.available ?? 0)],
+              ["Saldo tersedia member", rupiah(bal?.available ?? 0)],
               ["Dialokasikan", rupiah(alloc.allocated)],
               ["Terpakai (spend)", rupiah(alloc.spent)],
               ["Dikembalikan", rupiah(alloc.returned)],

@@ -33,9 +33,9 @@ export function CampaignModal({ affiliates, products, initial }: {
         <ActionForm action={saveCampaign} onSuccess={close} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {v.id && <input type="hidden" name="id" value={v.id} />}
           <Field label="Nama campaign" required className="sm:col-span-2"><Input name="name" defaultValue={v.name} required /></Field>
-          <Field label="Affiliate" required>
+          <Field label="Member" required>
             <Select name="affiliateId" defaultValue={v.affiliateId ?? ""} required>
-              <option value="">Pilih affiliate</option>
+              <option value="">Pilih member</option>
               {affiliates.map((a) => <option key={a.id} value={a.id}>{a.code} — {a.name}</option>)}
             </Select>
           </Field>

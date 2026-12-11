@@ -44,7 +44,7 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
     <>
       <PageHeader
         title="Iklan & Laporan"
-        subtitle="Campaign iklan affiliate, alokasi saldo iklan, dan performa (input manual)."
+        subtitle="Campaign iklan member, alokasi saldo iklan, dan performa (input manual)."
         actions={
           <>
             {can(admin, "ads", "export") && <a href={`/api/export/advertising?period=all`} className="inline-flex h-10 items-center rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">Ekspor</a>}
@@ -61,15 +61,15 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
       </div>
 
       <Card>
-        <FilterBar sp={sp} placeholder="Cari campaign / affiliate...">
-          <FilterSelect name="affiliateId" sp={sp} all="Semua affiliate" options={affiliates.map((a) => [String(a.id), `${a.code} — ${a.name}`])} />
+        <FilterBar sp={sp} placeholder="Cari campaign / member...">
+          <FilterSelect name="affiliateId" sp={sp} all="Semua member" options={affiliates.map((a) => [String(a.id), `${a.code} — ${a.name}`])} />
           <FilterSelect name="productId" sp={sp} all="Semua produk" options={products.map((p) => [String(p.id), p.code])} />
           <FilterSelect name="platform" sp={sp} all="Semua platform" options={Object.entries(PLATFORM_LABEL)} />
           <FilterSelect name="status" sp={sp} all="Semua status" options={Object.entries(CAMPAIGN_STATUS_LABEL)} />
         </FilterBar>
         <Table>
           <THead>
-            <tr><Th>Campaign</Th><Th>Affiliate</Th><Th>Platform</Th><Th>Periode</Th><Th className="text-right">Anggaran</Th><Th className="text-right">Spend</Th><Th className="text-right">Leads</Th><Th className="text-right">CPL</Th><Th className="text-right">ROAS</Th><Th>Status</Th></tr>
+            <tr><Th>Campaign</Th><Th>Member</Th><Th>Platform</Th><Th>Periode</Th><Th className="text-right">Anggaran</Th><Th className="text-right">Spend</Th><Th className="text-right">Leads</Th><Th className="text-right">CPL</Th><Th className="text-right">ROAS</Th><Th>Status</Th></tr>
           </THead>
           <tbody>
             {campaigns.length === 0 && <EmptyRow colSpan={10} text="Belum ada campaign." />}

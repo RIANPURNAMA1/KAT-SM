@@ -24,7 +24,7 @@ export async function createQuotaPurchase(affiliateId: number, ticketTypeId: num
   if (!Number.isInteger(quantity) || quantity <= 0) throw new Error("Jumlah tiket harus > 0.");
   return prisma.$transaction(async (tx) => {
     const aff = await tx.affiliate.findUniqueOrThrow({ where: { id: affiliateId } });
-    if (aff.status !== "APPROVED") throw new Error("Hanya affiliate berstatus APPROVED yang dapat membeli kuota.");
+    if (aff.status !== "APPROVED") throw new Error("Hanya member berstatus APPROVED yang dapat membeli kuota.");
     const tt = await tx.ticketType.findUniqueOrThrow({ where: { id: ticketTypeId }, include: { event: true } });
     if (!tt.isActive) throw new Error("Jenis tiket tidak aktif.");
     if (tt.event.status !== "PUBLISHED" && tt.event.status !== "DRAFT") throw new Error("Event tidak lagi menerima penjualan.");
@@ -35,7 +35,7 @@ export async function createQuotaPurchase(affiliateId: number, ticketTypeId: num
       const [pool, backlog] = await Promise.all([poolAvailable(tt.id, affiliateId, tx), waitlistBacklog(affiliateId, tt.id, tx)]);
       if (backlog <= 0) throw new Error("Anda belum punya pembeli di waiting list untuk jenis tiket ini.");
       if (quantity > backlog) throw new Error(`Jumlah melebihi waiting list Anda (${backlog} tiket).`);
-      if (quantity > pool) throw new Error(`Sisa tiket affiliate lain tinggal ${pool}.`);
+      if (quantity > pool) throw new Error(`Sisa tiket member lain tinggal ${pool}.`);
     } else if (centralAvailable(tt) < quantity) throw new Error(`Stok pusat tidak cukup (tersedia ${centralAvailable(tt)}).`);
     const total = tt.affiliatePrice * quantity;
     const order = await tx.order.create({
@@ -280,11 +280,11 @@ export async function claimEventSaldo(affiliateId: number, eventId: number) {
   let made = 0;
   let lastError = "";
   for (const q of quotas) {
-    try { await createClaim(q.id, "Klaim diajukan affiliate setelah event selesai.", null); made++; }
+    try { await createClaim(q.id, "Klaim diajukan member setelah event selesai.", null); made++; }
     catch (e) { lastError = e instanceof Error ? e.message : "Gagal."; }
   }
   if (made === 0) throw new Error(lastError || "Tidak ada klaim yang dibuat.");
-  await notify("COMMISSION", "Klaim saldo event baru", `Affiliate mengajukan klaim saldo event "${event.name}".`, "/admin/tickets?tab=claims");
+  await notify("COMMISSION", "Klaim saldo event baru", `Member mengajukan klaim saldo event "${event.name}".`, "/admin/tickets?tab=claims");
   return made;
 }
 

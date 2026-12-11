@@ -33,8 +33,8 @@ function CourseFields({ c }: { c?: C }) {
           </div>
         </div>
       </div>
-      <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" name="isActive" defaultChecked={c ? c.isActive : true} className="h-4 w-4 rounded border-slate-300" /> Tampilkan ke affiliate</label>
-      <label className="flex items-start gap-2 text-sm text-slate-600"><input type="checkbox" name="requireSequence" defaultChecked={c ? c.requireSequence !== false : true} className="mt-0.5 h-4 w-4 rounded border-slate-300" /> <span>Wajib berurutan<span className="block text-xs text-slate-400">Affiliate harus menonton video sampai selesai sebelum video berikutnya terbuka. Urutan mengikuti daftar video di bawah.</span></span></label>
+      <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" name="isActive" defaultChecked={c ? c.isActive : true} className="h-4 w-4 rounded border-slate-300" /> Tampilkan ke member</label>
+      <label className="flex items-start gap-2 text-sm text-slate-600"><input type="checkbox" name="requireSequence" defaultChecked={c ? c.requireSequence !== false : true} className="mt-0.5 h-4 w-4 rounded border-slate-300" /> <span>Wajib berurutan<span className="block text-xs text-slate-400">Member harus menonton video sampai selesai sebelum video berikutnya terbuka. Urutan mengikuti daftar video di bawah.</span></span></label>
     </div>
   );
 }

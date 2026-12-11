@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   });
   const [stats, balances] = await Promise.all([affiliateStats(rows.map((r) => r.id)), getBalancesByAffiliate()]);
   await audit(admin, "EXPORT", "affiliate", null, null, { count: rows.length, filter: sp });
-  return xlsxResponse(`affiliate-${new Date().toISOString().slice(0, 10)}`, "Affiliate", [
+  return xlsxResponse(`affiliate-${new Date().toISOString().slice(0, 10)}`, "Member", [
     { header: "Kode", value: (r) => r.code },
     { header: "Nama", value: (r) => r.name, width: 28 },
     { header: "WhatsApp", value: (r) => r.whatsapp, width: 16 },

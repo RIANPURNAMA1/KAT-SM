@@ -263,7 +263,7 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
           {pool.length === 0 && <Card className="p-4 text-center text-xs text-slate-500">Belum ada jenis tiket aktif.</Card>}
           <div className="grid gap-3 md:grid-cols-2">
             {pool.map((t) => {
-              const reason = ended ? "Event sudah berakhir." : !poolOpen ? `Pembelian sisa tiket dibuka ${poolOpenLabel(event)}.` : t.pool <= 0 ? "Belum ada sisa tiket dari affiliate lain." : "Anda belum punya pembeli di waiting list untuk tiket ini.";
+              const reason = ended ? "Event sudah berakhir." : !poolOpen ? `Pembelian sisa tiket dibuka ${poolOpenLabel(event)}.` : t.pool <= 0 ? "Belum ada sisa tiket dari member lain." : "Anda belum punya pembeli di waiting list untuk tiket ini.";
               return <TicketCard key={t.id} id={t.id} name={t.name} normalPrice={t.normalPrice} affiliatePrice={t.price} stock={t.pool} activeQuota={0} canBuy={!ended} pool={{ backlog: t.backlog, max: ended || !poolOpen ? 0 : t.max, reason }} />;
             })}
           </div>

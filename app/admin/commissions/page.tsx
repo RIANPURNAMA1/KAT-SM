@@ -37,7 +37,7 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
     <>
       <PageHeader
         title="Komisi"
-        subtitle="Komisi dihitung otomatis dari transaksi PAID dan langsung masuk ke saldo iklan affiliate."
+        subtitle="Komisi dihitung otomatis dari transaksi PAID dan langsung masuk ke saldo iklan member."
         actions={
           <>
             <PeriodFilter label={period.label} defaultKey="all" />
@@ -67,15 +67,15 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
       </div>
 
       <Card>
-        <FilterBar sp={sp} placeholder="Cari no. order, pelanggan, affiliate...">
-          <FilterSelect name="affiliate" sp={sp} all="Semua affiliate" options={affiliates.map((a) => [String(a.id), `${a.code} — ${a.name}`])} />
+        <FilterBar sp={sp} placeholder="Cari no. order, pelanggan, member...">
+          <FilterSelect name="affiliate" sp={sp} all="Semua member" options={affiliates.map((a) => [String(a.id), `${a.code} — ${a.name}`])} />
           <FilterSelect name="product" sp={sp} all="Semua produk" options={products.map((p) => [String(p.id), p.code])} />
           <FilterSelect name="status" sp={sp} all="Semua status" options={[["CREDITED", "Aktif (dikreditkan)"], ["REVERSED", "Dibalik"]]} />
         </FilterBar>
         <Table>
           <THead>
             <tr>
-              <Th>Order</Th><Th>Affiliate</Th><Th>Produk</Th><Th>Dasar</Th><Th className="text-right">Nilai Dasar</Th>
+              <Th>Order</Th><Th>Member</Th><Th>Produk</Th><Th>Dasar</Th><Th className="text-right">Nilai Dasar</Th>
               <Th className="text-right">%</Th><Th className="text-right">Komisi</Th><Th>Atribusi</Th><Th>Status</Th><Th>Tanggal</Th>
             </tr>
           </THead>

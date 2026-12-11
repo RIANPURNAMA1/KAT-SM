@@ -99,7 +99,7 @@ export default async function PresentationDetail({ params }: { params: Promise<{
             <Field label="Nama"><Input name="name" required /></Field>
             <Field label="WhatsApp"><Input name="whatsapp" required placeholder="08xxxxxxxxxx" /></Field>
             <Field label="Email"><Input name="email" type="email" /></Field>
-            <Field label="Affiliate sumber">
+            <Field label="Member sumber">
               <Select name="affiliateId" defaultValue="">
                 <option value="">— Tidak ada —</option>
                 {affiliates.map((a) => <option key={a.id} value={a.id}>{a.code} — {a.name}</option>)}
@@ -110,7 +110,7 @@ export default async function PresentationDetail({ params }: { params: Promise<{
           </ActionForm>
         )}
         <Table className="mt-4">
-          <THead><tr><Th>Peserta</Th><Th>Affiliate / Lead</Th><Th>Status</Th><Th>Hasil</Th><Th>Follow-up</Th><Th className="text-right">Aksi</Th></tr></THead>
+          <THead><tr><Th>Peserta</Th><Th>Member / Lead</Th><Th>Status</Th><Th>Hasil</Th><Th>Follow-up</Th><Th className="text-right">Aksi</Th></tr></THead>
           <tbody>
             {b.length === 0 && <EmptyRow colSpan={6} text="Belum ada peserta." />}
             {b.map((x) => (

@@ -71,11 +71,11 @@ export default async function LeadDetail({ params }: { params: Promise<{ id: str
           </Card>
 
           <Card>
-            <CardHeader title="Atribusi Affiliate" subtitle="Aturan atribusi disimpan per lead agar perubahan kebijakan tidak mengubah data lama." />
+            <CardHeader title="Atribusi Member" subtitle="Aturan atribusi disimpan per lead agar perubahan kebijakan tidak mengubah data lama." />
             <CardBody>
               <DescList
                 items={[
-                  ["Affiliate sumber", lead.affiliate ? <Link className="text-brand-600 hover:underline" href={`/admin/affiliates/${lead.affiliate.id}`}>{lead.affiliate.name} ({lead.affiliate.code})</Link> : "Tidak ada (langsung ke pusat)"],
+                  ["Member sumber", lead.affiliate ? <Link className="text-brand-600 hover:underline" href={`/admin/affiliates/${lead.affiliate.id}`}>{lead.affiliate.name} ({lead.affiliate.code})</Link> : "Tidak ada (langsung ke pusat)"],
                   ["Kode referral", lead.referralCode ?? "-"],
                   ["Aturan atribusi", <Badge key="r" tone="blue">{lead.attributionRule}</Badge>],
                   ["Visitor ID (pseudonim)", <span key="v" className="font-mono text-xs">{lead.visitorId ?? "-"}</span>],

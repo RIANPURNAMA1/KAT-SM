@@ -7,7 +7,7 @@ const interUi = Inter({ subsets: ["latin"], variable: "--font-inter", display: "
 
 export const metadata: Metadata = {
   title: { default: "KAT SM", template: "%s · KAT SM" },
-  description: "KAT SM — Centralized Affiliate & Business Management System",
+  description: "KAT SM — Centralized Member & Business Management System",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

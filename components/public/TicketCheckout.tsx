@@ -155,7 +155,7 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
               <div className="flex justify-between"><span>Harga tiket</span><span>{rp(cur?.price ?? 0)}</span></div>
             </div>
             <div className="flex items-center justify-between border-t border-slate-200 pt-3"><span className="font-semibold text-slate-900">Total</span><span className="text-xl font-bold text-primary">{rp(total)}</span></div>
-            {via && <p className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-500">Melalui affiliate <b className="text-slate-700">{via}</b></p>}
+            {via && <p className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-500">Melalui member <b className="text-slate-700">{via}</b></p>}
           </div>
           <div className="space-y-3 rounded-b-lg bg-slate-50 px-5 py-4">
             <SubmitButton className="w-full" size="lg" pendingText="Membuat invoice..." disabled={!cur || cur.available <= 0}><Lock className="h-4 w-4" /> Lanjut ke pembayaran</SubmitButton>

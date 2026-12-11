@@ -50,7 +50,7 @@ export function TicketCard({ id, name, normalPrice, affiliatePrice, stock, activ
             <p className="text-xs font-semibold">{rp(normalPrice)}</p>
           </div>
         </div>
-        <p className="relative mt-2 inline-flex items-center rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium text-white/90">{pool ? `Sisa tiket affiliate lain ${new Intl.NumberFormat("id-ID").format(stock)} · waiting list Anda ${pool.backlog}` : `Stok tersedia ${new Intl.NumberFormat("id-ID").format(stock)}${activeQuota > 0 ? ` · kuota aktif Anda ${activeQuota}` : ""}`}</p>
+        <p className="relative mt-2 inline-flex items-center rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium text-white/90">{pool ? `Sisa tiket member lain ${new Intl.NumberFormat("id-ID").format(stock)} · waiting list Anda ${pool.backlog}` : `Stok tersedia ${new Intl.NumberFormat("id-ID").format(stock)}${activeQuota > 0 ? ` · kuota aktif Anda ${activeQuota}` : ""}`}</p>
       </div>
 
       {/* Bagian bawah (stub) dengan garis sobekan */}

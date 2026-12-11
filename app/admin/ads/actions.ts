@@ -32,7 +32,7 @@ export async function saveCampaign(_: ActionState, fd: FormData): Promise<Action
     if (endDate && endDate < startDate) throw new Error("Tanggal selesai harus setelah tanggal mulai.");
     if (budget < 0) throw new Error("Anggaran tidak valid.");
     const aff = await prisma.affiliate.findUnique({ where: { id: affiliateId } });
-    if (!aff || aff.status !== "APPROVED") throw new Error("Affiliate harus berstatus APPROVED.");
+    if (!aff || aff.status !== "APPROVED") throw new Error("Member harus berstatus APPROVED.");
     const product = await prisma.product.findUnique({ where: { id: productId } });
     if (!product) throw new Error("Produk tidak ditemukan.");
 

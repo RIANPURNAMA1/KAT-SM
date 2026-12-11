@@ -50,7 +50,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
                       {i < lessons.length - 1 && <ActionButton action={moveLesson} fields={{ id: l.id, dir: "down" }} label={<ArrowDown className="h-3.5 w-3.5" />} />}
                       <EditLessonButton cfg={cfg} l={{ id: l.id, title: l.title, description: l.description, url: l.url, durationMin: l.durationMin, isActive: l.isActive }} />
                     </>)}
-                    {canDelete && <ActionButton action={deleteLesson} fields={{ id: l.id }} label="Hapus" variant="danger" confirm={`Hapus video "${l.title}"? Progres tonton affiliate untuk video ini ikut terhapus.`} />}
+                    {canDelete && <ActionButton action={deleteLesson} fields={{ id: l.id }} label="Hapus" variant="danger" confirm={`Hapus video "${l.title}"? Progres tonton member untuk video ini ikut terhapus.`} />}
                   </div>
                 </Td>
               </tr>
@@ -61,7 +61,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
 
       <Card className="mt-5 p-5">
         <h2 className="text-[15px] font-semibold text-slate-900">Berkas materi</h2>
-        <p className="mt-0.5 text-xs text-slate-500">Dokumen pendukung kelas (PDF, Word, Excel, PowerPoint) yang bisa diunduh affiliate di halaman kelas.</p>
+        <p className="mt-0.5 text-xs text-slate-500">Dokumen pendukung kelas (PDF, Word, Excel, PowerPoint) yang bisa diunduh member di halaman kelas.</p>
         {canCreate && <div className="mt-3"><CourseFileUploader courseId={course.id} /></div>}
         <ul className="mt-3 divide-y divide-slate-100">
           {course.files.length === 0 && <li className="py-4 text-center text-xs text-slate-400">Belum ada berkas.</li>}

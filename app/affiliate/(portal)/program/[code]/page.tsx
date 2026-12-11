@@ -239,7 +239,7 @@ export default async function ProgramDetail({ params, searchParams }: { params: 
               ))}
             </tbody>
           </Table>
-          <p className="mt-2 text-[11px] text-slate-400">Pendaftar dikenali dari link affiliate Anda (kode referral di form BDK), atau dari kecocokan WhatsApp/email dengan lead Anda.</p>
+          <p className="mt-2 text-[11px] text-slate-400">Pendaftar dikenali dari link member Anda (kode referral di form BDK), atau dari kecocokan WhatsApp/email dengan lead Anda.</p>
         </Card>
       ) : (
       <Card className="p-4">

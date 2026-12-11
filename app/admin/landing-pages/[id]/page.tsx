@@ -42,7 +42,7 @@ export default async function EditLandingPage({ params }: { params: Promise<{ id
         <span className="text-xs font-semibold text-slate-500">URL publik</span>
         <code className="min-w-0 flex-1 truncate rounded-lg bg-slate-50 px-2 py-1.5 text-xs text-slate-700">{url}</code>
         <CopyButton text={url} />
-        <span className="text-xs text-slate-400">Affiliate: tambahkan <code>?ref=KODE</code> · Dipublikasikan {fmtDateTime(page.publishedAt)}</span>
+        <span className="text-xs text-slate-400">Member: tambahkan <code>?ref=KODE</code> · Dipublikasikan {fmtDateTime(page.publishedAt)}</span>
       </Card>
       {canUpdate ? <LandingForm page={page} /> : <Card className="p-5 text-sm text-slate-500">Anda hanya memiliki akses lihat.</Card>}
     </>

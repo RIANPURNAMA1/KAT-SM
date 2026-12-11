@@ -93,7 +93,7 @@ export default async function EventParticipantsPage({ params, searchParams }: { 
                   <Td className="min-w-[200px] max-w-xs text-xs">{p.motivation ?? "-"}</Td>
                   {customLabels.map((l) => <Td key={l} className="min-w-[120px] max-w-xs text-xs">{ex.get(l) ?? "-"}</Td>)}
                   <Td><code className="text-xs">{p.ticketCode ?? "-"}</code></Td>
-                  <Td className="whitespace-nowrap text-xs">{p.affiliateId ? affName.get(p.affiliateId) ?? `Affiliate #${p.affiliateId}` : "Pusat"}</Td>
+                  <Td className="whitespace-nowrap text-xs">{p.affiliateId ? affName.get(p.affiliateId) ?? `Member #${p.affiliateId}` : "Pusat"}</Td>
                   <Td className="whitespace-nowrap text-xs">{fmtDateTime(p.createdAt)}</Td>
                   <Td><StatusBadge status={p.status === "REGISTERED" ? "BOOKED" : p.status} label={PARTICIPANT_STATUS_LABEL[p.status]} /></Td>
                   <Td className="text-right">

@@ -22,7 +22,7 @@ export default async function PromoMaterialsPage() {
 
   return (
     <>
-      <PageHeader title="Amunisi Promosi" subtitle="Video & poster promosi beserta caption dan keterangannya, tampil di Tools Marketing affiliate." actions={canCreate ? <CreatePromoButton targets={targets} /> : undefined} />
+      <PageHeader title="Amunisi Promosi" subtitle="Video & poster promosi beserta caption dan keterangannya, tampil di Tools Marketing member." actions={canCreate ? <CreatePromoButton targets={targets} /> : undefined} />
       <div className="mb-4"><Alert>Link Telegram Bank Konten diatur di menu Pengaturan.</Alert></div>
       <Card>
         <Table>

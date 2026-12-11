@@ -40,7 +40,7 @@ export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionSta
       for (const t of tickets) {
         if (t.name.length < 2) throw new Error("Nama jenis tiket wajib diisi.");
         if (!(t.normalPrice >= 1000 && t.normalPrice <= 100_000_000)) throw new Error(`Harga normal tiket "${t.name}" harus Rp1.000–Rp100.000.000.`);
-        if (!(t.affiliatePrice >= 0) || t.affiliatePrice > t.normalPrice) throw new Error(`Harga affiliate tiket "${t.name}" tidak boleh melebihi harga normal.`);
+        if (!(t.affiliatePrice >= 0) || t.affiliatePrice > t.normalPrice) throw new Error(`Harga member tiket "${t.name}" tidak boleh melebihi harga normal.`);
         if (!(t.stock >= 1)) throw new Error(`Stok tiket "${t.name}" minimal 1.`);
       }
     }

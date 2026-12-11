@@ -32,7 +32,7 @@ Login awal memakai `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` dari `.env`. **Seg
 app/
   admin/...            Dashboard admin (semua modul)
   login, lupa-password, reset-password/[token]
-  daftar-affiliate     Form publik pendaftaran affiliate
+  daftar-member        Form publik pendaftaran member
   r/[code]/[product]   Referral link → catat kunjungan → redirect
   p/[slug]             Landing page publik (template)
   tiket/[slug]         Pembelian tiket publik (kuota affiliate / pusat)

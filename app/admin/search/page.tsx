@@ -62,12 +62,12 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="Pencarian" subtitle={q ? `Hasil untuk "${q}"` : "Cari affiliate, leads, order, atau event."} />
-      <Card className="mb-5"><FilterBar sp={sp} placeholder="Nama, WhatsApp, email, kode affiliate, no. order..." /></Card>
+      <PageHeader title="Pencarian" subtitle={q ? `Hasil untuk "${q}"` : "Cari member, leads, order, atau event."} />
+      <Card className="mb-5"><FilterBar sp={sp} placeholder="Nama, WhatsApp, email, kode member, no. order..." /></Card>
       {q.length > 0 && !ok && <p className="text-sm text-slate-500">Masukkan minimal 2 karakter.</p>}
       {ok && total === 0 && <Card className="p-10 text-center text-sm text-slate-400">Tidak ada hasil.</Card>}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <Section title="Affiliate" count={affiliates.length}>
+        <Section title="Member" count={affiliates.length}>
           {affiliates.map((a) => <Item key={a.id} href={`/admin/affiliates/${a.id}`} title={a.name} sub={`${a.code ?? "belum berkode"} · ${a.whatsapp} · ${a.email}`} right={<StatusBadge status={a.status} />} />)}
         </Section>
         <Section title="Leads" count={leads.length}>

@@ -60,7 +60,7 @@ export async function registerAffiliate(_: RegisterState, fd: FormData): Promise
         const emailDup = dups.some((d) => d.email === email);
         const waDup = dups.some((d) => d.whatsapp === whatsapp);
         const hasAccount = dups.some((d) => d.passwordHash);
-        const msg = hasAccount ? "sudah memiliki akun. Silakan masuk di halaman login." : "sudah terdaftar sebagai affiliate.";
+        const msg = hasAccount ? "sudah memiliki akun. Silakan masuk di halaman login." : "sudah terdaftar sebagai member.";
         const e2: Record<string, string> = {};
         if (emailDup) e2.email = `Email ini ${msg}`;
         if (waDup) e2.whatsapp = `Nomor WhatsApp ini ${msg}`;
@@ -79,7 +79,7 @@ export async function registerAffiliate(_: RegisterState, fd: FormData): Promise
         },
       });
       await audit(null, "AFFILIATE_REGISTERED", "affiliate", a.id, null, { name, gender });
-      await notify("AFFILIATE_NEW", "Pendaftaran affiliate baru", `${name} mendaftar sebagai affiliate.`, `/admin/affiliates/${a.id}`);
+      await notify("AFFILIATE_NEW", "Pendaftaran member baru", `${name} mendaftar sebagai member.`, `/admin/affiliates/${a.id}`);
       affiliateId = a.id;
       regName = name;
       // Notifikasi email/WhatsApp (bila diaktifkan di Pengaturan); gagal kirim tidak menggagalkan pendaftaran.

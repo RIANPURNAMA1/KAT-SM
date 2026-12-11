@@ -60,7 +60,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Kota"><Input name="city" /></Field>
-                  <Field label="Kode affiliate" hint="Opsional, mis. AFF001"><Input name="referralCode" /></Field>
+                  <Field label="Kode member" hint="Opsional, mis. AFF001"><Input name="referralCode" /></Field>
                 </div>
                 <label className="flex items-center gap-2 text-sm text-slate-700">
                   <input type="checkbox" name="createOrder" defaultChecked className="h-4 w-4 rounded border-slate-300" />
@@ -82,14 +82,14 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       <Card>
         <FilterBar sp={sp} placeholder="Cari nama, WhatsApp, email, kode referral...">
           <FilterSelect name="product" sp={sp} all="Semua produk" options={products.map((p) => [String(p.id), p.code])} />
-          <FilterSelect name="affiliate" sp={sp} all="Semua affiliate" options={[["none", "Tanpa affiliate"], ...affiliates.map((a) => [String(a.id), `${a.code} — ${a.name}`] as [string, string])]} />
+          <FilterSelect name="affiliate" sp={sp} all="Semua member" options={[["none", "Tanpa member"], ...affiliates.map((a) => [String(a.id), `${a.code} — ${a.name}`] as [string, string])]} />
           <FilterSelect name="followUp" sp={sp} all="Status follow-up" options={Object.entries(FOLLOW_UP_LABEL)} />
           <FilterSelect name="payment" sp={sp} all="Status bayar" options={Object.entries(LEAD_PAY_LABEL)} />
         </FilterBar>
         <Table>
           <THead>
             <tr>
-              <Th>Lead</Th><Th>Produk</Th><Th>Affiliate</Th><Th>Sumber</Th><Th>Follow-up</Th><Th>Pembayaran</Th><Th>Tanggal</Th>
+              <Th>Lead</Th><Th>Produk</Th><Th>Member</Th><Th>Sumber</Th><Th>Follow-up</Th><Th>Pembayaran</Th><Th>Tanggal</Th>
             </tr>
           </THead>
           <tbody>

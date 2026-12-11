@@ -89,7 +89,7 @@ async function activatePoolQuota(
   });
   const total = candidates.reduce((a, c) => a + c.remaining, 0);
   if (total < quota.quantity) {
-    throw new Error(`Sisa tiket affiliate lain tinggal ${total}, tidak cukup untuk ${quota.quantity} tiket. Batalkan pesanan ini atau minta affiliate membeli jumlah lebih kecil.`);
+    throw new Error(`Sisa tiket member lain tinggal ${total}, tidak cukup untuk ${quota.quantity} tiket. Batalkan pesanan ini atau minta member membeli jumlah lebih kecil.`);
   }
   // Undian acak per tiket (Fisher-Yates parsial), jadi pemilik tiket tidak bisa dipilih.
   const units: number[] = [];
@@ -116,13 +116,13 @@ async function activatePoolQuota(
         orderNo: newOrderNo("TICKET"), type: "TICKET", status: "PAID", paidAt: now,
         affiliateId: src.affiliateId, ticketTypeId: quota.ticketTypeId, ticketQuotaId: src.id,
         quantity: k, unitPrice: src.unitCost, grossAmount: amount, totalAmount: amount,
-        customerName: `Dibeli affiliate ${quota.affiliate.name}`, customerWhatsapp: quota.affiliate.whatsapp, customerEmail: quota.affiliate.email,
+        customerName: `Dibeli member ${quota.affiliate.name}`, customerWhatsapp: quota.affiliate.whatsapp, customerEmail: quota.affiliate.email,
       },
     });
     await tx.ticketSale.create({
       data: {
         ticketCode: newTicketCode(), ticketTypeId: quota.ticketTypeId, ticketQuotaId: src.id, affiliateId: src.affiliateId, orderId: order.id,
-        channel: "AFFILIATE", buyerName: `Dibeli affiliate ${quota.affiliate.name}`, buyerWhatsapp: quota.affiliate.whatsapp, buyerEmail: quota.affiliate.email,
+        channel: "AFFILIATE", buyerName: `Dibeli member ${quota.affiliate.name}`, buyerWhatsapp: quota.affiliate.whatsapp, buyerEmail: quota.affiliate.email,
         quantity: k, salePrice: src.unitCost, costPrice: src.unitCost, margin: 0,
       },
     });
