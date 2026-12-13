@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, startTransition, useActionState, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal, useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, HelpCircle, Loader2, XCircle } from "lucide-react";
@@ -12,7 +12,9 @@ export function SubmitButton({ children, variant = "primary", size = "md", class
   children: ReactNode; variant?: "primary" | "secondary" | "danger" | "success" | "ghost"; size?: "sm" | "md" | "lg";
   className?: string; pendingText?: string; disabled?: boolean;
 }) {
-  const { pending } = useFormStatus();
+  const { pending: formPending } = useFormStatus();
+  const actionPending = useContext(ActionPendingContext);
+  const pending = formPending || actionPending;
   return (
     <button type="submit" disabled={pending || disabled} className={btnClass(variant, size, className)}>
       {pending && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -23,6 +25,9 @@ export function SubmitButton({ children, variant = "primary", size = "md", class
 
 type ServerAction = (prev: ActionState, fd: FormData) => Promise<ActionState>;
 
+/** Status "sedang diproses" dari ActionForm (pengganti useFormStatus karena form tidak memakai prop action). */
+const ActionPendingContext = createContext(false);
+
 /**
  * Form yang memanggil server action dan menampilkan pesan sukses/galat.
  * `resetOnSuccess` mengosongkan form; `redirectTo` pindah halaman setelah sukses.
@@ -31,8 +36,9 @@ export function ActionForm({ action, children, className, resetOnSuccess, redire
   action: ServerAction; children: ReactNode; className?: string; resetOnSuccess?: boolean; redirectTo?: string;
   onSuccess?: () => void; confirm?: string;
 }) {
-  const [state, formAction] = useActionState(action, null);
+  const [state, formAction, pending] = useActionState(action, null);
   const ref = useRef<HTMLFormElement>(null);
+  const errRef = useRef<HTMLDivElement>(null);
   const approved = useRef(false);
   const [ask, setAsk] = useState(false);
   const router = useRouter();
@@ -43,21 +49,28 @@ export function ActionForm({ action, children, className, resetOnSuccess, redire
       if (redirectTo) router.push(redirectTo);
       else router.refresh();
     }
+    if (state?.error) errRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
   return (
+    // Submit lewat onSubmit (bukan prop `action`) agar React tidak me-reset isian form
+    // setelah aksi selesai — saat galat, isian tetap ada dan hanya pesan galat yang muncul.
     <form
       ref={ref}
-      action={formAction}
       className={className}
       onSubmit={(e) => {
-        if (confirm && !approved.current) { e.preventDefault(); setAsk(true); return; }
+        e.preventDefault();
+        if (pending) return;
+        if (confirm && !approved.current) { setAsk(true); return; }
         approved.current = false;
+        const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
+        const fd = new FormData(e.currentTarget, submitter);
+        startTransition(() => formAction(fd));
       }}
     >
-      {state?.error && <FormMessage ok={false} text={state.error} />}
+      {state?.error && <div ref={errRef}><FormMessage ok={false} text={state.error} /></div>}
       {state?.ok && state.message && <FormMessage ok text={state.message} />}
-      {children}
+      <ActionPendingContext.Provider value={pending}>{children}</ActionPendingContext.Provider>
       {confirm && <ConfirmDialog open={ask} title="Konfirmasi" message={confirm} onClose={() => setAsk(false)} onConfirm={() => { approved.current = true; setAsk(false); ref.current?.requestSubmit(); }} />}
     </form>
   );
