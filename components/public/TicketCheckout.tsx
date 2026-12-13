@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Lock, ShieldCheck, Ticket } from "lucide-react";
+import { CheckCircle2, Lock, MessageCircle, ShieldCheck, Ticket } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Field, Input, Select, Textarea } from "@/components/ui";
-import { buyTicket } from "@/app/tiket/[slug]/actions";
+import { buyTicket, registerFreeEvent } from "@/app/tiket/[slug]/actions";
 import { cn } from "@/lib/utils";
 import { BUILTIN_META, type FormField } from "@/lib/event-form";
 
@@ -26,8 +26,15 @@ function useAreas(path: string | null) {
   return [list, loading] as const;
 }
 
-/** Checkout tiket publik: pilih tiket → data pembeli, dengan ringkasan pesanan di kanan (gaya checkout modern). */
-export function TicketCheckout({ options, fields, refCode, eventName, via, notice }: { options: Opt[]; fields: FormField[]; refCode: string; eventName: string; via?: string; notice?: string }) {
+/**
+ * Checkout tiket publik: pilih tiket → data pembeli, dengan ringkasan pesanan di kanan (gaya checkout modern).
+ * Bila `free` diisi (event gratis): tanpa tiket & pembayaran — langsung daftar sebagai peserta.
+ */
+export function TicketCheckout({ options, fields, refCode, eventName, via, notice, free }: {
+  options: Opt[]; fields: FormField[]; refCode: string; eventName: string; via?: string; notice?: string;
+  free?: { eventId: number; groupUrl?: string };
+}) {
+  const [done, setDone] = useState(false);
   const firstOk = options.find((o) => o.available > 0) ?? options[0];
   const [sel, setSel] = useState(firstOk?.id);
   const cur = options.find((o) => o.id === sel) ?? firstOk;
@@ -40,11 +47,24 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
   const [provs, loadingProv] = useAreas("provinces.json");
   const [regs, loadingReg] = useAreas(prov ? `regencies/${prov.code}.json` : null);
 
+  if (free && done) return (
+    <div className="mx-auto max-w-lg rounded-lg border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
+      <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-emerald-600"><CheckCircle2 className="h-7 w-7" /></span>
+      <h2 className="mt-4 text-lg font-bold text-slate-900">Pendaftaran berhasil!</h2>
+      <p className="mt-1.5 text-sm leading-relaxed text-slate-600">Anda sudah terdaftar sebagai peserta <b className="text-slate-800">{eventName}</b>. Informasi acara akan dikirim melalui WhatsApp.</p>
+      {free.groupUrl && (
+        <a href={free.groupUrl} target="_blank" rel="noreferrer" className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-emerald-500 text-sm font-semibold text-white hover:bg-emerald-600"><MessageCircle className="h-4 w-4" /> Gabung grup WhatsApp</a>
+      )}
+    </div>
+  );
+
   return (
-    <ActionForm action={buyTicket} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <ActionForm action={free ? registerFreeEvent : buyTicket} onSuccess={() => setDone(true)} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
       <input type="hidden" name="ref" value={refCode} />
-      <input type="hidden" name="ticketTypeId" value={sel} />
-      <input type="hidden" name="quantity" value={q} />
+      {free ? <input type="hidden" name="eventId" value={free.eventId} /> : <>
+        <input type="hidden" name="ticketTypeId" value={sel} />
+        <input type="hidden" name="quantity" value={q} />
+      </>}
       <input type="hidden" name="gender" value={gender} />
       <input type="hidden" name="province" value={prov?.name ?? ""} />
       <input type="hidden" name="regency" value={reg?.name ?? ""} />
@@ -53,7 +73,7 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
       <div className="space-y-5">
         {notice && <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{notice}</div>}
 
-        {showPicker && (
+        {!free && showPicker && (
         <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="flex items-center gap-2.5 text-base font-bold text-slate-900"><span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-xs text-white">1</span> Pilih tiket</h2>
           <div className="mt-4 space-y-2.5">
@@ -77,7 +97,7 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
 
         <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-base font-bold text-slate-900">Data diri</h2>
-          <p className="mt-0.5 text-xs text-slate-500">Isi sesuai identitas. Data dipakai untuk pendaftaran peserta dan penerbitan tiket.</p>
+          <p className="mt-0.5 text-xs text-slate-500">Isi sesuai identitas. Data dipakai untuk pendaftaran peserta{free ? "" : " dan penerbitan tiket"}.</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {fields.map((f) => {
               const wide = f.key === "custom" ? f.type === "textarea" || f.type === "radio" || f.type === "checkbox" : BUILTIN_META[f.key].wide;
@@ -142,6 +162,29 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
         </section>
       </div>
 
+      {free ? (
+        <>
+      {/* Ringkasan pendaftaran (event gratis) */}
+      <aside className="lg:sticky lg:top-6">
+        <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-100 px-5 py-4"><h2 className="text-base font-bold text-slate-900">Ringkasan pendaftaran</h2></div>
+          <div className="space-y-3 px-5 py-4 text-sm">
+            <div className="flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><Ticket className="h-5 w-5" /></span>
+              <div className="min-w-0"><p className="font-semibold leading-snug text-slate-900">{eventName}</p><p className="text-xs text-slate-500">Pendaftaran peserta</p></div>
+            </div>
+            <div className="flex items-center justify-between border-t border-slate-200 pt-3"><span className="font-semibold text-slate-900">Biaya</span><span className="text-xl font-bold text-emerald-600">Gratis</span></div>
+            {via && <p className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-500">Melalui member <b className="text-slate-700">{via}</b></p>}
+          </div>
+          <div className="space-y-3 rounded-b-lg bg-slate-50 px-5 py-4">
+            <SubmitButton className="w-full" size="lg" pendingText="Mendaftarkan...">Daftar sekarang</SubmitButton>
+            <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-500"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> Event ini gratis — tidak perlu tiket maupun pembayaran.</p>
+          </div>
+        </div>
+      </aside>
+        </>
+      ) : (
+        <>
       {/* Ringkasan pesanan */}
       <aside className="lg:sticky lg:top-6">
         <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
@@ -163,6 +206,8 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
           </div>
         </div>
       </aside>
+        </>
+      )}
     </ActionForm>
   );
 }

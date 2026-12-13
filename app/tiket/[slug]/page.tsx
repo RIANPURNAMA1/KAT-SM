@@ -47,6 +47,14 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
 
   const cs = await getCsWhatsapp();
 
+  // Event gratis: tidak memakai tiket — cukup isi form pendaftaran peserta.
+  const isFree = !event.isPaid;
+  const freeFull = isFree && event.capacity > 0
+    && (await prisma.eventParticipant.count({ where: { eventId: event.id, status: { not: "CANCELLED" } } })) >= event.capacity;
+  const groupUrl = isFree
+    ? event.groupUrl || (await prisma.setting.findUnique({ where: { key: "buyer_group_url" } }))?.value || ""
+    : "";
+
   return (
     <PublicShell>
       <div className="space-y-5">
@@ -70,6 +78,19 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
 
         {ended ? (
           <Alert tone="red">Event sudah berakhir.</Alert>
+        ) : isFree ? (
+          freeFull ? (
+            <Alert tone="red">Maaf, kuota peserta event sudah penuh.</Alert>
+          ) : (
+            <TicketCheckout
+              options={[]}
+              fields={fieldsOf(event.formConfig)}
+              refCode={validAff?.code ?? ""}
+              eventName={event.name}
+              via={validAff?.name}
+              free={{ eventId: event.id, groupUrl }}
+            />
+          )
         ) : !anyAvailable || options.length === 0 ? (
           <Alert tone="red">Tiket belum tersedia atau sudah habis.</Alert>
         ) : (
