@@ -9,7 +9,7 @@ type Group = { key: string; title: string; code?: string; image?: string | null;
 function Group({ g, icon: Icon }: { g: Group; icon: typeof Link2 }) {
   const [main, ...more] = g.links;
   return (
-    <div className="min-w-0 overflow-hidden !rounded-xl border border-slate-200/70 bg-white shadow-card">
+    <div className="dcard min-w-0 overflow-hidden !rounded-xl border border-slate-200/70 bg-white shadow-card">
       <div className="flex items-center gap-3 p-4 pb-3">
         {g.image
           /* eslint-disable-next-line @next/next/no-img-element */
@@ -83,7 +83,7 @@ export async function PromoLinksCard({ affiliateId, code, single }: { affiliateI
 
   const total = programs.length + events.length;
   return (
-    <details className="dark-edge group min-w-0 !rounded-xl border border-slate-200/70 bg-white p-4 shadow-card">
+    <details className="dcard dark-edge group min-w-0 !rounded-xl border border-slate-200/70 bg-white p-4 shadow-card">
       <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
         <span className="grid h-10 w-10 shrink-0 place-items-center !rounded-xl bg-primary-50 text-primary"><Link2 className="h-5 w-5" /></span>
         <span className="min-w-0 flex-1 leading-tight">

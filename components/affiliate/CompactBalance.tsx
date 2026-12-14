@@ -1,45 +1,60 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Eye, EyeOff, Megaphone, Ticket, Wallet } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import type { BalanceData } from "@/components/affiliate/BalanceCards";
 
 const KEY = "katsm_hide_balance";
 const rp = (n: number) => "Rp" + new Intl.NumberFormat("id-ID").format(n);
 
-/** Kartu saldo ringkas: dua nominal dalam satu baris, tanpa tombol klaim. */
+/** Kartu saldo ringkas: total di atas, rincian iklan & event sebagai daftar, bar porsi di antaranya. */
 export function CompactBalance({ data }: { data: BalanceData }) {
   const [hidden, setHidden] = useState(false);
   useEffect(() => { try { setHidden(localStorage.getItem(KEY) === "1"); } catch { /* abaikan */ } }, []);
   const toggle = () => setHidden((h) => { const n = !h; try { localStorage.setItem(KEY, n ? "1" : "0"); } catch { /* abaikan */ } return n; });
-  const show = (n: number) => (hidden ? "Rp ••••" : rp(n));
-  const total = data.program.balance + data.event.balance;
-  const tile = (Icon: typeof Wallet, label: string, amount: string, accent: string) => (
-    <div className="flex min-w-0 items-center gap-2.5 !rounded-xl bg-white/[.14] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,.3)] backdrop-blur-xl">
-      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${accent}`}><Icon className="h-[18px] w-[18px]" strokeWidth={2.1} /></span>
-      <div className="min-w-0 leading-tight">
-        <p className="truncate text-[10.5px] text-white/75">{label}</p>
-        <p className="mt-0.5 truncate text-[15px] font-extrabold tracking-tight">{amount}</p>
+  const show = (n: number) => (hidden ? "Rp ••••••" : rp(n));
+  const ads = data.program.balance;
+  const event = data.event.balance;
+  const total = ads + event;
+  // Porsi iklan vs event; bila keduanya 0 bar tampil abu-abu penuh.
+  const adsPct = total > 0 ? Math.round((ads / total) * 100) : 0;
+
+  const Row = ({ dot, label, note, amount }: { dot: string; label: string; note: string; amount: number }) => (
+    <div className="flex items-center justify-between gap-3 py-3">
+      <div className="flex min-w-0 items-start gap-2.5">
+        <span className={`mt-[5px] h-2 w-2 shrink-0 rounded-full ${dot}`} />
+        <div className="min-w-0">
+          <p className="truncate text-[13px] font-medium text-slate-800">{label}</p>
+          <p className="truncate text-[11.5px] text-slate-500">{note}</p>
+        </div>
       </div>
+      <p className="shrink-0 text-[14px] font-semibold tabular-nums text-slate-900">{show(amount)}</p>
     </div>
   );
+
   return (
-    <section className="card-edge relative overflow-hidden !rounded-xl bg-primary p-4 text-white shadow-[0_18px_40px_-18px_rgba(2,91,149,.75)]">
-      <span className="pointer-events-none absolute -right-12 -top-14 h-44 w-44 rounded-full bg-white/10" />
-      <span className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-white/10" />
-      <div className="relative">
-        <div className="flex items-center justify-between gap-2">
-          <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-white/85"><Wallet className="h-4 w-4" strokeWidth={2.1} />Saldo Anda</p>
-          <button type="button" onClick={toggle} aria-pressed={hidden} aria-label={hidden ? "Tampilkan saldo" : "Sembunyikan saldo"} className="grid h-8 w-8 place-items-center rounded-full bg-white/15 backdrop-blur transition hover:bg-white/25 active:scale-95">
-            {hidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
-        </div>
-        <p className="mt-2 text-[11px] text-white/70">Total saldo</p>
-        <p className="truncate text-[30px] font-extrabold leading-none tracking-tight">{show(total)}</p>
-        <div className="mt-3.5 grid grid-cols-2 gap-2.5">
-          {tile(Megaphone, "Saldo Iklan (Ads)", show(data.program.balance), "bg-amber-200 text-amber-800")}
-          {tile(Ticket, `Event · ${hidden ? "•" : data.event.tickets} tiket`, show(data.event.balance), "bg-white text-primary")}
-        </div>
+    <section className="dcard rounded-2xl border border-slate-200/80 bg-white p-4 shadow-card">
+      <div className="flex items-center justify-between">
+        <p className="text-[13px] font-semibold text-slate-700">Saldo Anda</p>
+        <button type="button" onClick={toggle} aria-pressed={hidden}
+          className="-mr-1.5 inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[11.5px] font-medium text-slate-500 transition hover:bg-slate-100 active:scale-95">
+          {hidden ? <><Eye className="h-3.5 w-3.5" /> Tampilkan</> : <><EyeOff className="h-3.5 w-3.5" /> Sembunyikan</>}
+        </button>
+      </div>
+
+      <p className="mt-2 truncate text-[28px] font-semibold leading-none tracking-tight tabular-nums text-slate-900">{show(total)}</p>
+      <p className="mt-1.5 text-[11.5px] text-slate-500">Total saldo iklan dan event</p>
+
+      <div className="mt-4 flex h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden>
+        {total > 0 && <>
+          <span className="h-full bg-primary" style={{ width: `${adsPct}%` }} />
+          <span className="h-full bg-amber-400" style={{ width: `${100 - adsPct}%` }} />
+        </>}
+      </div>
+
+      <div className="mt-1 divide-y divide-slate-100">
+        <Row dot="bg-primary" label="Saldo iklan" note="Dari komisi, untuk biaya iklan" amount={ads} />
+        <Row dot="bg-amber-400" label="Saldo event" note={`${hidden ? "•" : data.event.tickets} tiket terjual`} amount={event} />
       </div>
     </section>
   );

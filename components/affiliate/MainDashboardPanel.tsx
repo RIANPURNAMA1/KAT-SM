@@ -1,26 +1,71 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Trophy, X } from "lucide-react";
 import { MainDashboard } from "@/components/affiliate/MainDashboard";
 
-/** Main Dashboard tersembunyi; muncul di halaman ini saat tombol "Main Dashboard" ditekan (event "toggle-main-dashboard"). */
+const DUR = 320; // ms, harus sama dengan durasi transisi di bawah
+
+/** Leaderboard (Main Dashboard) dalam modal layar penuh; dibuka lewat event "toggle-main-dashboard". */
 export function MainDashboardPanel() {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLElement>(null);
+  const [mounted, setMounted] = useState(false); // ada di DOM
+  const [shown, setShown] = useState(false); // state transisi (masuk/keluar)
+
+  const openRef = useRef(false);
+  const timer = useRef<number | undefined>(undefined);
+
+  const close = useCallback(() => {
+    openRef.current = false;
+    setShown(false);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setMounted(false), DUR);
+  }, []);
+
   useEffect(() => {
-    const on = () => setOpen((o) => !o);
+    const on = () => {
+      if (openRef.current) return close();
+      openRef.current = true;
+      window.clearTimeout(timer.current);
+      setMounted(true);
+      // Dua frame agar kelas awal sempat ter-render sebelum transisi berjalan
+      requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
+    };
     window.addEventListener("toggle-main-dashboard", on);
     return () => window.removeEventListener("toggle-main-dashboard", on);
-  }, []);
-  useEffect(() => { if (open) ref.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [open]);
-  if (!open) return null;
-  return (
-    <section ref={ref} className="scroll-mt-20 rounded-xl border border-primary/15 bg-primary-50/50 p-3 [animation:page-in_.3s_ease-out] sm:p-4">
-      <div className="mb-2 flex justify-end">
-        <button type="button" onClick={() => setOpen(false)} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold text-ink-700 shadow-sm active:scale-95"><X className="h-3.5 w-3.5" /> Tutup</button>
+  }, [close]);
+
+  // Kunci scroll halaman & tutup dengan Esc selama modal terbuka
+  useEffect(() => {
+    if (!mounted) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
+  }, [mounted, close]);
+
+  if (!mounted) return null;
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Leaderboard"
+      className={`lb-modal fixed inset-0 z-[200] flex flex-col bg-[#F5F8FC] transition-[opacity,transform] duration-300 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none ${shown ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"}`}
+    >
+      <header className="logo-grad-bar flex shrink-0 items-center gap-3 px-4 pb-3 pt-[max(env(safe-area-inset-top),.75rem)] text-white shadow-[0_6px_20px_-12px_rgba(15,23,42,.6)]">
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15"><Trophy className="h-[18px] w-[18px]" /></span>
+        <p className="flex-1 text-[16px] font-bold tracking-tight">Leaderboard</p>
+        <button type="button" onClick={close} aria-label="Tutup" className="grid h-9 w-9 place-items-center rounded-full bg-white/15 transition hover:bg-white/25 active:scale-90">
+          <X className="h-[18px] w-[18px]" />
+        </button>
+      </header>
+      <div className="flex-1 overflow-y-auto overscroll-contain px-3 pb-[max(env(safe-area-inset-bottom),1rem)] pt-4 sm:px-6">
+        <div className="mx-auto max-w-6xl">
+          <MainDashboard />
+        </div>
       </div>
-      <MainDashboard />
-    </section>
+    </div>,
+    document.body,
   );
 }

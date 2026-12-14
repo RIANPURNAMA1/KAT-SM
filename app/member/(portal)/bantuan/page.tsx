@@ -72,7 +72,7 @@ const GUIDES: { icon: LucideIcon; tone: string; title: string; href: string; int
     ],
   },
   {
-    icon: BarChart3, tone: "bg-slate-100 text-slate-600", title: "Laporan Iklan", href: "/member/laporan-iklan",
+    icon: BarChart3, tone: "bg-slate-100 text-slate-600", title: "Ads Report", href: "/member/laporan-iklan",
     intro: "Pantauan performa iklan Anda.",
     steps: ["Fitur ini sedang disiapkan dan akan segera tersedia (Coming Soon)."],
   },

@@ -48,7 +48,7 @@ export function ParticipantTracking({ bdk, program = "Bisnis di Korea", code = "
   const filtered = Boolean(q.trim() || stage);
 
   return (
-    <div className="dark-edge min-w-0 !rounded-xl border border-slate-200/70 bg-white p-4 shadow-card">
+    <div className="dcard dark-edge min-w-0 !rounded-xl border border-slate-200/70 bg-white p-4 shadow-card">
       <button type="button" onClick={toggle} aria-expanded={!hidden} className="flex w-full items-center gap-3 text-left">
         <span className="grid h-10 w-10 shrink-0 place-items-center !rounded-xl bg-primary-50 text-primary"><Users className="h-5 w-5" /></span>
         <span className="min-w-0 flex-1 leading-tight">

@@ -172,7 +172,7 @@ export async function AnalyticsSection({ affiliateId }: { affiliateId: number })
 
       {/* Laporan iklan */}
       <section className="space-y-3">
-        <SectionTitle title="Laporan Iklan" hint={`${a.ad.campaignCount} kampanye · ${a.ad.activeCount} aktif · total budget ${rupiah(a.ad.budget)}`} href="/member/laporan-iklan" />
+        <SectionTitle title="Ads Report" hint={`${a.ad.campaignCount} kampanye · ${a.ad.activeCount} aktif · total budget ${rupiah(a.ad.budget)}`} href="/member/laporan-iklan" />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           <StatCard label="Biaya iklan" value={rupiah(a.ad.totals.spend)} tone="amber" />
           <StatCard label="Impression" value={number(a.ad.totals.impressions)} tone="blue" />

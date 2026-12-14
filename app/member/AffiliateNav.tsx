@@ -21,7 +21,7 @@ const ITEMS: Item[] = [
       { href: "/member/tools/amunisi", label: "Amunisi Promosi", icon: Sparkles },
     ],
   },
-  { href: "/member/laporan-iklan", label: "Laporan Iklan", icon: BarChart3, soon: true },
+  { href: "/member/laporan-iklan", label: "Ads Report", icon: BarChart3, soon: true },
   { href: "/member/program", label: "Program", icon: Briefcase },
   { href: "/member/profil", label: "Profil Saya", icon: UserRound },
   { href: "/member/bantuan", label: "Bantuan", icon: HelpCircle },
@@ -123,7 +123,7 @@ export function AffiliateBottomNav({ groupUrl = "", smClassSoon = false }: { gro
     { label: "Program", icon: Briefcase, href: "/member/program" },
     { label: "Event", icon: CalendarDays, href: "/member/events" },
     { label: "Tools", icon: Wrench, href: "/member/tools" },
-    { label: "Laporan Iklan", icon: BarChart3, href: "/member/laporan-iklan", soon: true },
+    { label: "Ads Report", icon: BarChart3, href: "/member/laporan-iklan", soon: true },
     { label: "E-Form Enagic", icon: FileText, href: "#", soon: true, img: "/logo-enegic.png" },
     { label: "Enagic Rank", icon: Trophy, href: "#", soon: true, img: "/logo-enegic.png" },
   ];
@@ -230,36 +230,44 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
   const [drawer, setDrawer] = useState(false);
   const path = usePathname();
   const initials = name.split(/\s+/).slice(0, 2).map((s) => s[0]?.toUpperCase()).join("");
+  const enagic = enagicId?.trim() ? `ID Enagic: ${enagicId.trim()}` : "ID Enagic: belum diisi";
   const pills = [
     { href: "/member", label: "Dashboard", on: path === "/member" },
     { href: "/member/program", label: "Program", on: path.startsWith("/member/program") },
     { href: "/member/events", label: "Event", on: path.startsWith("/member/events") },
-    { href: "/member/laporan-iklan", label: "Laporan Iklan", on: path.startsWith("/member/laporan-iklan") },
+    { href: "/member/laporan-iklan", label: "Ads Report", on: path.startsWith("/member/laporan-iklan") },
   ];
   return (
     <>
       {/* Mobile dashboard: header biru ala referensi (label kecil + nama, tombol kotak di kanan) */}
       {path === "/member" ? (
-      <header className="top-fade fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-2.5 rounded-b-[24px] bg-primary px-4 text-white shadow-[0_10px_24px_-12px_rgba(1,50,90,.55)] lg:hidden">
-        {/* Nama + No. ID Enagic; klik → profil */}
+      <header className="top-fade fixed inset-x-0 top-0 z-40 logo-grad-bar flex h-[68px] items-center gap-3 rounded-b-[24px] px-4 text-white shadow-[0_10px_24px_-14px_rgba(23,90,170,.55)] lg:hidden">
+        {/* Avatar + sapaan + nama di atas hero biru (ala referensi); klik → profil */}
+        <Link href="/member/profil" aria-label="Profil saya" className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-white/25 bg-white/15 text-sm font-bold text-white active:scale-95">
+          {photoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : (
+            /* Belum ada foto: avatar kosong (siluet), bukan inisial */
+            <span className="flex h-full w-full items-end justify-center bg-white/90">
+              <UserRound className="-mb-1 h-8 w-8 fill-slate-300 text-slate-300" strokeWidth={1.5} />
+            </span>
+          )}
+        </Link>
         <Link href="/member/profil" className="min-w-0 flex-1 leading-tight">
-          <p className="truncate text-[15px] font-semibold">{name}</p>
-          <p className="mt-0.5 truncate text-[11.5px] text-white/75">No. ID Enagic: {enagicId ? <b className="font-semibold text-white">{enagicId}</b> : "belum diisi"}</p>
+          <p className="truncate text-[11.5px] text-white/70">Selamat datang!</p>
+          <p className="mt-0.5 truncate text-[15px] font-semibold tracking-tight">{name}</p>
+          <p className="mt-0.5 truncate font-mono text-[10.5px] text-white/75">{enagic}</p>
         </Link>
-        <ThemeToggle className="!h-10 !w-10 !rounded-xl !bg-white/15 !text-white hover:!bg-white/25" />
-        <button className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/15 text-white active:scale-95" onClick={() => setDrawer(true)} aria-label="Menu">
-          <Menu className="h-5 w-5" />
+        <ThemeToggle className="!h-10 !w-10 !border !border-white/25 !bg-white/10 !text-white hover:!bg-white/20" />
+        <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/25 bg-white/10 text-white active:scale-95" onClick={() => setDrawer(true)} aria-label="Menu">
+          <Menu className="h-[18px] w-[18px]" />
         </button>
-        <Link href="/member/profil" aria-label="Profil saya" className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-white/20 text-sm font-bold text-white ring-2 ring-white/70 active:scale-95">
-          {photoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : initials || <UserRound className="h-5 w-5" />}
-        </Link>
       </header>
       ) : (
-      <header className="top-fade fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-3 bg-white/90 px-4 backdrop-blur lg:hidden">
+      <header className="top-fade fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-3 rounded-b-[24px] bg-white/90 px-4 shadow-[0_10px_24px_-16px_rgba(15,23,42,.28)] backdrop-blur lg:hidden">
         <Link href="/member/profil" aria-label="Profil saya" className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-sm font-bold text-white ring-2 ring-white">{photoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : initials}</Link>
         <div className="min-w-0 flex-1 leading-tight">
           <p className="text-[11px] text-ink-500">Selamat datang 👋</p>
           <p className="truncate text-[15px] font-semibold text-ink">{name}</p>
+          <p className="truncate font-mono text-[10.5px] text-ink-500">{enagic}</p>
         </div>
         {code && <span className="hidden rounded-full bg-slate-100 px-2.5 py-1 font-mono text-[11px] text-ink-700 min-[380px]:block">{code}</span>}
         <ThemeToggle />
@@ -282,7 +290,7 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
           <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-xs font-bold text-white ring-2 ring-white">{photoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : initials}</span>
           <span className="text-left leading-tight">
             <span className="block text-sm font-semibold text-ink">{name}</span>
-            <span className="block text-xs text-ink-500">Member{code ? ` · ${code}` : ""}</span>
+            <span className="block text-xs text-ink-500">{enagic}</span>
           </span>
         </Link>
       </header>

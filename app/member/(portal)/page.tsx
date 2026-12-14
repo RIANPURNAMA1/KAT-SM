@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { MainDashboardPanel } from "@/components/affiliate/MainDashboardPanel";
 import { ComingSoonTile } from "@/components/affiliate/ComingSoonTile";
-import { type LucideIcon, BarChart3, Briefcase, CalendarDays, Clock, FileText, Trophy, Lock, CheckCircle2, UserRound, PlayCircle, MessageCircle, FolderOpen, XCircle, PauseCircle, ShoppingCart, Coins, Wallet, MapPin, Wrench } from "lucide-react";
-import { HighlightCarousel } from "@/components/affiliate/HighlightCarousel";
-import { EventButton, OfferCard } from "@/components/affiliate/OfferSlide";
+import { type LucideIcon, BarChart3, Briefcase, CalendarDays, Clock, FileText, Trophy, Lock, CheckCircle2, UserRound, PlayCircle, MessageCircle, FolderOpen, XCircle, PauseCircle, ShoppingCart, Coins, Wallet, MapPin, Wrench, ArrowUpRight } from "lucide-react";
+import { EventButton } from "@/components/affiliate/OfferSlide";
+import { QuickActionsSheet } from "@/components/affiliate/QuickActionsSheet";
 import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { fmtDate, number, rupiah } from "@/lib/format";
@@ -81,7 +81,7 @@ export default async function AffiliateHome() {
     { label: "Program", icon: Briefcase, href: "/member/program", tone: "bg-primary text-white" },
     { label: "Event", icon: CalendarDays, href: "/member/events", tone: "bg-rose-500 text-white" },
     { label: "Tools", icon: Wrench, href: "/member/tools", tone: "bg-violet-600 text-white" },
-    { label: "Laporan Iklan", icon: BarChart3, href: "/member/laporan-iklan", tone: "bg-sky-600 text-white", soon: true },
+    { label: "Ads Report", icon: BarChart3, href: "/member/laporan-iklan", tone: "bg-sky-600 text-white", soon: true },
     { label: "E-Form Enagic", icon: FileText, href: ob.eformUrl ?? "#", tone: "bg-white text-primary !ring-slate-200", external: true, disabled: !ob.eformUrl, img: "/logo-enegic.png", soon: true },
     { label: "Enagic Rank", icon: Trophy, href: ob.rankUrl ?? "#", tone: "bg-white text-primary !ring-slate-200", external: true, disabled: !ob.rankUrl, img: "/logo-enegic.png", soon: true },
   ];
@@ -89,98 +89,60 @@ export default async function AffiliateHome() {
   const day = (d: Date) => d.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric" });
   const mon = (d: Date) => d.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", month: "short" });
   const nextEvent = upcoming[0];
-  const bdk = joinData.programs.find((r) => r.code === "BDK");
+  // Link promosi program teratas untuk tombol "Bagikan" di lembar aksi cepat
+  const topProgram = joinData.programs.find((r) => r.code);
+  const topLink = aff.code && topProgram ? { path: `/r/${aff.code}/${topProgram.code}`, label: `Link ${topProgram.name}` } : null;
   const Head = ({ title, href, label = "Lihat semua" }: { title: string; href?: string; label?: string }) => (
     <div className="mb-3 flex items-center justify-between">
-      <h2 className="text-[17px] font-semibold tracking-tight text-ink">{title}</h2>
-      {href && <Link href={href} className="text-[13px] font-medium text-primary">{label}</Link>}
+      <h2 className="text-[17px] font-semibold tracking-tight text-ink max-lg:text-[16px] max-lg:font-bold">{title}</h2>
+      {href && <Link href={href} className="text-[13px] font-medium text-primary max-lg:text-[12.5px] max-lg:font-semibold">{label}</Link>}
     </div>
   );
   return (
-    <div className="space-y-4">
-      {/* ===== Mobile: pita biru (pencarian) menyambung header ===== */}
-      <div className="-mx-4 -mt-[4.75rem] bg-primary px-4 pb-[2.875rem] pt-[4.75rem] lg:hidden">
-        <div className="flex gap-2.5">
-          <FeatureSearch className="min-w-0 flex-1" variant="band" />
-          <EventButton event="open-analytics" label="Analitik Dashboard"
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-white/40 bg-white/10 text-white active:scale-95">
-            <BarChart3 className="h-5 w-5" />
-          </EventButton>
+    <div className="mdash space-y-4">
+      {/* ===== Mobile: hero biru (saldo + aksi) menyambung header ===== */}
+      <div className="logo-grad-hero relative -mx-4 -mt-[4.75rem] rounded-b-[36px] px-5 pb-[4.5rem] pt-[5rem] lg:hidden">
+        {/* Hiasan dibungkus overflow-hidden agar dropdown pencarian tidak terpotong */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-b-[36px]">
+          <span className="absolute -right-16 top-24 h-52 w-52 rounded-full bg-white/[.07]" />
+          <span className="absolute -left-10 bottom-0 h-32 w-32 rounded-full bg-white/[.05]" />
         </div>
-        <EventButton event="toggle-main-dashboard" label="Leaderboard"
-          className="shine-edge relative mt-2.5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white text-[13px] font-bold text-amber-600 shadow-[0_8px_18px_-10px_rgba(0,0,0,.45)] active:scale-[.98]">
-          <Trophy className="h-[18px] w-[18px]" /> Leaderboard
-        </EventButton>
+        {/* Cari fitur di paling atas; z-30 supaya hasil pencarian tampil di atas kartu menu */}
+        <FeatureSearch variant="pill" className="relative z-30 mb-5" />
+        <div className="relative">
+          {/* Angka utama hero: total peserta join (program & event) */}
+          <p className="text-[12px] font-medium text-white/70">Total Peserta Join</p>
+          <p className="mt-1 truncate text-[34px] font-bold leading-tight tracking-tight text-white">{number(joinData.total)}<span className="ml-1.5 text-[14px] font-semibold text-white/70">orang</span></p>
+          <div className="mt-5 flex gap-2.5">
+            <EventButton event="open-analytics" label="Analitik Dashboard"
+              className="shine-edge shine-white relative inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 text-[13px] font-semibold text-white active:scale-95">
+              <BarChart3 className="h-4 w-4" /> Analitik
+            </EventButton>
+            <EventButton event="toggle-main-dashboard" label="Leaderboard"
+              className="shine-edge shine-white relative inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[linear-gradient(135deg,#F4B92B_0%,#D9940A_100%)] text-[13px] font-semibold text-[#3B2A05] shadow-[0_10px_20px_-10px_rgba(160,100,0,.75),inset_0_1px_0_rgba(255,255,255,.35)] active:scale-95">
+              <Trophy className="h-4 w-4" /> Leaderboard
+            </EventButton>
+            <QuickActionsSheet code={aff.code} sharePath={topLink?.path ?? null} shareLabel={topLink?.label} />
+          </div>
+        </div>
       </div>
 
-      {/* Lembar konten: putih membulat di mobile, biasa di desktop */}
-      <div className="dash-sheet-root space-y-4 max-lg:relative max-lg:-mx-4 max-lg:!-mb-[8.75rem] max-lg:!mt-[-2.25rem] max-lg:min-h-[70vh] max-lg:rounded-t-[30px] max-lg:bg-white max-lg:px-5 max-lg:pb-[calc(8.75rem+env(safe-area-inset-bottom))] max-lg:pt-5">
+      {/* Konten utama */}
+      <div className="dash-sheet-root space-y-4 max-lg:!mt-0 max-lg:pb-4">
       <MainDashboardPanel />
       {!allDone && <NewMemberPopup name={aff.name.split(/\s+/)[0]} href="/member/sm-class" />}
-      <div className="space-y-9 lg:hidden">
-        {/* Ringkasan: carousel ala "Special Offers" */}
-        <section className="rv">
-          <Head title="Ringkasan Saya" href="/member/program" label="Program" />
-          <HighlightCarousel>
-            {bdk && (
-              <OfferCard
-                tag="Program BDK"
-                title="Bisnis di Korea"
-                value={<p className="text-[30px] font-extrabold leading-none tracking-tight text-ink">{number(bdk.join)}<span className="ml-1 text-xs font-semibold text-ink-500">join</span></p>}
-                sub={<p className="mt-1 truncate text-[10.5px] text-ink-500">{number(bdk.clicks ?? 0)} klik · {number(bdk.leads ?? 0)} leads</p>}
-                action={{ label: "Buka Program", href: `/member/program/${encodeURIComponent(bdk.code ?? "BDK")}` }}
-                visual={
-                  <div className="grid h-full w-full place-items-center bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-white">
-                    <span className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10" />
-                    <span className="relative ml-6 grid h-14 w-14 place-items-center rounded-full bg-white/15"><Briefcase className="h-7 w-7" /></span>
-                  </div>
-                }
-              />
-            )}
-            <OfferCard
-              tag="Data Join Program"
-              title="Peserta Join"
-              value={<p className="text-[30px] font-extrabold leading-none tracking-tight text-ink">{number(joinData.total)}<span className="ml-1 text-xs font-semibold text-ink-500">join</span></p>}
-              sub={<p className="mt-1 text-[10.5px] leading-snug text-ink-500">Dari program & event</p>}
-              action={{ label: "Analitik", event: "open-analytics" }}
-              visual={
-                <div className="grid h-full w-full place-items-center bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-white">
-                  <span className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10" />
-                  <span className="relative ml-6 grid h-14 w-14 place-items-center rounded-full bg-white/15"><UserRound className="h-7 w-7" /></span>
-                </div>
-              }
-            />
-            {nextEvent ? (
-              <OfferCard
-                tag="Event Terdekat"
-                title={nextEvent.name}
-                value={<p className="text-[26px] font-extrabold leading-none tracking-tight text-ink">{day(nextEvent.startAt)}<span className="ml-1 text-sm font-semibold uppercase text-ink-500">{mon(nextEvent.startAt)}</span></p>}
-                sub={nextEvent.location ? <p className="mt-1 truncate text-[10.5px] text-ink-500">{nextEvent.location}</p> : undefined}
-                action={{ label: "Promosikan", href: `/member/events/${nextEvent.id}` }}
-                visual={
-                  <div className="grid h-full w-full place-items-center bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-white">
-                    <span className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10" />
-                    <span className="relative ml-6 grid h-14 w-14 place-items-center rounded-full bg-white/15"><CalendarDays className="h-7 w-7" /></span>
-                  </div>
-                }
-              />
-            ) : null}
-          </HighlightCarousel>
-        </section>
-
-        <JoinProgramCard data={joinData} />
-
-        {/* Menu cepat: kartu dengan ubin ikon berwarna lembut */}
-        <section className="rv" style={dl(120)}>
+      <div className="!mt-0 space-y-6 lg:hidden">
+        {/* Kartu menu: menumpang di atas hero, ikon bulat lembut */}
+        <section className="dcard relative -mt-14 rounded-[28px] border border-white/70 bg-white/60 px-4 pb-5 pt-4 shadow-[0_18px_40px_-22px_rgba(15,23,42,.35),inset_0_1px_0_rgba(255,255,255,.9)] backdrop-blur-xl backdrop-saturate-150">
           <Head title="Menu Cepat" href="/member/bantuan" label="Bantuan" />
-          <div className="dark-edge grid grid-cols-4 gap-x-1.5 gap-y-5 !rounded-xl border border-slate-200/70 bg-white px-3 py-5 shadow-card">
+          <div className="grid grid-cols-4 gap-x-2 gap-y-4">
             {shortcuts.map((sc) => {
-              const glyph = sc.img /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={sc.img} alt="" className="h-[30px] w-[30px] object-contain" /> : <sc.icon className="h-6 w-6" strokeWidth={1.9} />;
-              if (sc.soon) return <ComingSoonTile key={sc.label} label={sc.label} icon={glyph} tone={sc.tone} />;
+              const glyph = sc.img /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={sc.img} alt="" className="h-6 w-6 object-contain" /> : <sc.icon className="h-[22px] w-[22px]" strokeWidth={1.8} />;
+              if (sc.soon) return <ComingSoonTile key={sc.label} variant="circle" label={sc.label} icon={glyph} />;
               const body = (
                 <>
-                  <span className={`grid h-14 w-14 place-items-center !rounded-xl shadow-sm ring-1 ring-black/[0.04] transition active:scale-90 ${sc.tone} ${sc.disabled ? "opacity-40" : ""}`}>{glyph}</span>
-                  <span className="line-clamp-2 w-full text-center text-[11px] font-semibold leading-[1.15] text-ink-700">{sc.label}</span>
+                  <span className={`btn-3d grid h-[52px] w-[52px] place-items-center rounded-full text-primary ${sc.disabled ? "opacity-40" : ""}`}>{glyph}</span>
+                  <span className="line-clamp-2 w-full text-center text-[11px] font-medium leading-[1.2] text-slate-700">{sc.label}</span>
                 </>
               );
               const cls = "flex min-w-0 flex-col items-center gap-2";
@@ -192,27 +154,43 @@ export default async function AffiliateHome() {
           </div>
         </section>
 
-        {/* Event mendatang: kartu gambar besar ala "Service Providers" */}
+        {/* Event terdekat: banner gelap bergambar (ala "Latest Way To Earn Money") */}
+        {nextEvent && (
+          <Link href={`/member/events/${nextEvent.id}`} className="dcard rv relative block min-h-[164px] overflow-hidden logo-grad-hero rounded-[24px] shadow-[0_16px_34px_-20px_rgba(15,23,42,.6)] active:scale-[.99]">
+            {nextEvent.bannerUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={nextEvent.bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+            <span className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/55 to-slate-950/10" />
+            <div className="relative flex min-h-[164px] max-w-[72%] flex-col justify-center p-5 text-white">
+              <p className="line-clamp-2 text-[20px] font-bold leading-[1.2] tracking-tight">{nextEvent.name}</p>
+              <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-[.08em] text-white/75">
+                Event terdekat · {day(nextEvent.startAt)} {mon(nextEvent.startAt)}
+              </p>
+            </div>
+            <span className="absolute bottom-4 right-4 grid h-9 w-9 place-items-center rounded-full bg-white/15 text-white backdrop-blur"><ArrowUpRight className="h-4 w-4" /></span>
+          </Link>
+        )}
+
+        <JoinProgramCard data={joinData} />
+
+        {/* Event mendatang: kartu ala "Featured Products" (gambar di dalam kartu, label tanggal biru) */}
         {upcoming.length > 0 && (
-          <section className="rv" style={dl(200)}>
+          <section className="rv" style={dl(120)}>
             <Head title="Event Mendatang" href="/member/events" />
-            <div className="scrollbar-none -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1">
+            <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2">
               {upcoming.map((e) => (
-                <Link key={e.id} href={`/member/events/${e.id}`} className="card-edge shine-edge relative group flex w-[62%] max-w-[230px] shrink-0 snap-start flex-col overflow-hidden !rounded-xl border border-slate-200/70 bg-white shadow-card transition active:scale-[.98]">
-                  <div className="relative">
+                <Link key={e.id} href={`/member/events/${e.id}`} className="flex w-[46%] min-w-[156px] max-w-[200px] shrink-0 snap-start flex-col dcard rounded-[22px] border border-[#E8EDF7] bg-white p-2 shadow-card transition active:scale-[.98]">
+                  <div className="relative overflow-hidden rounded-xl bg-slate-100 [&>*]:!aspect-[5/4]">
                     <EventThumb url={e.bannerUrl} name={e.name} />
-                    <span className="absolute left-2.5 top-2.5 grid min-w-[40px] place-content-center rounded-lg bg-white/95 px-2 py-1 text-center leading-none text-primary shadow-card">
-                      <b className="text-[15px] font-extrabold">{day(e.startAt)}</b>
-                      <span className="mt-0.5 text-[9px] font-semibold uppercase">{mon(e.startAt)}</span>
+                    <span className="absolute bottom-2 left-2 rounded-lg bg-primary px-2 py-1 text-[11px] font-bold leading-none text-white shadow-[0_4px_10px_-4px_rgba(23,137,209,.8)]">
+                      {day(e.startAt)} {mon(e.startAt)}
                     </span>
                   </div>
-                  <div className="flex flex-1 flex-col p-3">
-                    <span className="self-start rounded-md bg-primary-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-primary">{EVENT_CATEGORY_LABEL[e.category]}</span>
-                    <p className="mt-2 line-clamp-2 min-h-[2.4em] text-[13px] font-semibold leading-snug text-ink">{e.name}</p>
-                    <div className="mt-2 space-y-1 border-t border-slate-100 pt-2 text-[11px] text-ink-500">
-                      <p className="flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-400" />{e.startAt.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" })} WIB</p>
-                      {e.location && <p className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" /><span className="truncate">{e.location}</span></p>}
-                    </div>
+                  <div className="px-1 pb-1 pt-2.5">
+                    <p className="truncate text-[10.5px] font-semibold text-rose-500">{EVENT_CATEGORY_LABEL[e.category]}</p>
+                    <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-500">
+                      <Clock className="h-3 w-3 shrink-0 text-amber-400" />
+                      {e.startAt.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" })} WIB
+                    </p>
+                    <p className="mt-1 line-clamp-2 min-h-[2.5em] text-[13px] font-semibold leading-snug tracking-tight text-slate-900">{e.name}</p>
                   </div>
                 </Link>
               ))}
@@ -240,7 +218,7 @@ export default async function AffiliateHome() {
         <div className="flex max-w-3xl flex-wrap items-center gap-2.5">
           <FeatureSearch className="min-w-[260px] max-w-xl flex-1" />
           <EventButton event="toggle-main-dashboard" label="Leaderboard"
-            className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-white shadow-soft active:scale-95">
+            className="shine-edge shine-white relative inline-flex h-12 items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-white shadow-soft active:scale-95">
             <Trophy className="h-[18px] w-[18px]" /> Leaderboard
           </EventButton>
         </div>

@@ -15,7 +15,7 @@ export const FEATURES: F[] = [
   { label: "Bank Konten", href: "/member/tools/bank-konten", hint: "Gambar & video siap posting", keys: "konten gambar video media sosial" },
   { label: "Amunisi Promosi", href: "/member/tools/amunisi", hint: "Caption & naskah", keys: "caption naskah copywriting" },
   { label: "Kelas Materi", href: "/member/kelas", hint: "Video & file pembelajaran", keys: "belajar kursus video pdf pelajaran" },
-  { label: "Laporan Iklan", href: "/member/laporan-iklan", hint: "Segera hadir", keys: "iklan ads campaign" },
+  { label: "Ads Report", href: "/member/laporan-iklan", hint: "Segera hadir", keys: "laporan iklan ads report campaign" },
   { label: "Link Promosi Saya", href: "/member/program", hint: "Salin link per program/event", keys: "link referral salin utm" },
   { label: "Saldo", href: "/member", hint: "Saldo iklan & event", keys: "komisi margin uang" },
   { label: "Profil Saya", href: "/member/profil", hint: "Foto, data, ganti password", keys: "akun password foto" },
@@ -23,7 +23,7 @@ export const FEATURES: F[] = [
 ];
 
 /** Kolom cari fitur ala referensi: ketik lalu pilih, atau Enter untuk hasil teratas. */
-export function FeatureSearch({ className = "", variant }: { className?: string; variant?: "band" }) {
+export function FeatureSearch({ className = "", variant }: { className?: string; variant?: "band" | "pill" }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const router = useRouter();
@@ -42,7 +42,7 @@ export function FeatureSearch({ className = "", variant }: { className?: string;
         <input
           value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
           placeholder="Cari fitur... (program, event, kelas, bantuan)" aria-label="Cari fitur"
-          className={`ph-plain h-12 w-full border border-transparent pl-11 pr-10 text-[14px] font-medium outline-none placeholder:font-normal placeholder:text-ink-500 ${variant === "band" ? "rounded-2xl !bg-white shadow-[0_8px_20px_-10px_rgba(0,0,0,.35)]" : "rounded-full"}`}
+          className={`ph-plain h-12 w-full border border-transparent pl-11 pr-10 text-[14px] font-medium outline-none placeholder:font-normal placeholder:text-ink-500 ${variant === "band" ? "rounded-2xl !bg-white shadow-[0_8px_20px_-10px_rgba(0,0,0,.35)]" : variant === "pill" ? "h-[50px] rounded-2xl !border-[#E6EBF5] !bg-white text-[13.5px] shadow-[0_6px_16px_-12px_rgba(15,23,42,.3)] focus:!border-primary focus:ring-4 focus:ring-primary/10" : "rounded-full"}`}
         />
         {q && <button type="button" onClick={() => { setQ(""); setOpen(false); }} aria-label="Hapus" className="absolute right-3 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full bg-slate-200/70 text-ink-700"><X className="h-3.5 w-3.5" /></button>}
       </form>

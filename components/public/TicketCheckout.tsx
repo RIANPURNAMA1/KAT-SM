@@ -103,9 +103,9 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
               const wide = f.key === "custom" ? f.type === "textarea" || f.type === "radio" || f.type === "checkbox" : BUILTIN_META[f.key].wide;
               const span = wide ? "sm:col-span-2" : "";
               const hint = f.hint;
-              if (f.key === "name") return <Field key={f.id} label={f.label} required hint={hint} className={span}><Input name="name" required minLength={2} placeholder={f.placeholder} autoComplete="name" /></Field>;
-              if (f.key === "whatsapp") return <Field key={f.id} label={f.label} required hint={hint} className={span}><Input name="whatsapp" required placeholder={f.placeholder} inputMode="tel" autoComplete="tel" /></Field>;
-              if (f.key === "email") return <Field key={f.id} label={f.label} required={f.required} hint={hint} className={span}><Input name="email" type="email" required={f.required} placeholder={f.placeholder} autoComplete="email" /></Field>;
+              if (f.key === "name") return <Field key={f.id} label={f.label} required hint={hint} className={span}><Input name="name" required minLength={2} maxLength={150} placeholder={f.placeholder} autoComplete="name" /></Field>;
+              if (f.key === "whatsapp") return <Field key={f.id} label={f.label} required hint={hint} className={span}><Input name="whatsapp" required maxLength={20} placeholder={f.placeholder} inputMode="tel" autoComplete="tel" /></Field>;
+              if (f.key === "email") return <Field key={f.id} label={f.label} required={f.required} hint={hint} className={span}><Input name="email" type="email" required={f.required} maxLength={191} placeholder={f.placeholder} autoComplete="email" /></Field>;
               if (f.key === "gender") return (
                 <div key={f.id} className={span}>
                   <span className="mb-1.5 block text-xs font-semibold text-ink-700">{f.label} {f.required && <span className="text-rose-500">*</span>}</span>

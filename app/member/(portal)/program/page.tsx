@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, CalendarDays, MapPin, Search, X } from "lucide-react";
+import { ArrowUpRight, CalendarDays, ChevronRight, MapPin, Search, X } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { syncBdkPrice } from "@/lib/bdk";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
@@ -53,24 +53,41 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
   const time = (d: Date) => d.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-7 max-lg:space-y-5">
       <div>
-        <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-ink md:text-[34px]">Program</h1>
-        <p className="mt-1 text-[13px] text-ink-500 md:text-sm">Pilih program atau event yang ingin Anda promosikan, lalu buat link promosinya.</p>
+        <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-ink max-lg:text-[22px] max-lg:font-bold md:text-[34px]">Program</h1>
+        <p className="mt-1 text-[13px] text-ink-500 max-lg:text-[12.5px] max-lg:leading-relaxed md:text-sm">Pilih program atau event yang ingin Anda promosikan, lalu buat link promosinya.</p>
       </div>
 
       {/* Cari & filter */}
-      <div className="space-y-2.5">
+      <div className="space-y-2.5 max-lg:space-y-3">
         <form action="/member/program" method="get" className="flex gap-2">
           {tipe !== "semua" && <input type="hidden" name="tipe" value={tipe} />}
           {kategori && <input type="hidden" name="kategori" value={kategori} />}
-          <div className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 focus-within:border-primary md:h-11">
+          <div className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 focus-within:border-primary max-lg:rounded-2xl max-lg:border-slate-200/80 max-lg:shadow-[0_6px_16px_-12px_rgba(15,23,42,.3)] md:h-11">
             <Search className="h-4 w-4 shrink-0 text-slate-400" />
-            <input name="q" defaultValue={q} placeholder="Cari program atau event..." className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-slate-400 md:text-sm" />
+            <input name="q" defaultValue={q} placeholder="Cari program atau event..." className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-slate-400 max-lg:text-[14px] md:text-sm" />
           </div>
-          <button className="h-12 shrink-0 rounded-full bg-primary px-5 text-sm font-semibold text-white md:h-11">Cari</button>
+          <button aria-label="Cari" className="h-12 shrink-0 rounded-full bg-primary px-5 text-sm font-semibold text-white max-lg:grid max-lg:w-12 max-lg:place-items-center max-lg:rounded-2xl max-lg:px-0 max-lg:shadow-[0_8px_16px_-8px_rgba(2,91,149,.6)] md:h-11">
+            <Search className="h-5 w-5 lg:hidden" /><span className="hidden lg:inline">Cari</span>
+          </button>
         </form>
-        <div className="scrollbar-none -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
+        {/* Mobile: segmented control tipe + chip kategori (ala aplikasi) */}
+        <div className="grid grid-cols-3 rounded-xl bg-slate-200/60 p-1 lg:hidden">
+          {([["semua", "Semua"], ["program", "Program"], ["event", "Event"]] as const).map(([k, l]) => (
+            <Link key={k} href={href({ tipe: k === "semua" ? "" : k, kategori: k === "program" ? "" : kategori })} scroll={false}
+              className={`grid h-9 place-items-center rounded-lg text-[13px] font-semibold transition ${tipe === k ? "bg-white text-ink shadow-sm" : "text-ink-500"}`}>{l}</Link>
+          ))}
+        </div>
+        {tipe !== "program" && (
+          <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 lg:hidden">
+            {Object.entries(EVENT_CATEGORY_LABEL).map(([k, l]) => (
+              <Link key={k} href={href({ kategori: kategori === k ? "" : k })} scroll={false}
+                className={`h-8 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[12px] font-medium leading-[30px] transition ${kategori === k ? "border-primary bg-primary text-white" : "border-slate-200/80 bg-white text-ink-700"}`}>{l}</Link>
+            ))}
+          </div>
+        )}
+        <div className="scrollbar-none -mx-1 hidden gap-1.5 overflow-x-auto px-1 pb-0.5 lg:flex">
           {([["semua", "Semua"], ["program", "Program"], ["event", "Event"]] as const).map(([k, l]) => (
             <Link key={k} href={href({ tipe: k === "semua" ? "" : k, kategori: k === "program" ? "" : kategori })} scroll={false} className={chip(tipe === k)}>{l}</Link>
           ))}
@@ -98,11 +115,32 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
       {(tipe !== "event" && !kategori) && (!filtering || products.length > 0) && (
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-[17px] font-semibold tracking-tight text-ink">Program</h2>
+          <h2 className="text-[17px] font-semibold tracking-tight text-ink max-lg:text-[16px] max-lg:font-bold">Program</h2>
           <span className="text-xs text-ink-500">{products.length} program</span>
         </div>
         {products.length === 0 && <Panel className="p-4 text-center text-xs text-slate-500">Belum ada program yang tersedia.</Panel>}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {/* Mobile: daftar berkelompok */}
+        {products.length > 0 && (
+          <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card lg:hidden">
+            {products.map((p) => (
+              <ProgramLink key={p.id} href={`/member/program/${encodeURIComponent(p.code)}`} comingSoon={p.comingSoon} name={p.name} className="flex items-center gap-3 px-3.5 py-3 transition active:bg-slate-50">
+                <div className={`h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 [&>*]:!aspect-square [&>*]:h-full [&_span.relative]:!h-8 [&_span.relative]:!w-8 [&_svg]:!h-4 [&_svg]:!w-4 ${p.comingSoon ? "opacity-55 grayscale" : ""}`}>
+                  <ProductThumb url={p.imageUrl} name={p.name} />
+                </div>
+                <div className={`min-w-0 flex-1 ${p.comingSoon ? "opacity-60" : ""}`}>
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded-md bg-primary/10 px-1.5 py-px text-[10px] font-bold text-primary">{p.code}</span>
+                    {p.comingSoon && <span className="rounded-md bg-amber-400 px-1.5 py-px text-[9px] font-bold uppercase text-white">Soon</span>}
+                  </div>
+                  <p className="mt-1 truncate text-[13.5px] font-semibold text-ink">{p.name}</p>
+                  <p className="truncate text-[11.5px] text-ink-500">{p.comingSoon ? "Segera hadir" : p.description || "Lihat detail & buat link promosi"}</p>
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />
+              </ProgramLink>
+            ))}
+          </div>
+        )}
+        <div className="hidden grid-cols-2 gap-3 sm:gap-4 lg:grid lg:grid-cols-4">
           {products.map((p) => (
             <ProgramLink key={p.id} href={`/member/program/${encodeURIComponent(p.code)}`} comingSoon={p.comingSoon} name={p.name} className="group block">
               <Panel className="card-edge shine-edge relative h-full overflow-hidden transition group-hover:-translate-y-0.5 group-hover:shadow-soft">
@@ -130,11 +168,30 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
       {tipe !== "program" && (!filtering || events.length > 0) && (
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-[17px] font-semibold tracking-tight text-ink">Event Mendatang</h2>
-          <Link href="/member/events" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">Lihat semua <ArrowUpRight className="h-3.5 w-3.5" /></Link>
+          <h2 className="text-[17px] font-semibold tracking-tight text-ink max-lg:text-[16px] max-lg:font-bold">Event Mendatang</h2>
+          <Link href="/member/events" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline max-lg:text-[12.5px]">Lihat semua <ArrowUpRight className="h-3.5 w-3.5 max-lg:hidden" /></Link>
         </div>
         {events.length === 0 && <Panel className="p-4 text-center text-xs text-slate-500">Belum ada event mendatang.</Panel>}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {/* Mobile: daftar berkelompok dengan tile tanggal */}
+        {events.length > 0 && (
+          <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card lg:hidden">
+            {events.map((e) => (
+              <Link key={e.id} href={`/member/events/${e.id}`} className="flex items-center gap-3 px-3.5 py-3 transition active:bg-slate-50">
+                <span className="grid h-14 w-14 shrink-0 content-center rounded-xl bg-primary/10 text-center leading-none text-primary">
+                  <b className="text-[19px] font-bold">{day(e.startAt)}</b>
+                  <span className="mt-1 text-[10px] font-semibold uppercase">{mon(e.startAt)}</span>
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[10.5px] font-semibold text-primary">{EVENT_CATEGORY_LABEL[e.category]}</p>
+                  <p className="mt-0.5 truncate text-[13.5px] font-semibold text-ink">{e.name}</p>
+                  <p className="truncate text-[11.5px] text-ink-500">{time(e.startAt)} WIB{e.location ? ` · ${e.location}` : ""}</p>
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />
+              </Link>
+            ))}
+          </div>
+        )}
+        <div className="hidden grid-cols-2 gap-3 sm:gap-4 lg:grid lg:grid-cols-4">
           {events.map((e) => (
             <Link key={e.id} href={`/member/events/${e.id}`} className="group block">
               <Panel className="card-edge shine-edge relative h-full overflow-hidden transition group-hover:-translate-y-0.5 group-hover:shadow-soft">

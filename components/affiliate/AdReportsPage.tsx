@@ -28,7 +28,7 @@ export default async function AffiliateAdReports() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">Laporan Iklan</h1>
+        <h1 className="text-xl font-bold tracking-tight text-slate-900">Ads Report</h1>
         <p className="text-sm text-slate-500">Performa kampanye iklan Anda, dicatat oleh tim KAT SM.</p>
       </div>
 

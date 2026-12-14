@@ -12,12 +12,11 @@ function Branch({ icon: Icon, title, rows, total, empty, event }: { icon: typeof
     <div className="relative pt-4 lg:pt-5">
       {/* Batang pangkal dari total ke cabang */}
       <span className="pointer-events-none absolute left-1/2 top-0 h-4 w-px -translate-x-1/2 bg-white/40 lg:h-5" />
-      <span className="pointer-events-none absolute left-1/2 top-0 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" />
       <div className="!rounded-xl border border-white/25 bg-white/[.12] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-xl sm:p-4">
         <div className="flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-primary shadow-sm"><Icon className="h-[18px] w-[18px]" strokeWidth={2} /></span>
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-[#2A5AAA] shadow-sm"><Icon className="h-[18px] w-[18px]" strokeWidth={2} /></span>
           <p className="flex-1 text-[13.5px] font-bold tracking-tight">{title}</p>
-          <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-primary shadow-sm">{n(total)}</span>
+          <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#2A5AAA] shadow-sm">{n(total)}</span>
         </div>
         {rows.length === 0 ? <p className="mt-3 !rounded-xl bg-white/10 px-3 py-2.5 text-[11.5px] text-white/75">{empty}</p> : (
           <ul className="relative ml-[17px] mt-1 pt-2">
@@ -28,11 +27,10 @@ function Branch({ icon: Icon, title, rows, total, empty, event }: { icon: typeof
                   {/* Garis tulang + siku melengkung ke tiap node */}
                   {!last && <span className="absolute left-0 top-0 h-full w-px bg-white/35" />}
                   <span className="absolute left-0 top-0 h-[22px] w-6 rounded-bl-2xl border-b border-l border-white/35" />
-                  <span className="absolute left-[22px] top-[19px] h-[7px] w-[7px] rounded-full bg-white ring-[3px] ring-white/25" />
                   <div className="!rounded-xl bg-white/[.14] px-3 py-2.5 transition hover:bg-white/20">
                     <div className="flex items-center justify-between gap-2">
                       <p className="flex min-w-0 items-center gap-1.5 text-[12.5px] font-semibold">
-                        {r.code ? <span className="shrink-0 rounded-md bg-white px-1.5 py-px text-[10px] font-extrabold text-primary">{r.code}</span> : null}
+                        {r.code ? <span className="shrink-0 rounded-md bg-white px-1.5 py-px text-[10px] font-extrabold text-[#2A5AAA]">{r.code}</span> : null}
                         <span className="truncate">{r.name}</span>
                       </p>
                       <b className="shrink-0 text-base font-extrabold leading-none">{n(r.join)}</b>
@@ -100,7 +98,7 @@ function Charts({ data }: { data: JoinData }) {
   const card = "!rounded-xl border border-white/25 bg-white/[.12] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,.35)] backdrop-blur-xl sm:p-4";
   const head = (Icon: typeof Users, title: string, sub: string) => (
     <div className="flex items-center gap-2.5">
-      <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-primary shadow-sm"><Icon className="h-[18px] w-[18px]" strokeWidth={2} /></span>
+      <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-[#2A5AAA] shadow-sm"><Icon className="h-[18px] w-[18px]" strokeWidth={2} /></span>
       <div className="min-w-0 flex-1 leading-tight"><p className="text-[13.5px] font-bold tracking-tight">{title}</p><p className="text-[10.5px] text-white/75">{sub}</p></div>
     </div>
   );
@@ -133,7 +131,7 @@ function Charts({ data }: { data: JoinData }) {
                 return (
                   <div key={r.id} className="space-y-1.5 !rounded-xl bg-white/[.12] p-2.5">
                     <p className="flex items-center gap-1.5 text-[12.5px] font-semibold">
-                      {r.code ? <span className="shrink-0 rounded-md bg-white px-1.5 py-px text-[10px] font-extrabold text-primary">{r.code}</span> : null}
+                      {r.code ? <span className="shrink-0 rounded-md bg-white px-1.5 py-px text-[10px] font-extrabold text-[#2A5AAA]">{r.code}</span> : null}
                       <span className="truncate">{r.name}</span>
                     </p>
                     <Step label="Klik" value={k} max={m} tone="bg-sky-200" />
@@ -169,9 +167,7 @@ export function JoinProgramCard({ data, analyticsButton }: { data: JoinData; ana
   const progTotal = data.programs.reduce((a, r) => a + r.join, 0);
   const evTotal = data.events.reduce((a, r) => a + r.join, 0);
   return (
-    <section className="rv card-edge relative overflow-hidden !rounded-xl bg-primary p-5 text-white shadow-[0_18px_40px_-16px_rgba(2,91,149,.7)] lg:p-5">
-      <span className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 rounded-full bg-white/10" />
-      <span className="pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-white/10" />
+    <section className="dcard rv card-edge relative overflow-hidden !rounded-xl logo-grad-card p-5 text-white shadow-[0_18px_40px_-16px_rgba(23,90,170,.7)] lg:p-5">
       <div className="relative">
         <div className="flex items-center justify-between gap-2">
           <p className="text-[13px] font-medium text-white/80">Data Join Program</p>
@@ -191,7 +187,7 @@ export function JoinProgramCard({ data, analyticsButton }: { data: JoinData; ana
         </div>
         )}
         {analyticsButton && (
-          <button type="button" onClick={() => window.dispatchEvent(new Event("open-analytics"))} className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-white text-[13px] font-semibold text-primary shadow-soft active:scale-[.98]">
+          <button type="button" onClick={() => window.dispatchEvent(new Event("open-analytics"))} className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-white text-[13px] font-semibold text-[#2A5AAA] shadow-soft active:scale-[.98]">
             <BarChart3 className="h-4 w-4" /> Analitik Dashboard
           </button>
         )}
