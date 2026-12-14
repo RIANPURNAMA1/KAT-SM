@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
+import { bdkPublicUrl } from "@/lib/bdk";
 import { findEligible, newId, recordVisit, SESSION_COOKIE_TRACK, VISITOR_COOKIE } from "@/lib/services/tracking";
 
 export const dynamic = "force-dynamic";
@@ -50,9 +51,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ code
   if (lp) {
     dest = new URL(`/p/${lp.slug}`, url.origin);
     if (ref) dest.searchParams.set("ref", ref);
-  } else if (product?.externalUrl) {
+  } else if (product?.externalUrl || product?.code === "BDK") {
     try {
-      dest = new URL(product.externalUrl);
+      // BDK selalu ke beranda bisnisdikorea.com (bukan /daftar). Situs BDK menyimpan ref & vid di
+      // cookie, lalu memakainya saat peserta mengisi /daftar dari tombol di beranda.
+      dest = product.code === "BDK" ? new URL("/", bdkPublicUrl()) : new URL(product.externalUrl!);
       if (ref) {
         dest.searchParams.set("ref", ref);
         dest.searchParams.set("vid", visitorId);
