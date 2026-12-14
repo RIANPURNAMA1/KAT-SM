@@ -76,7 +76,7 @@ async function seedCore() {
     create: {
       code: "BDK", name: "BDK — Bisnis di Korea", price: 1_000_000, commissionPercent: 70, commissionBase: "GROSS",
       description: "Program pendaftaran peserta Bisnis di Korea. Pendaftaran melalui bisnisdikorea.com/daftar, terintegrasi via webhook.",
-      externalUrl: "https://bisnisdikorea.com/daftar",
+      externalUrl: "https://bisnisdikorea.com/",
     },
   });
   await prisma.product.upsert({

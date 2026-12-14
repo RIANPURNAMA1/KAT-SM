@@ -23,7 +23,7 @@ function Fields({ p }: { p?: ProductFormData }) {
           <option value="NET">Harga setelah diskon</option>
         </Select>
       </Field>
-      <Field label="URL pendaftaran eksternal" className="sm:col-span-2" hint="Tujuan referral link bila tidak ada landing page terbit, mis. https://bisnisdikorea.com/daftar">
+      <Field label="URL pendaftaran eksternal" className="sm:col-span-2" hint="Tujuan referral link bila tidak ada landing page terbit, mis. https://bisnisdikorea.com/ (ref ikut tersimpan sampai peserta mengisi /daftar)">
         <Input name="externalUrl" type="url" defaultValue={p?.externalUrl ?? ""} placeholder="https://" />
       </Field>
       <Field label="Thumbnail program" hint="JPG/PNG/WEBP, maks 4MB. Rasio 16:9 disarankan. Tampil di menu Program member." className="sm:col-span-2">

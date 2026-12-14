@@ -319,12 +319,12 @@ Ada tiga jalur yang aktif di kode saat ini.
 1. Affiliate membagikan link `https://suksesmendunia.com/r/<KODE>/<produk>` (mis. `/r/DSS00001/bdk`).
 2. KAT SM mencatat kunjungan (visitor ID pseudonim di cookie), lalu **redirect 302**:
    - bila produk punya **landing page berstatus Published** di KAT SM → ke `/p/<slug>?ref=<KODE>`;
-   - bila tidak, ke **URL eksternal produk** → `https://bisnisdikorea.com/daftar?ref=<KODE>&vid=<visitorId>` (+ `utm_*` bila ada).
+   - bila tidak, ke **URL eksternal produk** → `https://bisnisdikorea.com/?ref=<KODE>&vid=<visitorId>` (+ `utm_*` bila ada).
 3. Form `/daftar` di BDK membaca `ref`, `vid`, dan `utm_source`, lalu menyimpannya di kolom `katsm_ref`, `katsm_vid`,
    `katsm_source` pada tabel pendaftaran BDK.
 
-Agar link affiliate BDK langsung menuju formulir BDK: di **Admin KAT SM → Products**, produk berkode `BDK` harus mengisi
-**External URL** = `https://bisnisdikorea.com/daftar` dan **tidak** memiliki landing page Published.
+Agar link affiliate BDK menuju beranda BDK: di **Admin KAT SM → Products**, produk berkode `BDK` harus mengisi
+**External URL** = `https://bisnisdikorea.com/` (beranda; `ref` disimpan di cookie 30 hari lalu dipakai saat peserta mengisi `/daftar`) dan **tidak** memiliki landing page Published.
 Selain itu cukup pastikan `NEXT_PUBLIC_APP_URL` KAT SM sudah benar.
 
 ### 11.2 Nama affiliate di form `/daftar`: BDK → KAT SM
@@ -371,7 +371,7 @@ curl -I https://suksesmendunia.com/login
 
 # 2) Redirect referral menuju BDK (ganti DSS00001 dengan kode affiliate nyata)
 curl -sI https://suksesmendunia.com/r/DSS00001/bdk | grep -i '^location'
-#   → location: https://bisnisdikorea.com/daftar?ref=DSS00001&vid=...   (tujuan = External URL produk BDK)
+#   → location: https://bisnisdikorea.com/?ref=DSS00001&vid=...   (tujuan = External URL produk BDK)
 
 # 3) BDK bisa mengambil nama affiliate dari KAT SM
 curl -s "https://bisnisdikorea.com/api/katsm/affiliate?ref=DSS00001"
@@ -438,7 +438,7 @@ Jadwalkan harian lewat cron (`crontab -e`) dan salin hasilnya ke luar VPS secara
 - [ ] `npx prisma db push` + `npm run db:seed` sukses, password admin sudah diganti
 - [ ] `pm2 status` → `katsm` **online**, `pm2 save` + `pm2 startup` dijalankan
 - [ ] Token `BDK_API_TOKEN` (KAT SM) = `KATSM_API_TOKEN` (BDK), BDK sudah `pm2 restart --update-env`
-- [ ] Uji referral `/r/<KODE>/bdk` → `bisnisdikorea.com/daftar?ref=...`
+- [ ] Uji referral `/r/<KODE>/bdk` → `bisnisdikorea.com/?ref=...`, lalu buka `/daftar` dari tombol beranda dan pastikan pendaftar tercatat atas kode member
 - [ ] Data BDK tampil di admin KAT SM (user `katsm_ro` bekerja)
 - [ ] Port 3100/PORT_BDK/3306 tidak terbuka ke publik
 - [ ] Backup harian terjadwal
