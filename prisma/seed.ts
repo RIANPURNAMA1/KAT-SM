@@ -138,7 +138,7 @@ async function seedDemo() {
         email: NAMES[i].toLowerCase().replace(/\s+/g, ".") + "@mail.com",
         address: `Jl. Contoh No. ${i + 1}`, city, province: prov, agreedTerms: true,
         status: status as "APPROVED" | "SUSPENDED" | "PENDING",
-        code: status === "PENDING" ? null : `DSS${String(i + 1).padStart(3, "0")}`,
+        code: status === "PENDING" ? null : `DSS${String(i + 1).padStart(5, "0")}`,
         joinedAt: status === "PENDING" ? null : created, reviewedAt: status === "PENDING" ? null : created,
         reviewedById: status === "PENDING" ? null : admin.id, createdAt: created,
       },

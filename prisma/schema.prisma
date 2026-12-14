@@ -562,6 +562,7 @@ model Event {
   category      String        @db.VarChar(60)
   description   String?       @db.Text
   bannerUrl     String?       @db.VarChar(500)
+  posterUrl     String?       @db.VarChar(500) // poster di halaman tiket publik; kosong = pakai banner
   startAt       DateTime
   endAt         DateTime?
   location      String?       @db.VarChar(300)
@@ -570,6 +571,7 @@ model Event {
   capacity      Int           @default(0)
   isPaid        Boolean       @default(false) // false = event gratis
   price         Int           @default(0) // harga per peserta bila berbayar (rupiah)
+  strikePrice   Int?          // event gratis: harga coret opsional (mis. ~~Rp150.000~~ Gratis); null = tanpa coret
   poolOpenDaysBefore Int      @default(3) // pembelian sisa tiket affiliate lain dibuka H-N sebelum acara (0 = selalu dibuka)
   status        EventStatus   @default(DRAFT)
   publishedAt   DateTime?
@@ -614,6 +616,7 @@ model TicketType {
   eventId        Int
   name           String        @db.VarChar(120)
   normalPrice    Int
+  strikePrice    Int?          // harga coret opsional (harus > harga normal); null = tanpa coret
   affiliatePrice Int
   stock          Int           // total tiket pusat
   allocated      Int           @default(0) // dialokasikan ke affiliate

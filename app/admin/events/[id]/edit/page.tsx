@@ -11,7 +11,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const event = await prisma.event.findUnique({ where: { id: Number(id) }, include: { ticketTypes: { where: { isActive: true }, orderBy: { id: "asc" } } } });
   if (!event) notFound();
-  const tickets = event.ticketTypes.map((t) => ({ id: t.id, name: t.name, normalPrice: t.normalPrice, affiliatePrice: t.affiliatePrice, stock: t.stock, locked: t.allocated + t.soldCentral }));
+  const tickets = event.ticketTypes.map((t) => ({ id: t.id, name: t.name, normalPrice: t.normalPrice, strikePrice: t.strikePrice, affiliatePrice: t.affiliatePrice, stock: t.stock, locked: t.allocated + t.soldCentral }));
   return (
     <>
       <PageHeader title="Ubah Event" subtitle={event.name} back={{ href: `/admin/events/${event.id}`, label: "Detail event" }} />

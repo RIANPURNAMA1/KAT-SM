@@ -8,8 +8,6 @@ import { PublicShell } from "@/components/public/PublicShell";
 import { Alert } from "@/components/ui";
 import { fieldsOf } from "@/lib/event-form";
 import { TicketCheckout } from "@/components/public/TicketCheckout";
-import { HelpButton } from "@/components/public/HelpButton";
-import { getCsWhatsapp } from "@/lib/cs";
 import { normalizeAffiliateCode } from "@/lib/affiliate-code";
 
 export const dynamic = "force-dynamic";
@@ -46,8 +44,6 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
   const redirectedToCentral = !!validAff && options.some((o) => !o.viaAffiliate);
   const anyAvailable = options.some((o) => o.available > 0);
 
-  const cs = await getCsWhatsapp();
-
   // Event gratis: tidak memakai tiket — cukup isi form pendaftaran peserta.
   const isFree = !event.isPaid;
   const freeFull = isFree && event.capacity > 0
@@ -56,18 +52,22 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
     ? event.groupUrl || (await prisma.setting.findUnique({ where: { key: "buyer_group_url" } }))?.value || ""
     : "";
 
+  // Halaman tiket menampilkan poster; bila poster belum diunggah, pakai banner event.
+  const heroImage = event.posterUrl || event.bannerUrl;
+
   return (
-    <PublicShell>
+    <PublicShell hideHeader>
       <div className="space-y-5">
-        {event.bannerUrl && (
-          // Poster ditampilkan utuh (tidak di-crop), mengikuti rasio aslinya.
-          <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50 shadow-sm">
+        {heroImage && (
+          // Poster (atau banner bila poster belum diunggah) ditampilkan utuh (tidak di-crop), mengikuti rasio aslinya.
+          // data-event-head: ikut disembunyikan setelah pendaftaran berhasil.
+          <div data-event-head className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50 shadow-sm">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={event.bannerUrl} alt={event.name} className="mx-auto block h-auto max-h-[80vh] w-full object-contain" />
+            <img src={heroImage} alt={event.name} className="mx-auto block h-auto max-h-[80vh] w-full object-contain" />
           </div>
         )}
-        <div className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-3.5 shadow-sm sm:gap-4 sm:p-4">
-          {event.bannerUrl ? null : (
+        <div data-event-head className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-3.5 shadow-sm sm:gap-4 sm:p-4">
+          {heroImage ? null : (
             <div className="grid h-16 w-16 shrink-0 place-items-center rounded-md bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-white sm:h-20 sm:w-20"><Ticket className="h-7 w-7 opacity-90" /></div>
           )}
           <div className="min-w-0 flex-1">
@@ -93,14 +93,14 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
               refCode={validAff?.code ?? ""}
               eventName={event.name}
               via={validAff?.name}
-              free={{ eventId: event.id, groupUrl }}
+              free={{ eventId: event.id, groupUrl, strikePrice: event.strikePrice }}
             />
           )
         ) : !anyAvailable || options.length === 0 ? (
           <Alert tone="red">Tiket belum tersedia atau sudah habis.</Alert>
         ) : (
           <TicketCheckout
-            options={options.map((o) => ({ id: o.t.id, name: o.t.name, price: o.price, available: o.available }))}
+            options={options.map((o) => ({ id: o.t.id, name: o.t.name, price: o.price, strikePrice: o.t.strikePrice, available: o.available }))}
             fields={fieldsOf(event.formConfig)}
             refCode={validAff?.code ?? ""}
             eventName={event.name}
@@ -109,7 +109,6 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
           />
         )}
       </div>
-      <HelpButton wa={cs.wa} company={cs.company} topic={`tiket ${event.name}`} />
     </PublicShell>
   );
 }

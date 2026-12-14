@@ -1,9 +1,14 @@
+/** Jumlah digit angka kode member: DSS00001, DSS00012, ... */
+export const AFFILIATE_CODE_DIGITS = 5;
+
+export const formatAffiliateCode = (n: number) => `DSS${String(n).padStart(AFFILIATE_CODE_DIGITS, "0")}`;
+
 /**
- * Kode member: format resmi DSSnnn. Kode lama AFFnnn sudah diganti ke DSSnnn (angka sama),
- * jadi link lama ?ref=AFF011 tetap diarahkan ke member yang sama (DSS011).
+ * Kode member resmi: DSS + 5 digit (mis. DSS00012). Kode lama tetap dikenali dan diarahkan ke kode barunya:
+ * AFF011 / AFF00011 → DSS00011, DSS013 (3 digit) → DSS00013. Link lama yang sudah tersebar tetap berfungsi.
  */
 export function normalizeAffiliateCode(raw: string | null | undefined): string {
   const c = String(raw ?? "").trim().toUpperCase();
-  const legacy = /^AFF(\d+)$/.exec(c);
-  return legacy ? `DSS${legacy[1]}` : c;
+  const m = /^(AFF|DSS)(\d+)$/.exec(c);
+  return m ? formatAffiliateCode(Number(m[2])) : c;
 }

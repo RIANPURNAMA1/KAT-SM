@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils";
 import { BUILTIN_META, type FormField } from "@/lib/event-form";
 
 const rp = (n: number) => "Rp" + new Intl.NumberFormat("id-ID").format(n);
-type Opt = { id: number; name: string; price: number; available: number };
+/** strikePrice: harga coret (tampil dicoret bila lebih besar dari harga jual). */
+type Opt = { id: number; name: string; price: number; strikePrice?: number | null; available: number };
+const hasStrike = (o?: { price: number; strikePrice?: number | null }) => !!o?.strikePrice && o.strikePrice > o.price;
 type Area = { code: string; name: string };
 
 /** Ambil daftar wilayah (provinsi → kabupaten/kota → kecamatan) dari proxy wilayah.id. */
@@ -70,7 +72,7 @@ function DupError({ msg }: { msg: string }) {
  */
 export function TicketCheckout({ options, fields, refCode, eventName, via, notice, free }: {
   options: Opt[]; fields: FormField[]; refCode: string; eventName: string; via?: string; notice?: string;
-  free?: { eventId: number; groupUrl?: string };
+  free?: { eventId: number; groupUrl?: string; strikePrice?: number | null };
 }) {
   const [done, setDone] = useState(false);
   const firstOk = options.find((o) => o.available > 0) ?? options[0];
@@ -87,8 +89,9 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
   const dup = useDuplicateCheck(free?.eventId);
   const adaDuplikat = dup.taken.whatsapp || dup.taken.email;
 
+  // data-ticket-done: halaman tiket menyembunyikan kartu info event (gambar + judul + jadwal) saat pendaftaran berhasil.
   if (free && done) return (
-    <div className="mx-auto max-w-lg rounded-lg border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
+    <div data-ticket-done className="mx-auto max-w-lg rounded-lg border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
       <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-emerald-600"><CheckCircle2 className="h-7 w-7" /></span>
       <h2 className="mt-4 text-lg font-bold text-slate-900">Pendaftaran berhasil!</h2>
       <p className="mt-1.5 text-sm leading-relaxed text-slate-600">Anda sudah terdaftar sebagai peserta <b className="text-slate-800">{eventName}</b>. Informasi acara akan dikirim melalui WhatsApp.</p>
@@ -127,7 +130,10 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
                     <p className="font-semibold text-slate-900">{o.name}</p>
                     <p className="text-xs text-slate-500">{off ? "Habis" : o.available <= 10 ? `Sisa ${o.available} tiket` : "Tersedia"}</p>
                   </div>
-                  <p className="text-base font-bold text-primary">{rp(o.price)}</p>
+                  <div className="text-right leading-tight">
+                    {hasStrike(o) && <p className="text-xs text-rose-500 line-through">{rp(o.strikePrice!)}</p>}
+                    <p className="text-base font-bold text-primary">{rp(o.price)}</p>
+                  </div>
                 </label>
               );
             })}
@@ -223,7 +229,7 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><Ticket className="h-5 w-5" /></span>
               <div className="min-w-0"><p className="font-semibold leading-snug text-slate-900">{eventName}</p><p className="text-xs text-slate-500">Pendaftaran peserta</p></div>
             </div>
-            <div className="flex items-center justify-between border-t border-slate-200 pt-3"><span className="font-semibold text-slate-900">Biaya</span><span className="text-xl font-bold text-emerald-600">Gratis</span></div>
+            <div className="flex items-center justify-between border-t border-slate-200 pt-3"><span className="font-semibold text-slate-900">Biaya</span><span className="flex items-baseline gap-2">{free?.strikePrice ? <s className="text-sm font-medium text-rose-500">{rp(free.strikePrice)}</s> : null}<span className="text-xl font-bold text-emerald-600">Gratis</span></span></div>
           </div>
           <div className="space-y-3 rounded-b-lg bg-slate-50 px-5 py-4">
             <SubmitButton className="w-full" size="lg" pendingText="Mendaftarkan..." disabled={adaDuplikat}>Daftar sekarang</SubmitButton>
@@ -246,7 +252,8 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
               <div className="min-w-0"><p className="font-semibold leading-snug text-slate-900">{eventName}</p><p className="text-xs text-slate-500">{cur?.name} · 1 tiket</p></div>
             </div>
             <div className="space-y-1.5 border-t border-slate-100 pt-3 text-slate-600">
-              <div className="flex justify-between"><span>Harga tiket</span><span>{rp(cur?.price ?? 0)}</span></div>
+              <div className="flex justify-between"><span>Harga tiket</span><span className="flex items-baseline gap-2">{hasStrike(cur) && <s className="text-xs text-rose-500">{rp(cur!.strikePrice!)}</s>}{rp(cur?.price ?? 0)}</span></div>
+              {hasStrike(cur) && <div className="flex justify-between text-emerald-600"><span>Hemat</span><span className="font-semibold">{rp((cur!.strikePrice! - cur!.price) * q)}</span></div>}
             </div>
             <div className="flex items-center justify-between border-t border-slate-200 pt-3"><span className="font-semibold text-slate-900">Total</span><span className="text-xl font-bold text-primary">{rp(total)}</span></div>
           </div>

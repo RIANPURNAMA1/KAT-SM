@@ -7,6 +7,7 @@ import { saveEvent } from "./actions";
 import { fieldsOf } from "@/lib/event-form";
 import { FormBuilder } from "./FormBuilder";
 import { BannerField } from "./BannerField";
+import { PosterField } from "./PosterField";
 import { PriceFields, type TicketDraft } from "./PriceFields";
 
 export async function EventForm({ event, tickets = [] }: { event?: Event; tickets?: TicketDraft[] }) {
@@ -46,13 +47,16 @@ export async function EventForm({ event, tickets = [] }: { event?: Event; ticket
           <Field label="Buka pembelian sisa tiket (H-)" hint="Member baru bisa membeli sisa tiket member lain mulai H-sekian sebelum acara dimulai. Contoh 3 = dibuka 3 hari sebelum acara. 0 = selalu dibuka.">
             <Input type="number" min={0} max={365} name="poolOpenDaysBefore" defaultValue={event?.poolOpenDaysBefore ?? 3} />
           </Field>
-          <PriceFields isPaid={event?.isPaid ?? false} tickets={tickets} capacity={event?.capacity ?? 0} />
+          <PriceFields isPaid={event?.isPaid ?? false} tickets={tickets} capacity={event?.capacity ?? 0} freeStrikePrice={event?.strikePrice ?? null} />
           <FormBuilder initial={fieldsOf(event?.formConfig)} />
           <Field label="Deskripsi" className="md:col-span-2">
             <Textarea name="description" rows={5} defaultValue={event?.description ?? ""} />
           </Field>
-          <Field label="Banner" hint="JPG/PNG/WEBP, maks 4MB." className="md:col-span-2">
+          <Field label="Banner" hint="Gambar kartu event (dashboard & daftar event). JPG/PNG/WEBP, maks 4MB.">
             <BannerField currentUrl={event?.bannerUrl ?? null} />
+          </Field>
+          <Field label="Poster" hint="Tampil di halaman pendaftaran/tiket. Kosong = pakai banner. JPG/PNG/WEBP, maks 4MB.">
+            <PosterField currentUrl={event?.posterUrl ?? null} />
           </Field>
         </div>
         <div className="flex justify-end">

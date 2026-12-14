@@ -32,22 +32,30 @@ export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionSta
     const isPaid = str(fd.get("isPaid")) === "1";
     const poolOpenDaysBefore = Math.min(365, Math.max(0, toInt(fd.get("poolOpenDaysBefore"))));
     // Event berbayar: jenis tiket disusun di form; harga event = harga normal tiket termurah.
-    type TicketIn = { id?: number; name: string; normalPrice: number; affiliatePrice: number; stock: number };
+    type TicketIn = { id?: number; name: string; normalPrice: number; strikePrice: number | null; affiliatePrice: number; stock: number };
     let tickets: TicketIn[] = [];
     if (isPaid) {
       try { tickets = JSON.parse(str(fd.get("tickets")) || "[]"); } catch { throw new Error("Data tiket tidak valid."); }
       if (!Array.isArray(tickets) || tickets.length === 0) throw new Error("Event berbayar perlu minimal satu jenis tiket.");
-      tickets = tickets.map((t) => ({ id: t.id ? Number(t.id) : undefined, name: String(t.name ?? "").trim(), normalPrice: Math.floor(Number(t.normalPrice)), affiliatePrice: Math.floor(Number(t.affiliatePrice)), stock: Math.floor(Number(t.stock)) }));
+      tickets = tickets.map((t) => ({ id: t.id ? Number(t.id) : undefined, name: String(t.name ?? "").trim(), normalPrice: Math.floor(Number(t.normalPrice)), strikePrice: Number(t.strikePrice) > 0 ? Math.floor(Number(t.strikePrice)) : null, affiliatePrice: Math.floor(Number(t.affiliatePrice)), stock: Math.floor(Number(t.stock)) }));
       for (const t of tickets) {
         if (t.name.length < 2) throw new Error("Nama jenis tiket wajib diisi.");
         if (!(t.normalPrice >= 1000 && t.normalPrice <= 100_000_000)) throw new Error(`Harga normal tiket "${t.name}" harus Rp1.000–Rp100.000.000.`);
         if (!(t.affiliatePrice >= 0) || t.affiliatePrice > t.normalPrice) throw new Error(`Harga member tiket "${t.name}" tidak boleh melebihi harga normal.`);
         if (!(t.stock >= 1)) throw new Error(`Stok tiket "${t.name}" minimal 1.`);
+        if (t.strikePrice != null && !(t.strikePrice > t.normalPrice && t.strikePrice <= 100_000_000)) throw new Error(`Harga coret tiket "${t.name}" harus lebih besar dari harga normal.`);
       }
     }
     const price = isPaid ? Math.min(...tickets.map((t) => t.normalPrice)) : 0;
+    // Event gratis: harga coret opsional (centang "Pakai harga coret"). Event berbayar memakai harga coret per tiket.
+    let strikePrice: number | null = null;
+    if (!isPaid && str(fd.get("freeStrike")) === "1") {
+      strikePrice = Math.floor(Number(str(fd.get("freeStrikePrice"))));
+      if (!(strikePrice >= 1000 && strikePrice <= 100_000_000)) throw new Error("Harga coret event gratis harus Rp1.000–Rp100.000.000.");
+    }
     const slug = await uniqueSlug("event", str(fd.get("slug")) || name, id || undefined);
     const banner = await saveUpload(fd.get("banner"), "banners");
+    const poster = await saveUpload(fd.get("poster"), "banners");
 
     const data = {
       name,
@@ -62,10 +70,13 @@ export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionSta
       poolOpenDaysBefore,
       isPaid,
       price,
+      strikePrice,
       formConfig: (() => { try { return sanitizeFields(JSON.parse(str(fd.get("formConfig")) || "null")) as unknown as Prisma.InputJsonValue; } catch { throw new Error("Susunan form pendaftaran tidak valid."); } })(),
       // File baru menggantikan banner lama; tanpa file baru, removeBanner=1 mengosongkan banner.
       // File baru menggantikan banner lama. Event baru tanpa banner, atau banner yang dihapus, memakai banner bawaan.
       ...(banner ? { bannerUrl: banner } : !id || str(fd.get("removeBanner")) === "1" ? { bannerUrl: DEFAULT_EVENT_BANNER } : {}),
+      // Poster halaman tiket: file baru menggantikan; removePoster=1 mengosongkan (halaman tiket kembali memakai banner).
+      ...(poster ? { posterUrl: poster } : str(fd.get("removePoster")) === "1" ? { posterUrl: null } : {}),
     };
     let eventId = id;
     if (id) {
@@ -86,7 +97,7 @@ export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionSta
 }
 
 /** Samakan jenis tiket event dengan isian form: ubah, tambah, dan hapus/nonaktifkan yang dibuang. */
-async function syncTickets(admin: { id: number; name: string }, eventId: number, isPaid: boolean, tickets: { id?: number; name: string; normalPrice: number; affiliatePrice: number; stock: number }[]) {
+async function syncTickets(admin: { id: number; name: string }, eventId: number, isPaid: boolean, tickets: { id?: number; name: string; normalPrice: number; strikePrice: number | null; affiliatePrice: number; stock: number }[]) {
   const existing = await prisma.ticketType.findMany({ where: { eventId } });
   if (!isPaid) {
     // Event gratis: tidak ada penjualan tiket; nonaktifkan semua jenis tiket aktif.
@@ -98,11 +109,11 @@ async function syncTickets(admin: { id: number; name: string }, eventId: number,
     const cur = t.id ? existing.find((e) => e.id === t.id) : undefined;
     if (cur) {
       if (t.stock < cur.allocated + cur.soldCentral) throw new Error(`Stok "${t.name}" minimal ${cur.allocated + cur.soldCentral} (sudah dialokasikan/terjual).`);
-      const after = await prisma.ticketType.update({ where: { id: cur.id }, data: { name: t.name, normalPrice: t.normalPrice, affiliatePrice: t.affiliatePrice, stock: t.stock, isActive: true } });
+      const after = await prisma.ticketType.update({ where: { id: cur.id }, data: { name: t.name, normalPrice: t.normalPrice, strikePrice: t.strikePrice, affiliatePrice: t.affiliatePrice, stock: t.stock, isActive: true } });
       keep.add(cur.id);
       await audit(admin, "TICKET_TYPE_UPDATED", "ticket", cur.id, cur, after);
     } else {
-      const c = await prisma.ticketType.create({ data: { eventId, name: t.name, normalPrice: t.normalPrice, affiliatePrice: t.affiliatePrice, stock: t.stock } });
+      const c = await prisma.ticketType.create({ data: { eventId, name: t.name, normalPrice: t.normalPrice, strikePrice: t.strikePrice, affiliatePrice: t.affiliatePrice, stock: t.stock } });
       keep.add(c.id);
       await audit(admin, "TICKET_TYPE_CREATED", "ticket", c.id, null, c);
     }

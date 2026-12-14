@@ -4,13 +4,16 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Field, Input } from "@/components/ui";
 
-export type TicketDraft = { id?: number; name: string; normalPrice: number; affiliatePrice: number; stock: number; locked?: number };
+export type TicketDraft = { id?: number; name: string; normalPrice: number; strikePrice?: number | null; affiliatePrice: number; stock: number; locked?: number };
 
 const rp = (n: number) => "Rp" + new Intl.NumberFormat("id-ID").format(n || 0);
 
 /** Pilihan gratis / berbayar. Untuk event berbayar, admin menyusun jenis tiket langsung di sini. */
-export function PriceFields({ isPaid, tickets, capacity }: { isPaid: boolean; tickets: TicketDraft[]; capacity: number }) {
+export function PriceFields({ isPaid, tickets, capacity, freeStrikePrice = null }: { isPaid: boolean; tickets: TicketDraft[]; capacity: number; freeStrikePrice?: number | null }) {
   const [paid, setPaid] = useState(isPaid);
+  // Event gratis: harga coret opsional (dicentang bila dipakai).
+  const [useStrike, setUseStrike] = useState(!!freeStrikePrice);
+  const [strike, setStrike] = useState<number>(freeStrikePrice ?? 0);
   const [rows, setRows] = useState<TicketDraft[]>(tickets.length ? tickets : [{ name: "Reguler", normalPrice: 150000, affiliatePrice: 100000, stock: capacity || 100 }]);
   const set = (i: number, patch: Partial<TicketDraft>) => setRows((r) => r.map((x, k) => (k === i ? { ...x, ...patch } : x)));
   const normalLow = rows.length ? Math.min(...rows.map((r) => r.normalPrice || 0)) : 0;
@@ -29,6 +32,24 @@ export function PriceFields({ isPaid, tickets, capacity }: { isPaid: boolean; ti
         </div>
       </Field>
 
+      {!paid && (
+        <div className="md:col-span-2 rounded-md border border-slate-200/80 bg-slate-50/60 p-3">
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-800">
+            <input type="checkbox" name="freeStrike" value="1" checked={useStrike} onChange={(e) => setUseStrike(e.target.checked)} className="h-4 w-4 rounded border-slate-300 accent-[#1789D1]" />
+            Pakai harga coret
+          </label>
+          <p className="mt-0.5 pl-6 text-xs text-slate-500">Tampilkan harga asli yang dicoret di samping label Gratis, mis. <s>Rp150.000</s> <b className="text-emerald-600">Gratis</b>.</p>
+          {useStrike && (
+            <div className="mt-3 flex flex-wrap items-end gap-3 pl-6">
+              <label className="text-xs font-semibold text-slate-600">Harga coret (Rp)
+                <input type="number" name="freeStrikePrice" min={1000} step={1000} value={strike || ""} onChange={(e) => setStrike(Number(e.target.value))} required className={`${cell} mt-1 w-48`} />
+              </label>
+              <p className="pb-2 text-sm">Pratinjau: {strike > 0 && <s className="text-slate-400">{rp(strike)}</s>} <b className="text-emerald-600">Gratis</b></p>
+            </div>
+          )}
+        </div>
+      )}
+
       {paid && (
         <div className="md:col-span-2">
           <input type="hidden" name="tickets" value={JSON.stringify(rows)} />
@@ -43,12 +64,15 @@ export function PriceFields({ isPaid, tickets, capacity }: { isPaid: boolean; ti
           <div className="mt-3 space-y-3">
             {rows.map((r, i) => (
               <div key={r.id ?? `n${i}`} className="rounded-md border border-slate-200/80 bg-slate-50/60 p-3">
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                   <label className="text-xs font-semibold text-slate-600">Nama tiket
                     <input value={r.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="Reguler / VIP" required className={`${cell} mt-1`} />
                   </label>
                   <label className="text-xs font-semibold text-slate-600">Harga normal (Rp)
                     <input type="number" min={0} step={1000} value={r.normalPrice || ""} onChange={(e) => set(i, { normalPrice: Number(e.target.value) })} required className={`${cell} mt-1`} />
+                  </label>
+                  <label className="text-xs font-semibold text-slate-600">Harga coret (Rp) <span className="font-normal text-slate-400">opsional</span>
+                    <input type="number" min={0} step={1000} value={r.strikePrice || ""} onChange={(e) => set(i, { strikePrice: Number(e.target.value) || null })} placeholder="Kosong = tanpa coret" className={`${cell} mt-1`} />
                   </label>
                   <label className="text-xs font-semibold text-slate-600">Harga affiliate (Rp)
                     <input type="number" min={0} step={1000} value={r.affiliatePrice || ""} onChange={(e) => set(i, { affiliatePrice: Number(e.target.value) })} required className={`${cell} mt-1`} />
@@ -58,7 +82,10 @@ export function PriceFields({ isPaid, tickets, capacity }: { isPaid: boolean; ti
                   </label>
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                  <span>Untung member per tiket: <b className="text-emerald-600">{rp(Math.max(0, r.normalPrice - r.affiliatePrice))}</b>{r.locked ? ` · ${r.locked} tiket sudah dialokasikan/terjual` : ""}</span>
+                  <span>
+                    {r.strikePrice && r.strikePrice > r.normalPrice ? <>Tampil: <s className="text-slate-400">{rp(r.strikePrice)}</s> <b className="text-slate-800">{rp(r.normalPrice)}</b> · </> : null}
+                    {r.strikePrice && r.strikePrice <= r.normalPrice ? <b className="text-rose-600">Harga coret harus lebih besar dari harga normal · </b> : null}
+                    Untung member per tiket: <b className="text-emerald-600">{rp(Math.max(0, r.normalPrice - r.affiliatePrice))}</b>{r.locked ? ` · ${r.locked} tiket sudah dialokasikan/terjual` : ""}</span>
                   {rows.length > 1 && <button type="button" onClick={() => setRows((x) => x.filter((_, k) => k !== i))} className="inline-flex items-center gap-1 text-red-600 hover:underline"><Trash2 className="h-3.5 w-3.5" /> Hapus</button>}
                 </div>
               </div>

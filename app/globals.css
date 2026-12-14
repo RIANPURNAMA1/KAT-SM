@@ -448,3 +448,21 @@ html.app-dark .btn-3d:active, html.app-dark :active > .btn-3d { box-shadow: 0 0 
 
 /* Modal Leaderboard layar penuh: latar hitam di mode gelap */
 html.app-dark .lb-modal { background: #000 !important; }
+
+/* Kartu Data Join Program (logo-grad-card) saat mode gelap: tetap kartu biru logo, bukan hitam.
+   Aturan gelap umum mengubah .bg-white jadi hitam & teks gelap jadi terang — di dalam kartu ini
+   elemen putih (ikon, angka total, kode program, bar progres) harus tetap putih dengan teks biru. */
+html.app-dark .logo-grad-card {
+  background: linear-gradient(135deg, #1D4688 0%, #1474B8 55%, #0A8FC9 100%);
+  box-shadow: 0 18px 40px -20px rgba(3, 184, 248, .45), inset 0 1px 0 rgba(255, 255, 255, .12) !important;
+}
+html.app-dark .logo-grad-card.card-edge { border-color: rgba(255, 255, 255, .22) !important; }
+html.app-dark .logo-grad-card .bg-white { background-color: #fff !important; }
+html.app-dark .logo-grad-card .text-slate-900 { color: #0f172a !important; }
+html.app-dark .logo-grad-card .bg-amber-200 { background-color: #fde68a !important; }
+html.app-dark .logo-grad-card .bg-sky-200 { background-color: #bae6fd !important; }
+html.app-dark .logo-grad-card .bg-emerald-200 { background-color: #a7f3d0 !important; }
+
+/* Halaman tiket: setelah pendaftaran berhasil, kartu info event (gambar, judul, jadwal) disembunyikan —
+   yang tampil hanya kartu "Pendaftaran berhasil!". */
+:has(> [data-event-head]):has([data-ticket-done]) > [data-event-head] { display: none; }
