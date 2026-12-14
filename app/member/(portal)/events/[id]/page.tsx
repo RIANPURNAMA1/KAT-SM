@@ -98,25 +98,39 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
     <div className="space-y-4 sm:space-y-5">
       <Link href="/member/events" className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800"><ArrowLeft className="h-3.5 w-3.5" /> Event Mendunia</Link>
 
-      {/* Ringkasan event */}
-      <Card className="p-3 sm:p-4">
-        <div className="flex gap-3 sm:gap-4">
-          {event.bannerUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={event.bannerUrl} alt={event.name} className="h-20 w-20 shrink-0 rounded-md object-cover sm:h-28 sm:w-44" />}
-          <div className="min-w-0 flex-1">
+      {/* Ringkasan event: banner utuh (tinggi mengikuti rasio asli, tidak dipotong) + info.
+          Mobile: banner di atas; desktop: banner di kiri, info di kanan. */}
+      <Card className="overflow-hidden p-2 sm:p-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-5">
+          <div className="relative shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:w-72">
+            {event.bannerUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={event.bannerUrl} alt={event.name} className="block h-auto w-full" />
+            ) : (
+              <div className="grid aspect-[16/9] w-full place-items-center bg-gradient-to-br from-brand-50 via-sky-50 to-cyan-100">
+                <CalendarDays className="h-8 w-8 text-brand-600" strokeWidth={1.6} />
+              </div>
+            )}
+            <span className="absolute left-2 top-2 grid min-w-[44px] place-content-center rounded-lg bg-white/95 px-2 py-1 text-center leading-none text-primary shadow-card">
+              <b className="text-[17px] font-extrabold">{event.startAt.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric" })}</b>
+              <span className="mt-0.5 text-[9.5px] font-semibold uppercase">{event.startAt.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", month: "short" })}</span>
+            </span>
+          </div>
+          <div className="min-w-0 flex-1 px-1.5 pb-1.5 sm:px-0 sm:py-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10.5px] font-semibold text-brand-600">{EVENT_CATEGORY_LABEL[event.category]}</span>
               <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${needsPurchase ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}`}>{priceLabel}</span>
               {ended && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-semibold text-slate-600">Selesai</span>}
             </div>
-            <h1 className="mt-1.5 text-base font-bold leading-snug tracking-tight text-slate-900 sm:text-lg">{event.name}</h1>
-            <ul className="mt-1.5 space-y-1 text-xs text-slate-600">
-              <li className="flex items-start gap-1.5"><CalendarDays className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /> <span>{fmtDateTime(event.startAt)}{event.endAt ? ` – ${fmtDateTime(event.endAt)}` : ""} WIB</span></li>
-              {event.location && <li className="flex items-start gap-1.5"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /> <span>{event.location}</span></li>}
-              <li className="flex items-center gap-1.5"><Users className="h-3.5 w-3.5 shrink-0 text-slate-400" /> {number(event._count.participants)}{event.capacity > 0 ? ` / ${number(event.capacity)}` : ""} peserta terdaftar</li>
+            <h1 className="mt-2 text-[17px] font-bold leading-snug tracking-tight text-slate-900 sm:text-xl">{event.name}</h1>
+            <ul className="mt-2 space-y-1.5 text-xs text-slate-600 sm:text-[13px]">
+              <li className="flex items-start gap-2"><CalendarDays className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" /> <span>{fmtDateTime(event.startAt)}{event.endAt ? ` – ${fmtDateTime(event.endAt)}` : ""} WIB</span></li>
+              {event.location && <li className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" /> <span>{event.location}</span></li>}
+              <li className="flex items-center gap-2"><Users className="h-3.5 w-3.5 shrink-0 text-primary" /> {number(event._count.participants)}{event.capacity > 0 ? ` / ${number(event.capacity)}` : ""} peserta terdaftar</li>
             </ul>
+            {event.description && <p className="mt-3 line-clamp-3 whitespace-pre-line border-t border-slate-100 pt-2.5 text-xs leading-relaxed text-slate-500">{event.description}</p>}
           </div>
         </div>
-        {event.description && <p className="mt-2.5 line-clamp-2 whitespace-pre-line text-xs leading-relaxed text-slate-500">{event.description}</p>}
       </Card>
 
       {/* Statistik */}
