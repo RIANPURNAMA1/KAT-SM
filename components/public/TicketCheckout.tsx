@@ -99,7 +99,7 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
   );
 
   return (
-    <ActionForm action={free ? registerFreeEvent : buyTicket} onSuccess={() => setDone(true)} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <ActionForm action={free ? registerFreeEvent : buyTicket} onSuccess={() => setDone(true)} errorModal className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
       <input type="hidden" name="ref" value={refCode} />
       {free ? <input type="hidden" name="eventId" value={free.eventId} /> : <>
         <input type="hidden" name="ticketTypeId" value={sel} />

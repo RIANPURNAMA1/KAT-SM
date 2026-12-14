@@ -124,9 +124,15 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
           <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card lg:hidden">
             {products.map((p) => (
               <ProgramLink key={p.id} href={`/member/program/${encodeURIComponent(p.code)}`} comingSoon={p.comingSoon} name={p.name} className="flex items-center gap-3 px-3.5 py-3 transition active:bg-slate-50">
-                <div className={`h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 [&>*]:!aspect-square [&>*]:h-full [&_span.relative]:!h-8 [&_span.relative]:!w-8 [&_svg]:!h-4 [&_svg]:!w-4 ${p.comingSoon ? "opacity-55 grayscale" : ""}`}>
-                  <ProductThumb url={p.imageUrl} name={p.name} />
-                </div>
+                {/* Sama dengan daftar event: tinggi tetap, lebar mengikuti rasio asli gambar (utuh, tidak terpotong) */}
+                {p.imageUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={p.imageUrl} alt={p.name} className={`h-14 w-auto max-w-[104px] shrink-0 rounded-xl object-contain ring-1 ring-slate-200/70 ${p.comingSoon ? "opacity-55 grayscale" : ""}`} />
+                ) : (
+                  <div className={`h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 [&>*]:!aspect-square [&>*]:h-full [&_span.relative]:!h-8 [&_span.relative]:!w-8 [&_svg]:!h-4 [&_svg]:!w-4 ${p.comingSoon ? "opacity-55 grayscale" : ""}`}>
+                    <ProductThumb url={null} name={p.name} />
+                  </div>
+                )}
                 <div className={`min-w-0 flex-1 ${p.comingSoon ? "opacity-60" : ""}`}>
                   <div className="flex items-center gap-1.5">
                     <span className="rounded-md bg-primary/10 px-1.5 py-px text-[10px] font-bold text-primary">{p.code}</span>

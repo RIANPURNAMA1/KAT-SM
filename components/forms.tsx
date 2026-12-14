@@ -32,15 +32,18 @@ const ActionPendingContext = createContext(false);
  * Form yang memanggil server action dan menampilkan pesan sukses/galat.
  * `resetOnSuccess` mengosongkan form; `redirectTo` pindah halaman setelah sukses.
  */
-export function ActionForm({ action, children, className, resetOnSuccess, redirectTo, onSuccess, confirm }: {
+export function ActionForm({ action, children, className, resetOnSuccess, redirectTo, onSuccess, confirm, errorModal }: {
   action: ServerAction; children: ReactNode; className?: string; resetOnSuccess?: boolean; redirectTo?: string;
   onSuccess?: () => void; confirm?: string;
+  /** Tampilkan galat sebagai popup modal (bukan kotak merah di atas form) agar susunan form tidak bergeser. */
+  errorModal?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   const ref = useRef<HTMLFormElement>(null);
   const errRef = useRef<HTMLDivElement>(null);
   const approved = useRef(false);
   const [ask, setAsk] = useState(false);
+  const [errOpen, setErrOpen] = useState(false);
   const router = useRouter();
   useEffect(() => {
     if (state?.ok) {
@@ -50,7 +53,10 @@ export function ActionForm({ action, children, className, resetOnSuccess, redire
       if (to) router.push(to);
       else router.refresh();
     }
-    if (state?.error) errRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (state?.error) {
+      if (errorModal) setErrOpen(true);
+      else errRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
   return (
@@ -69,9 +75,12 @@ export function ActionForm({ action, children, className, resetOnSuccess, redire
         startTransition(() => formAction(fd));
       }}
     >
-      {state?.error && <div ref={errRef}><FormMessage ok={false} text={state.error} /></div>}
-      {state?.ok && state.message && <FormMessage ok text={state.message} />}
+      {/* col-span-full: pada form ber-grid (mis. checkout tiket 2 kolom) pesan memenuhi satu baris sendiri,
+          tidak ikut menempati kolom sehingga susunan isian tidak bergeser. */}
+      {state?.error && !errorModal && <div ref={errRef} className="col-span-full"><FormMessage ok={false} text={state.error} /></div>}
+      {state?.ok && state.message && <div className="col-span-full"><FormMessage ok text={state.message} /></div>}
       <ActionPendingContext.Provider value={pending}>{children}</ActionPendingContext.Provider>
+      {errorModal && <ConfirmDialog open={errOpen && !!state?.error} tone="danger" title="Periksa kembali isian Anda" message={state?.error} infoOnly onClose={() => setErrOpen(false)} />}
       {confirm && <ConfirmDialog open={ask} title="Konfirmasi" message={confirm} onClose={() => setAsk(false)} onConfirm={() => { approved.current = true; setAsk(false); ref.current?.requestSubmit(); }} />}
     </form>
   );
