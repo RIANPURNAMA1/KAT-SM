@@ -92,7 +92,7 @@ async function seedCore() {
     company_name: "KAT SM",
     bank_accounts: "BCA 1234567890 a.n. KAT SM\nMandiri 0987654321 a.n. KAT SM",
     payment_instructions: "Transfer sesuai nominal invoice lalu unggah bukti transfer pada halaman invoice.",
-    affiliate_terms: "Dengan mendaftar, saya menyetujui syarat & ketentuan Digital Support System Sukses Mendunia.",
+    affiliate_terms: "Dengan mendaftar, saya menyetujui syarat & ketentuan program Digital Support System Sukses Mendunia.",
     ticket_expiry_policy: "FORFEIT",
     attribution_rule: "FIRST_ELIGIBLE_TOUCH",
   };
