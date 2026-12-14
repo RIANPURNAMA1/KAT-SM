@@ -262,17 +262,17 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
         </button>
       </header>
       ) : (
-      <header className="top-fade fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-3 rounded-b-[24px] bg-white/90 px-4 shadow-[0_10px_24px_-16px_rgba(15,23,42,.28)] backdrop-blur lg:hidden">
-        <Link href="/member/profil" aria-label="Profil saya" className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-sm font-bold text-white ring-2 ring-white">{photoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : initials}</Link>
+      <header className="top-fade fixed inset-x-0 top-0 z-40 logo-grad-bar flex h-16 items-center gap-3 rounded-b-[24px] px-4 text-white shadow-[0_10px_24px_-14px_rgba(23,90,170,.55)] lg:hidden">
+        <Link href="/member/profil" aria-label="Profil saya" className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-sm font-bold text-white ring-2 ring-white/40">{photoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : initials}</Link>
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="text-[11px] text-ink-500">Selamat datang 👋</p>
-          <p className="truncate text-[15px] font-semibold text-ink">{name}</p>
-          <p className="truncate font-mono text-[10.5px] text-ink-500">{enagic}</p>
+          <p className="text-[11px] text-white/70">Selamat datang 👋</p>
+          <p className="truncate text-[15px] font-semibold text-white">{name}</p>
+          <p className="truncate font-mono text-[10.5px] text-white/75">{enagic}</p>
         </div>
-        {code && <span className="hidden rounded-full bg-slate-100 px-2.5 py-1 font-mono text-[11px] text-ink-700 min-[380px]:block">{code}</span>}
-        <ThemeToggle />
-        <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-ink-700 active:scale-95" onClick={() => setDrawer(true)} aria-label="Menu">
-          <Menu className="h-5 w-5" />
+        {code && <span className="hidden rounded-full border border-white/25 bg-white/15 px-2.5 py-1 font-mono text-[11px] text-white min-[380px]:block">{code}</span>}
+        <ThemeToggle className="!h-10 !w-10 !border !border-white/25 !bg-white/10 !text-white hover:!bg-white/20" />
+        <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/25 bg-white/10 text-white active:scale-95" onClick={() => setDrawer(true)} aria-label="Menu">
+          <Menu className="h-[18px] w-[18px]" />
         </button>
       </header>
       )}
@@ -282,7 +282,7 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
         <Link href="/member" className="shrink-0"><BrandLogo className="h-9" /></Link>
         <nav className="mx-auto flex items-center gap-1.5">
           {pills.map((p) => (
-            <Link key={p.href} href={p.href} className={cn("rounded-full border px-4 py-2 text-[13px] font-medium transition", p.on ? "border-primary bg-primary text-white" : "border-slate-200/80 bg-white/70 text-ink-700 hover:bg-white")}>{p.label}</Link>
+            <Link key={p.href} href={p.href} className={cn("rounded-full border px-4 py-2 text-[13px] font-medium transition", p.on ? "border-transparent logo-grad-bar text-white" : "border-slate-200/80 bg-white/70 text-ink-700 hover:bg-white")}>{p.label}</Link>
           ))}
         </nav>
         <ThemeToggle />

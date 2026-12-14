@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { DEFAULT_EVENT_BANNER } from "@/lib/event-banner";
 import { EventStatus, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireAction } from "@/lib/auth";
@@ -63,7 +64,8 @@ export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionSta
       price,
       formConfig: (() => { try { return sanitizeFields(JSON.parse(str(fd.get("formConfig")) || "null")) as unknown as Prisma.InputJsonValue; } catch { throw new Error("Susunan form pendaftaran tidak valid."); } })(),
       // File baru menggantikan banner lama; tanpa file baru, removeBanner=1 mengosongkan banner.
-      ...(banner ? { bannerUrl: banner } : str(fd.get("removeBanner")) === "1" ? { bannerUrl: null } : {}),
+      // File baru menggantikan banner lama. Event baru tanpa banner, atau banner yang dihapus, memakai banner bawaan.
+      ...(banner ? { bannerUrl: banner } : !id || str(fd.get("removeBanner")) === "1" ? { bannerUrl: DEFAULT_EVENT_BANNER } : {}),
     };
     let eventId = id;
     if (id) {

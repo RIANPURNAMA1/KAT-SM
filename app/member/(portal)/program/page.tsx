@@ -46,7 +46,7 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
     const str = u.toString();
     return `/member/program${str ? `?${str}` : ""}`;
   };
-  const chip = (on: boolean) => `shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${on ? "border-primary bg-primary text-white" : "border-slate-200/80 bg-white text-ink-700 hover:border-slate-300"}`;
+  const chip = (on: boolean) => `shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${on ? "border-transparent logo-grad-bar text-white" : "border-slate-200/80 bg-white text-ink-700 hover:border-slate-300"}`;
 
   const day = (d: Date) => d.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric" });
   const mon = (d: Date) => d.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", month: "short" });
@@ -68,7 +68,7 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
             <Search className="h-4 w-4 shrink-0 text-slate-400" />
             <input name="q" defaultValue={q} placeholder="Cari program atau event..." className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-slate-400 max-lg:text-[14px] md:text-sm" />
           </div>
-          <button aria-label="Cari" className="h-12 shrink-0 rounded-full bg-primary px-5 text-sm font-semibold text-white max-lg:grid max-lg:w-12 max-lg:place-items-center max-lg:rounded-2xl max-lg:px-0 max-lg:shadow-[0_8px_16px_-8px_rgba(2,91,149,.6)] md:h-11">
+          <button aria-label="Cari" className="h-12 shrink-0 rounded-full logo-grad-bar px-5 text-sm font-semibold text-white max-lg:grid max-lg:w-12 max-lg:place-items-center max-lg:rounded-2xl max-lg:px-0 max-lg:shadow-[0_8px_16px_-8px_rgba(2,91,149,.6)] md:h-11">
             <Search className="h-5 w-5 lg:hidden" /><span className="hidden lg:inline">Cari</span>
           </button>
         </form>
@@ -83,7 +83,7 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
           <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 lg:hidden">
             {Object.entries(EVENT_CATEGORY_LABEL).map(([k, l]) => (
               <Link key={k} href={href({ kategori: kategori === k ? "" : k })} scroll={false}
-                className={`h-8 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[12px] font-medium leading-[30px] transition ${kategori === k ? "border-primary bg-primary text-white" : "border-slate-200/80 bg-white text-ink-700"}`}>{l}</Link>
+                className={`h-8 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[12px] font-medium leading-[30px] transition ${kategori === k ? "border-transparent logo-grad-bar text-white" : "border-slate-200/80 bg-white text-ink-700"}`}>{l}</Link>
             ))}
           </div>
         )}
@@ -172,18 +172,26 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
           <Link href="/member/events" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline max-lg:text-[12.5px]">Lihat semua <ArrowUpRight className="h-3.5 w-3.5 max-lg:hidden" /></Link>
         </div>
         {events.length === 0 && <Panel className="p-4 text-center text-xs text-slate-500">Belum ada event mendatang.</Panel>}
-        {/* Mobile: daftar berkelompok dengan tile tanggal */}
+        {/* Mobile: daftar berkelompok, desain sama dengan daftar Program (thumbnail + label + nama + keterangan). */}
         {events.length > 0 && (
           <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card lg:hidden">
             {events.map((e) => (
               <Link key={e.id} href={`/member/events/${e.id}`} className="flex items-center gap-3 px-3.5 py-3 transition active:bg-slate-50">
-                <span className="grid h-14 w-14 shrink-0 content-center rounded-xl bg-primary/10 text-center leading-none text-primary">
-                  <b className="text-[19px] font-bold">{day(e.startAt)}</b>
-                  <span className="mt-1 text-[10px] font-semibold uppercase">{mon(e.startAt)}</span>
-                </span>
+                {/* Thumbnail tinggi tetap, lebar mengikuti rasio asli banner: gambar utuh, tidak terpotong */}
+                {e.bannerUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={e.bannerUrl} alt={e.name} className="h-14 w-auto max-w-[104px] shrink-0 rounded-xl object-contain ring-1 ring-slate-200/70" />
+                ) : (
+                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 [&>*]:!aspect-square [&>*]:h-full [&_span.relative]:!h-8 [&_span.relative]:!w-8 [&_svg]:!h-4 [&_svg]:!w-4">
+                    <EventThumb url={null} name={e.name} />
+                  </div>
+                )}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[10.5px] font-semibold text-primary">{EVENT_CATEGORY_LABEL[e.category]}</p>
-                  <p className="mt-0.5 truncate text-[13.5px] font-semibold text-ink">{e.name}</p>
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded-md bg-primary/10 px-1.5 py-px text-[10px] font-bold text-primary">{day(e.startAt)} {mon(e.startAt)}</span>
+                    <span className="truncate text-[10px] font-semibold text-ink-500">{EVENT_CATEGORY_LABEL[e.category]}</span>
+                  </div>
+                  <p className="mt-1 truncate text-[13.5px] font-semibold text-ink">{e.name}</p>
                   <p className="truncate text-[11.5px] text-ink-500">{time(e.startAt)} WIB{e.location ? ` · ${e.location}` : ""}</p>
                 </div>
                 <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />

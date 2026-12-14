@@ -10,6 +10,7 @@ import { fieldsOf } from "@/lib/event-form";
 import { TicketCheckout } from "@/components/public/TicketCheckout";
 import { HelpButton } from "@/components/public/HelpButton";
 import { getCsWhatsapp } from "@/lib/cs";
+import { normalizeAffiliateCode } from "@/lib/affiliate-code";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
   const ended = (event.endAt ?? event.startAt) < new Date();
 
   // Kuota affiliate (jika datang via referral)
-  const affiliate = ref ? await prisma.affiliate.findUnique({ where: { code: ref.toUpperCase() } }) : null;
+  const affiliate = ref ? await prisma.affiliate.findUnique({ where: { code: normalizeAffiliateCode(ref) } }) : null;
   const validAff = affiliate && affiliate.status === "APPROVED" ? affiliate : null;
   const quotas = validAff
     ? await prisma.ticketQuota.findMany({ where: { affiliateId: validAff.id, status: "ACTIVE", remaining: { gt: 0 }, ticketType: { eventId: event.id } } })

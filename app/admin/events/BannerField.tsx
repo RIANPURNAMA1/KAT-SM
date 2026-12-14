@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ImageOff, RotateCcw, Trash2, X } from "lucide-react";
+import { DEFAULT_EVENT_BANNER, isDefaultEventBanner } from "@/lib/event-banner";
 
 /**
  * Banner event: pratinjau, ganti file, dan hapus banner yang sudah ada.
@@ -24,7 +25,9 @@ export function BannerField({ currentUrl }: { currentUrl: string | null }) {
     setPreview(null);
   }
 
-  const shown = preview ?? (removed ? null : currentUrl);
+  // Belum ada banner (event baru) atau banner dihapus → pratinjau banner bawaan.
+  const isDefault = !currentUrl || isDefaultEventBanner(currentUrl);
+  const shown = preview ?? (removed || !currentUrl ? DEFAULT_EVENT_BANNER : currentUrl);
   const btn = "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors";
 
   return (
@@ -54,20 +57,21 @@ export function BannerField({ currentUrl }: { currentUrl: string | null }) {
             <X className="h-3.5 w-3.5" /> Batal pilih file
           </button>
         )}
-        {currentUrl && !preview && !removed && (
+        {!isDefault && !preview && !removed && (
           <button type="button" onClick={() => setRemoved(true)} className={`${btn} text-rose-600 hover:bg-rose-50`}>
             <Trash2 className="h-3.5 w-3.5" /> Hapus banner
           </button>
         )}
-        {currentUrl && removed && !preview && (
+        {!isDefault && removed && !preview && (
           <>
-            <span className="text-xs text-rose-600">Banner akan dihapus saat event disimpan.</span>
+            <span className="text-xs text-rose-600">Banner diganti banner bawaan saat event disimpan.</span>
             <button type="button" onClick={() => setRemoved(false)} className={`${btn} text-slate-600 hover:bg-slate-100`}>
               <RotateCcw className="h-3.5 w-3.5" /> Urungkan
             </button>
           </>
         )}
       </div>
+      {isDefault && !preview && <p className="text-xs text-slate-500">Memakai banner bawaan. Unggah gambar untuk menggantinya.</p>}
     </div>
   );
 }

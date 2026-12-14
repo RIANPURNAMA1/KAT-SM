@@ -128,7 +128,7 @@ export default async function ProgramDetail({ params, searchParams }: { params: 
           { key: "jadwal", label: "Jadwal Business Presentation", n: null },
           ...(isBdk ? [{ key: "video", label: "Tracking peserta", n: null }] : []),
         ].map((t) => (
-          <Link key={t.key} href={`?view=${t.key}`} scroll={false} className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${view === t.key ? "border-primary bg-primary text-white" : "border-slate-200/80 bg-white text-ink-700 hover:border-slate-300"}`}>
+          <Link key={t.key} href={`?view=${t.key}`} scroll={false} className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${view === t.key ? "border-transparent logo-grad-bar text-white" : "border-slate-200/80 bg-white text-ink-700 hover:border-slate-300"}`}>
             {t.label}{t.n !== null && <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] ${view === t.key ? "bg-white/20" : "bg-slate-100 text-slate-600"}`}>{t.n}</span>}
           </Link>
         ))}
@@ -201,7 +201,7 @@ export default async function ProgramDetail({ params, searchParams }: { params: 
               {["A", "B", "C", "D"].map((k) => <option key={k} value={k}>Kategori {k}</option>)}
               <option value="none">Belum memilih</option>
             </select>
-            <button type="submit" className="h-12 shrink-0 rounded-full bg-primary px-5 text-sm font-semibold text-white sm:h-10">Cari</button>
+            <button type="submit" className="h-12 shrink-0 rounded-full logo-grad-bar px-5 text-sm font-semibold text-white sm:h-10">Cari</button>
           </form>
           <p className="mt-2 text-[11px] text-slate-400">{bdkShown.length} pendaftar</p>
 

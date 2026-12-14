@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { MainDashboardPanel } from "@/components/affiliate/MainDashboardPanel";
 import { ComingSoonTile } from "@/components/affiliate/ComingSoonTile";
-import { type LucideIcon, BarChart3, Briefcase, CalendarDays, Clock, FileText, Trophy, Lock, CheckCircle2, UserRound, PlayCircle, MessageCircle, FolderOpen, XCircle, PauseCircle, ShoppingCart, Coins, Wallet, MapPin, Wrench, ArrowUpRight } from "lucide-react";
+import { type LucideIcon, BarChart3, Briefcase, CalendarDays, Clock, FileText, Trophy, Lock, CheckCircle2, UserRound, PlayCircle, MessageCircle, FolderOpen, XCircle, PauseCircle, ShoppingCart, Coins, Wallet, MapPin, Wrench } from "lucide-react";
 import { EventButton } from "@/components/affiliate/OfferSlide";
 import { QuickActionsSheet } from "@/components/affiliate/QuickActionsSheet";
 import { prisma } from "@/lib/db";
@@ -88,7 +88,6 @@ export default async function AffiliateHome() {
   const dl = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
   const day = (d: Date) => d.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric" });
   const mon = (d: Date) => d.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", month: "short" });
-  const nextEvent = upcoming[0];
   // Link promosi program teratas untuk tombol "Bagikan" di lembar aksi cepat
   const topProgram = joinData.programs.find((r) => r.code);
   const topLink = aff.code && topProgram ? { path: `/r/${aff.code}/${topProgram.code}`, label: `Link ${topProgram.name}` } : null;
@@ -154,33 +153,25 @@ export default async function AffiliateHome() {
           </div>
         </section>
 
-        {/* Event terdekat: banner gelap bergambar (ala "Latest Way To Earn Money") */}
-        {nextEvent && (
-          <Link href={`/member/events/${nextEvent.id}`} className="dcard rv relative block min-h-[164px] overflow-hidden logo-grad-hero rounded-[24px] shadow-[0_16px_34px_-20px_rgba(15,23,42,.6)] active:scale-[.99]">
-            {nextEvent.bannerUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={nextEvent.bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-            <span className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/55 to-slate-950/10" />
-            <div className="relative flex min-h-[164px] max-w-[72%] flex-col justify-center p-5 text-white">
-              <p className="line-clamp-2 text-[20px] font-bold leading-[1.2] tracking-tight">{nextEvent.name}</p>
-              <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-[.08em] text-white/75">
-                Event terdekat · {day(nextEvent.startAt)} {mon(nextEvent.startAt)}
-              </p>
-            </div>
-            <span className="absolute bottom-4 right-4 grid h-9 w-9 place-items-center rounded-full bg-white/15 text-white backdrop-blur"><ArrowUpRight className="h-4 w-4" /></span>
-          </Link>
-        )}
-
         <JoinProgramCard data={joinData} />
 
-        {/* Event mendatang: kartu ala "Featured Products" (gambar di dalam kartu, label tanggal biru) */}
+        {/* Event mendatang: kartu sederhana seperti semula (geser horizontal).
+            Poster tidak dipotong (object-contain); tanggal di pojok kiri atas. */}
         {upcoming.length > 0 && (
           <section className="rv" style={dl(120)}>
             <Head title="Event Mendatang" href="/member/events" />
-            <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2">
+            <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-4 pb-2">
               {upcoming.map((e) => (
                 <Link key={e.id} href={`/member/events/${e.id}`} className="flex w-[46%] min-w-[156px] max-w-[200px] shrink-0 snap-start flex-col dcard rounded-[22px] border border-[#E8EDF7] bg-white p-2 shadow-card transition active:scale-[.98]">
-                  <div className="relative overflow-hidden rounded-xl bg-slate-100 [&>*]:!aspect-[5/4]">
-                    <EventThumb url={e.bannerUrl} name={e.name} />
-                    <span className="absolute bottom-2 left-2 rounded-lg bg-primary px-2 py-1 text-[11px] font-bold leading-none text-white shadow-[0_4px_10px_-4px_rgba(23,137,209,.8)]">
+                  {/* Bingkai mengikuti rasio asli gambar: gambar memenuhi bingkai tanpa terpotong & tanpa ruang kosong */}
+                  <div className="relative overflow-hidden rounded-xl bg-slate-100">
+                    {e.bannerUrl ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img src={e.bannerUrl} alt={e.name} className="block h-auto w-full" />
+                    ) : (
+                      <div className="[&>*]:!aspect-[5/4]"><EventThumb url={null} name={e.name} /></div>
+                    )}
+                    <span className="absolute left-2 top-2 rounded-lg bg-primary px-2 py-1 text-[11px] font-bold leading-none text-white shadow-[0_4px_10px_-4px_rgba(23,137,209,.8)]">
                       {day(e.startAt)} {mon(e.startAt)}
                     </span>
                   </div>

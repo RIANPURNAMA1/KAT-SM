@@ -3,6 +3,7 @@ import mysql from "mysql2/promise";
 import type { RowDataPacket } from "mysql2";
 import { prisma } from "@/lib/db";
 import { normalizeWa } from "@/lib/utils";
+import { normalizeAffiliateCode } from "./affiliate-code";
 
 /**
  * Akses READ-ONLY ke database LP-BISNIS-DI-KOREA (BDK). Hanya query SELECT tetap di file ini;
@@ -123,9 +124,9 @@ export async function bdkMatching(affiliateCode: string | null, contacts: { what
 export async function attributeBdk(rows: BdkRow[]) {
   const out = new Map<number, { affiliateId: number; name: string; code: string | null }>();
   if (!rows.length) return out;
-  const codes = [...new Set(rows.map((r) => r.ref?.toUpperCase()).filter((c): c is string => Boolean(c)))];
+  const codes = [...new Set(rows.map((r) => r.ref ? normalizeAffiliateCode(r.ref) : null).filter((c): c is string => Boolean(c)))];
   const byCode = new Map((await prisma.affiliate.findMany({ where: { code: { in: codes } }, select: { id: true, name: true, code: true } })).map((a) => [a.code, a]));
-  const rest = rows.filter((r) => !(r.ref && byCode.has(r.ref.toUpperCase())));
+  const rest = rows.filter((r) => !(r.ref && byCode.has(normalizeAffiliateCode(r.ref))));
   const was = [...new Set(rest.map((r) => normalizeWa(r.whatsapp)).filter(Boolean))];
   const emails = [...new Set(rest.map((r) => r.email.trim().toLowerCase()))];
   const leads = rest.length
@@ -136,7 +137,7 @@ export async function attributeBdk(rows: BdkRow[]) {
       })
     : [];
   for (const r of rows) {
-    const a = r.ref ? byCode.get(r.ref.toUpperCase()) : undefined;
+    const a = r.ref ? byCode.get(normalizeAffiliateCode(r.ref)) : undefined;
     if (a) { out.set(r.id, { affiliateId: a.id, name: a.name, code: a.code }); continue; }
     const wa = normalizeWa(r.whatsapp);
     const em = r.email.trim().toLowerCase();

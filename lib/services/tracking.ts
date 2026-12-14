@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { prisma } from "../db";
+import { normalizeAffiliateCode } from "../affiliate-code";
 
 export const VISITOR_COOKIE = "katsm_vid";
 export const SESSION_COOKIE_TRACK = "katsm_sid";
@@ -38,7 +39,7 @@ export function referralLink(affiliateCode: string, productCode: string) {
 /** Affiliate & produk yang valid (eligible) untuk sebuah referral code. */
 export async function findEligible(affiliateCode: string, productCode: string) {
   const [affiliate, product] = await Promise.all([
-    prisma.affiliate.findUnique({ where: { code: affiliateCode.toUpperCase() } }),
+    prisma.affiliate.findUnique({ where: { code: normalizeAffiliateCode(affiliateCode) } }),
     prisma.product.findUnique({ where: { code: productCode.toUpperCase() } }),
   ]);
   if (!product || product.status !== "ACTIVE") return { affiliate: null, product: null };
@@ -110,7 +111,7 @@ export async function recordVisit(v: VisitInput) {
 export async function resolveAttribution(productId: number, visitorId: string | null, fallbackCode?: string | null, mode: AttributionMode = "FIRST_TOUCH") {
   // Mode link pendaftaran: kode ref di form daftar menang atas klik pertama visitor.
   if (mode === "REGISTRATION_LINK" && fallbackCode) {
-    const aff = await prisma.affiliate.findUnique({ where: { code: fallbackCode.toUpperCase() } });
+    const aff = await prisma.affiliate.findUnique({ where: { code: normalizeAffiliateCode(fallbackCode) } });
     if (aff && aff.status === "APPROVED") {
       const assigned = await prisma.affiliateProduct.findUnique({ where: { affiliateId_productId: { affiliateId: aff.id, productId } } });
       if (assigned) {
@@ -130,7 +131,7 @@ export async function resolveAttribution(productId: number, visitorId: string | 
     if (first) return { affiliateId: first.affiliateId, visitId: first.id, code: first.affiliate.code, rule: ATTRIBUTION_RULE };
   }
   if (fallbackCode) {
-    const aff = await prisma.affiliate.findUnique({ where: { code: fallbackCode.toUpperCase() } });
+    const aff = await prisma.affiliate.findUnique({ where: { code: normalizeAffiliateCode(fallbackCode) } });
     if (aff && aff.status === "APPROVED") {
       const assigned = await prisma.affiliateProduct.findUnique({ where: { affiliateId_productId: { affiliateId: aff.id, productId } } });
       if (assigned) return { affiliateId: aff.id, visitId: null, code: aff.code, rule: ATTRIBUTION_RULE };

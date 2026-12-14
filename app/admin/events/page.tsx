@@ -11,6 +11,7 @@ import { FilterBar, FilterSelect, Pagination, pageOf, sp1, type SP } from "@/com
 import { ActionButton, CopyButton } from "@/components/forms";
 import { centralRegistrationUrl, registrationLinkState } from "@/components/admin/EventRegistrationLink";
 import { checkUpcomingEvents, setEventStatus } from "./actions";
+import { requestBaseUrl } from "@/lib/app-url";
 
 export const metadata = { title: "Event" };
 
@@ -26,6 +27,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     ...(sp1(sp, "status") ? { status: sp1(sp, "status") as never } : {}),
   };
   const now = new Date();
+  const base = await requestBaseUrl();
   const [rows, total, active, upcoming, participants] = await Promise.all([
     prisma.event.findMany({
       where, skip, take, orderBy: { startAt: "desc" },
@@ -86,7 +88,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                     {can(admin, "event", "update") && e.status === "PUBLISHED" && (
                       <ActionButton action={setEventStatus} fields={{ id: e.id, status: "DRAFT" }} label="Jadikan Draft" confirm={`Jadikan "${e.name}" draft? Event disembunyikan dari umum dan member.`} confirmLabel="Jadikan Draft" />
                     )}
-                    {registrationLinkState(e).open && <CopyButton text={centralRegistrationUrl(e.slug)} label="Salin Link" />}
+                    {registrationLinkState(e).open && <CopyButton text={centralRegistrationUrl(e.slug, base)} label="Salin Link" />}
                     <LinkButton href={`/admin/events/${e.id}`} variant="secondary" size="sm"><Eye className="h-3.5 w-3.5" /> Detail</LinkButton>
                     {can(admin, "event", "update") && <LinkButton href={`/admin/events/${e.id}/edit`} variant="secondary" size="sm"><Pencil className="h-3.5 w-3.5" /> Ubah</LinkButton>}
                   </div>

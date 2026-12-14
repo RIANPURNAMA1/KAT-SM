@@ -316,7 +316,7 @@ Ada tiga jalur yang aktif di kode saat ini.
 
 ### 11.1 Jalur referral: KAT SM → BDK
 
-1. Affiliate membagikan link `https://suksesmendunia.com/r/<KODE>/<produk>` (mis. `/r/AFF001/bdk`).
+1. Affiliate membagikan link `https://suksesmendunia.com/r/<KODE>/<produk>` (mis. `/r/DSS001/bdk`).
 2. KAT SM mencatat kunjungan (visitor ID pseudonim di cookie), lalu **redirect 302**:
    - bila produk punya **landing page berstatus Published** di KAT SM → ke `/p/<slug>?ref=<KODE>`;
    - bila tidak, ke **URL eksternal produk** → `https://bisnisdikorea.com/daftar?ref=<KODE>&vid=<visitorId>` (+ `utm_*` bila ada).
@@ -369,13 +369,13 @@ dan arahkan URL webhook BDK ke `https://suksesmendunia.com/api/v1/webhooks/bdk`.
 # 1) KAT SM hidup
 curl -I https://suksesmendunia.com/login
 
-# 2) Redirect referral menuju BDK (ganti AFF001 dengan kode affiliate nyata)
-curl -sI https://suksesmendunia.com/r/AFF001/bdk | grep -i '^location'
-#   → location: https://bisnisdikorea.com/daftar?ref=AFF001&vid=...   (tujuan = External URL produk BDK)
+# 2) Redirect referral menuju BDK (ganti DSS001 dengan kode affiliate nyata)
+curl -sI https://suksesmendunia.com/r/DSS001/bdk | grep -i '^location'
+#   → location: https://bisnisdikorea.com/daftar?ref=DSS001&vid=...   (tujuan = External URL produk BDK)
 
 # 3) BDK bisa mengambil nama affiliate dari KAT SM
-curl -s "https://bisnisdikorea.com/api/katsm/affiliate?ref=AFF001"
-#   → {"found":true,"name":"...","code":"AFF001"}
+curl -s "https://bisnisdikorea.com/api/katsm/affiliate?ref=DSS001"
+#   → {"found":true,"name":"...","code":"DSS001"}
 
 # 4) Dari VPS, KAT SM bisa menjangkau API BDK
 curl -s -o /dev/null -w "%{http_code}\n" -H "x-katsm-token: ISI_TOKEN" http://127.0.0.1:PORT_BDK/api/status-join   # harus 200

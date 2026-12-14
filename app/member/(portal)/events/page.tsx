@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarDays, ChevronRight, Clock, MapPin, Ticket, Users } from "lucide-react";
+import { CalendarDays, Clock, MapPin, Ticket, Users } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { fmtDate, number, rupiah } from "@/lib/format";
@@ -73,31 +73,42 @@ function EventCard({ e, past, cat }: { e: Ev; past?: boolean; cat: Record<string
   );
 }
 
-/** Baris event untuk mobile (daftar berkelompok ala aplikasi): tile tanggal, kategori, nama, jam · lokasi, harga & peserta. */
-function EventRow({ e, past, cat }: { e: Ev; past?: boolean; cat: Record<string, string> }) {
+/** Kartu event mobile (grid 2 kolom): poster utuh mengikuti rasio aslinya, tanggal di pojok kiri atas. */
+function EventTile({ e, past, cat }: { e: Ev; past?: boolean; cat: Record<string, string> }) {
   const prices = e.ticketTypes.filter((t) => t.normalPrice > 0).map((t) => t.normalPrice);
   const priceLabel = e.isPaid ? rupiah(e.price) : prices.length ? `mulai ${rupiah(Math.min(...prices))}` : "Gratis";
   return (
-    <Link href={`/member/events/${e.id}`} aria-label={`Lihat detail event ${e.name}`} className={`flex items-center gap-3 px-3.5 py-3 transition active:bg-slate-50 ${past ? "opacity-60" : ""}`}>
-      <span className={`grid h-14 w-14 shrink-0 content-center rounded-xl text-center leading-none ${past ? "bg-slate-100 text-slate-500" : "bg-primary/10 text-primary"}`}>
-        <b className="text-[19px] font-bold">{dayOf(e.startAt)}</b>
-        <span className="mt-1 text-[10px] font-semibold uppercase">{monOf(e.startAt)}</span>
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[10.5px] font-semibold text-primary">{past ? "Selesai · " : ""}{cat[e.category] ?? e.category}</p>
-        <p className="mt-0.5 truncate text-[13.5px] font-semibold text-slate-900">{e.name}</p>
-        <p className="truncate text-[11.5px] text-slate-500">{timeOf(e.startAt)}{e.location ? ` · ${e.location}` : ""}</p>
-        <p className="mt-1 flex items-center gap-2 text-[11px] text-slate-500">
+    <Link href={`/member/events/${e.id}`} aria-label={`Lihat detail event ${e.name}`} className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-card transition active:scale-[.98] ${past ? "opacity-70" : ""}`}>
+      <div className="relative overflow-hidden rounded-xl bg-slate-100">
+        {e.bannerUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img src={e.bannerUrl} alt={e.name} className="block h-auto w-full" />
+        ) : (
+          <div className="grid aspect-[5/4] w-full place-items-center bg-gradient-to-br from-brand-50 via-sky-50 to-cyan-100">
+            <CalendarDays className="h-7 w-7 text-brand-600" strokeWidth={1.6} />
+          </div>
+        )}
+        <span className={`absolute left-1.5 top-1.5 rounded-lg px-2 py-1 text-[11px] font-bold leading-none text-white shadow-[0_4px_10px_-4px_rgba(23,137,209,.8)] ${past ? "bg-slate-500" : "bg-primary"}`}>
+          {dayOf(e.startAt)} {monOf(e.startAt)}
+        </span>
+        {past && <span className="absolute right-1.5 top-1.5 rounded-full bg-slate-900/70 px-2 py-0.5 text-[10px] font-semibold text-white">Selesai</span>}
+      </div>
+      <div className="flex flex-1 flex-col px-1 pb-1 pt-2">
+        <p className="truncate text-[10.5px] font-semibold text-primary">{cat[e.category] ?? e.category}</p>
+        <p className="mt-0.5 line-clamp-2 text-[13px] font-semibold leading-snug text-slate-900">{e.name}</p>
+        <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-500"><Clock className="h-3 w-3 shrink-0" />{timeOf(e.startAt)}</p>
+        {e.location && <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500"><MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{e.location}</span></p>}
+        <p className="mt-auto flex items-center gap-2 pt-2 text-[11px] text-slate-500">
           <span className={`rounded-md px-1.5 py-px font-semibold ${priceLabel === "Gratis" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-700"}`}>{priceLabel}</span>
           <span className="inline-flex items-center gap-1"><Users className="h-3 w-3 text-slate-400" />{number(e._count.participants)}{e.capacity > 0 ? `/${number(e.capacity)}` : ""}</span>
         </p>
       </div>
-      <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />
     </Link>
   );
 }
 
-const group = "divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card lg:hidden";
+// Mobile: grid 2 kolom, kartu rata atas (tinggi poster bisa berbeda karena tidak dipotong).
+const group = "grid grid-cols-2 items-start gap-3 lg:hidden";
 
 export default async function AffiliateEventsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const EVENT_CATEGORY_LABEL = await categoryLabels();
@@ -125,13 +136,13 @@ export default async function AffiliateEventsPage({ searchParams }: { searchPara
 
       <section className="space-y-3">
         {upcoming.length === 0 && <Panel className="p-4 text-center text-xs text-slate-500">{filtered ? "Tidak ada event yang akan datang untuk pencarian ini." : "Belum ada event yang akan datang."}</Panel>}
-        {upcoming.length > 0 && <div className={group}>{upcoming.map((e) => <EventRow key={e.id} e={e} cat={EVENT_CATEGORY_LABEL} />)}</div>}
+        {upcoming.length > 0 && <div className={group}>{upcoming.map((e) => <EventTile key={e.id} e={e} cat={EVENT_CATEGORY_LABEL} />)}</div>}
         <div className="hidden gap-4 lg:grid lg:grid-cols-4 xl:grid-cols-5">{upcoming.map((e) => <EventCard key={e.id} e={e} cat={EVENT_CATEGORY_LABEL} />)}</div>
       </section>
       {past.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-[15px] font-semibold text-slate-900 max-lg:text-[16px] max-lg:font-bold">Sudah berlalu</h2>
-          <div className={group}>{past.map((e) => <EventRow key={e.id} e={e} past cat={EVENT_CATEGORY_LABEL} />)}</div>
+          <div className={group}>{past.map((e) => <EventTile key={e.id} e={e} past cat={EVENT_CATEGORY_LABEL} />)}</div>
           <div className="hidden gap-4 lg:grid lg:grid-cols-4 xl:grid-cols-5">{past.map((e) => <EventCard key={e.id} e={e} past cat={EVENT_CATEGORY_LABEL} />)}</div>
         </section>
       )}

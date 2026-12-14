@@ -1,12 +1,12 @@
 import QRCode from "qrcode";
+import { requestBaseUrl } from "@/lib/app-url";
 import { Download, ExternalLink, Link2 } from "lucide-react";
 import { Card, CardHeader, btnClass } from "@/components/ui";
 import { CopyButton } from "@/components/forms";
 
 /** Link pendaftaran pusat (tanpa ?ref) — pendaftar masuk ke pusat, tanpa komisi affiliate. */
-export function centralRegistrationUrl(slug: string) {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3100";
-  return `${appUrl}/tiket/${slug}`;
+export function centralRegistrationUrl(slug: string, base: string) {
+  return `${base}/tiket/${slug}`;
 }
 
 type LinkState = { tone: string; label: string; note: string; open: boolean };
@@ -23,7 +23,7 @@ export function registrationLinkState(ev: { status: string; startAt: Date; endAt
 }
 
 export async function EventRegistrationLink({ event }: { event: { slug: string; name: string; isPaid: boolean; status: string; startAt: Date; endAt: Date | null } }) {
-  const url = centralRegistrationUrl(event.slug);
+  const url = centralRegistrationUrl(event.slug, await requestBaseUrl());
   const state = registrationLinkState(event);
   const qr = await QRCode.toDataURL(url, { width: 480, margin: 1 });
 

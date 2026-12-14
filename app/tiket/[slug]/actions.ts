@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 import { fieldsOf } from "@/lib/event-form";
 import { createTicketOrder } from "@/lib/services/ticket";
 import { newTicketCode } from "@/lib/services/order";
+import { normalizeAffiliateCode } from "@/lib/affiliate-code";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -87,7 +88,7 @@ export async function registerFreeEvent(_: ActionState, fd: FormData): Promise<A
     const d = parsePublicForm(fd, ev.formConfig);
 
     const ref = optStr(fd.get("ref"))?.slice(0, 30);
-    const aff = ref ? await prisma.affiliate.findUnique({ where: { code: ref.toUpperCase() }, select: { id: true, status: true } }) : null;
+    const aff = ref ? await prisma.affiliate.findUnique({ where: { code: normalizeAffiliateCode(ref) }, select: { id: true, status: true } }) : null;
 
     // Kunci baris event agar cek duplikat & kapasitas + insert atomik (aman dari pendaftaran bersamaan).
     await prisma.$transaction(async (tx) => {

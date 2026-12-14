@@ -26,7 +26,7 @@ export function EventFilters({ q: q0, cat: cat0, categories }: { q: string; cat:
     return () => clearTimeout(t);
   }, [q, cat, path, router]);
 
-  const chip = (on: boolean) => `shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition max-lg:h-8 max-lg:py-0 max-lg:text-[12px] max-lg:font-medium ${on ? "border-primary bg-primary text-white" : "border-slate-300/70 bg-white/60 text-ink-700 hover:bg-white max-lg:border-slate-200/80 max-lg:bg-white"}`;
+  const chip = (on: boolean) => `shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition max-lg:h-8 max-lg:py-0 max-lg:text-[12px] max-lg:font-medium ${on ? "border-transparent logo-grad-bar text-white" : "border-slate-300/70 bg-white/60 text-ink-700 hover:bg-white max-lg:border-slate-200/80 max-lg:bg-white"}`;
   return (
     <div className="space-y-2.5">
       <div className="relative">

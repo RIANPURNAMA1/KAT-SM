@@ -4,6 +4,7 @@ import { newOrderNo } from "./order";
 import { audit } from "../audit";
 import type { Tx } from "../db";
 import { notify } from "../notify";
+import { normalizeAffiliateCode } from "../affiliate-code";
 
 type Actor = { id: number; name: string } | null;
 
@@ -105,7 +106,7 @@ export async function createTicketOrder(input: PublicTicketInput) {
   let redirectedToCentral = false;
   let waitlistAffiliateId: number | null = null;
   if (input.ref) {
-    const aff = await prisma.affiliate.findUnique({ where: { code: input.ref.toUpperCase() } });
+    const aff = await prisma.affiliate.findUnique({ where: { code: normalizeAffiliateCode(input.ref) } });
     if (aff && aff.status === "APPROVED") {
       quota = await prisma.ticketQuota.findFirst({
         where: { affiliateId: aff.id, ticketTypeId: tt.id, status: "ACTIVE", remaining: { gte: qty } },
