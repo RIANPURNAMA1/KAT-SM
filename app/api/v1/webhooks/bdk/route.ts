@@ -112,8 +112,10 @@ async function handle(env: z.infer<typeof Envelope>): Promise<{ ignored?: boolea
         createOrder: true,
         grossAmount: d.gross_amount ?? undefined,
         discount: d.discount ?? 0,
+        // Komisi BDK milik affiliate pemilik link yang dipakai mengisi form daftar.
+        attributionMode: "REGISTRATION_LINK",
       });
-      return { leadId: lead.id, orderNo: order?.orderNo ?? null, isNew, affiliate: lead.referralCode };
+      return { leadId: lead.id, orderNo: order?.orderNo ?? null, isNew, affiliateId: order?.affiliateId ?? lead.affiliateId };
     }
 
     case "payment.paid": {

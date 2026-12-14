@@ -4,6 +4,9 @@ import { prisma } from "../db";
 export const VISITOR_COOKIE = "katsm_vid";
 export const SESSION_COOKIE_TRACK = "katsm_sid";
 export const ATTRIBUTION_RULE = "FIRST_ELIGIBLE_TOUCH";
+/** Atribusi ke affiliate pemilik link yang dipakai saat mengisi form daftar (dipakai integrasi BDK). */
+export const REGISTRATION_LINK_RULE = "REGISTRATION_LINK";
+export type AttributionMode = "FIRST_TOUCH" | "REGISTRATION_LINK";
 
 const DEDUP_WINDOW_MS = 30 * 60_000; // klik ulang visitor yg sama < 30 menit tidak dihitung
 const IP_BURST_LIMIT = 30;           // > 30 klik / 10 menit dari IP yg sama dianggap tidak wajar
@@ -104,7 +107,20 @@ export async function recordVisit(v: VisitInput) {
  * Atribusi "first eligible affiliate touch": kunjungan PERTAMA visitor untuk produk tsb
  * dari affiliate yang masih APPROVED. Jika visitor tidak punya jejak, gunakan referral code fallback.
  */
-export async function resolveAttribution(productId: number, visitorId: string | null, fallbackCode?: string | null) {
+export async function resolveAttribution(productId: number, visitorId: string | null, fallbackCode?: string | null, mode: AttributionMode = "FIRST_TOUCH") {
+  // Mode link pendaftaran: kode ref di form daftar menang atas klik pertama visitor.
+  if (mode === "REGISTRATION_LINK" && fallbackCode) {
+    const aff = await prisma.affiliate.findUnique({ where: { code: fallbackCode.toUpperCase() } });
+    if (aff && aff.status === "APPROVED") {
+      const assigned = await prisma.affiliateProduct.findUnique({ where: { affiliateId_productId: { affiliateId: aff.id, productId } } });
+      if (assigned) {
+        const visit = visitorId
+          ? await prisma.referralVisit.findFirst({ where: { visitorId, productId, affiliateId: aff.id }, orderBy: { createdAt: "desc" }, select: { id: true } })
+          : null;
+        return { affiliateId: aff.id, visitId: visit?.id ?? null, code: aff.code, rule: REGISTRATION_LINK_RULE };
+      }
+    }
+  }
   if (visitorId) {
     const first = await prisma.referralVisit.findFirst({
       where: { visitorId, productId, affiliate: { status: "APPROVED" } },
