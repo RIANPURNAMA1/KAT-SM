@@ -59,11 +59,15 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
   return (
     <PublicShell>
       <div className="space-y-5">
+        {event.bannerUrl && (
+          // Poster ditampilkan utuh (tidak di-crop), mengikuti rasio aslinya.
+          <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50 shadow-sm">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={event.bannerUrl} alt={event.name} className="mx-auto block h-auto max-h-[80vh] w-full object-contain" />
+          </div>
+        )}
         <div className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-3.5 shadow-sm sm:gap-4 sm:p-4">
-          {event.bannerUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={event.bannerUrl} alt={event.name} className="h-16 w-16 shrink-0 rounded-md object-cover sm:h-20 sm:w-20" />
-          ) : (
+          {event.bannerUrl ? null : (
             <div className="grid h-16 w-16 shrink-0 place-items-center rounded-md bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-white sm:h-20 sm:w-20"><Ticket className="h-7 w-7 opacity-90" /></div>
           )}
           <div className="min-w-0 flex-1">

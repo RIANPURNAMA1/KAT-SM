@@ -95,6 +95,7 @@ export async function registerFreeEvent(_: ActionState, fd: FormData): Promise<A
       await tx.$queryRaw`SELECT id FROM events WHERE id = ${ev.id} FOR UPDATE`;
       const active = { eventId: ev.id, status: { not: "CANCELLED" } };
       if (await tx.eventParticipant.findFirst({ where: { ...active, whatsapp: d.whatsapp }, select: { id: true } })) throw bad("Nomor WhatsApp ini sudah terdaftar di event ini.");
+      if (d.email && (await tx.eventParticipant.findFirst({ where: { ...active, email: d.email }, select: { id: true } }))) throw bad("Email ini sudah terdaftar di event ini.");
       if (ev.capacity > 0 && (await tx.eventParticipant.count({ where: active })) >= ev.capacity) throw bad("Maaf, kuota peserta event sudah penuh.");
       await tx.eventParticipant.create({
         data: {
@@ -117,6 +118,36 @@ export async function registerFreeEvent(_: ActionState, fd: FormData): Promise<A
   } catch (e) {
     return publicFail(e);
   }
+}
+
+/**
+ * Cek langsung (saat mengetik) apakah nomor WA / email sudah terdaftar di event gratis ini.
+ * Hanya mengembalikan true/false; submit tetap memvalidasi ulang.
+ */
+export async function checkFreeEventDuplicate(
+  eventId: number,
+  rawWa: string,
+  rawEmail: string,
+): Promise<{ whatsapp: boolean; email: boolean }> {
+  const none = { whatsapp: false, email: false };
+  try {
+    rateLimit(`dup-check:${await clientIp()}`, 60, 60_000);
+  } catch {
+    return none; // lewat batas: abaikan, submit tetap memvalidasi
+  }
+  const id = Number(eventId);
+  if (!Number.isInteger(id) || id <= 0) return none;
+  const wa = normalizeWa(String(rawWa ?? ""));
+  const email = String(rawEmail ?? "").trim().toLowerCase();
+  const waOk = /^62\d{8,13}$/.test(wa);
+  const emailOk = EMAIL_RE.test(email) && email.length <= 191;
+  if (!waOk && !emailOk) return none;
+  const active = { eventId: id, status: { not: "CANCELLED" } };
+  const [w, e] = await Promise.all([
+    waOk ? prisma.eventParticipant.findFirst({ where: { ...active, whatsapp: wa }, select: { id: true } }) : null,
+    emailOk ? prisma.eventParticipant.findFirst({ where: { ...active, email }, select: { id: true } }) : null,
+  ]);
+  return { whatsapp: !!w, email: !!e };
 }
 
 /** Pembelian tiket publik → order TICKET (menunggu bayar) → halaman invoice. */

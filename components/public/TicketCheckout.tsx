@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CheckCircle2, Lock, MessageCircle, ShieldCheck, Ticket } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AlertCircle, CheckCircle2, Loader2, Lock, MessageCircle, ShieldCheck, Ticket } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Field, Input, Select, Textarea } from "@/components/ui";
-import { buyTicket, registerFreeEvent } from "@/app/tiket/[slug]/actions";
+import { buyTicket, checkFreeEventDuplicate, registerFreeEvent } from "@/app/tiket/[slug]/actions";
 import { cn } from "@/lib/utils";
 import { BUILTIN_META, type FormField } from "@/lib/event-form";
 
@@ -24,6 +24,44 @@ function useAreas(path: string | null) {
     return () => { live = false; };
   }, [path]);
   return [list, loading] as const;
+}
+
+const DUP_MSG = {
+  whatsapp: "Nomor WhatsApp ini sudah terdaftar di event ini.",
+  email: "Email ini sudah terdaftar di event ini.",
+} as const;
+const merah = "!border-rose-400 bg-rose-50/40 focus:!border-rose-500 focus:!ring-rose-100";
+
+/**
+ * Cek langsung ke server (jeda 500 ms setelah berhenti mengetik) apakah WA/email sudah terdaftar
+ * di event gratis ini, supaya kolomnya langsung merah sebelum tombol daftar ditekan.
+ */
+function useDuplicateCheck(eventId: number | undefined) {
+  const [wa, setWa] = useState("");
+  const [email, setEmail] = useState("");
+  const [taken, setTaken] = useState({ whatsapp: false, email: false });
+  const [checking, setChecking] = useState(false);
+  const seq = useRef(0);
+  useEffect(() => {
+    if (!eventId) return;
+    const waDigits = wa.replace(/\D/g, "");
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+    if (waDigits.length < 9 && !emailOk) { setTaken({ whatsapp: false, email: false }); setChecking(false); return; }
+    const id = ++seq.current;
+    setChecking(true);
+    const t = setTimeout(() => {
+      checkFreeEventDuplicate(eventId, waDigits.length >= 9 ? wa : "", emailOk ? email : "")
+        .then((r) => id === seq.current && setTaken(r))
+        .catch(() => id === seq.current && setTaken({ whatsapp: false, email: false }))
+        .finally(() => id === seq.current && setChecking(false));
+    }, 500);
+    return () => clearTimeout(t);
+  }, [eventId, wa, email]);
+  return { setWa, setEmail, taken, checking };
+}
+
+function DupError({ msg }: { msg: string }) {
+  return <span role="alert" className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-600"><AlertCircle className="h-3.5 w-3.5 shrink-0" /> {msg}</span>;
 }
 
 /**
@@ -46,6 +84,8 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
   const [reg, setReg] = useState<Area | null>(null);
   const [provs, loadingProv] = useAreas("provinces.json");
   const [regs, loadingReg] = useAreas(prov ? `regencies/${prov.code}.json` : null);
+  const dup = useDuplicateCheck(free?.eventId);
+  const adaDuplikat = dup.taken.whatsapp || dup.taken.email;
 
   if (free && done) return (
     <div className="mx-auto max-w-lg rounded-lg border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
@@ -104,8 +144,18 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
               const span = wide ? "sm:col-span-2" : "";
               const hint = f.hint;
               if (f.key === "name") return <Field key={f.id} label={f.label} required hint={hint} className={span}><Input name="name" required minLength={2} maxLength={150} placeholder={f.placeholder} autoComplete="name" /></Field>;
-              if (f.key === "whatsapp") return <Field key={f.id} label={f.label} required hint={hint} className={span}><Input name="whatsapp" required maxLength={20} placeholder={f.placeholder} inputMode="tel" autoComplete="tel" /></Field>;
-              if (f.key === "email") return <Field key={f.id} label={f.label} required={f.required} hint={hint} className={span}><Input name="email" type="email" required={f.required} maxLength={191} placeholder={f.placeholder} autoComplete="email" /></Field>;
+              if (f.key === "whatsapp") return (
+                <Field key={f.id} label={f.label} required hint={dup.taken.whatsapp ? undefined : hint} className={span}>
+                  <Input name="whatsapp" required maxLength={20} placeholder={f.placeholder} inputMode="tel" autoComplete="tel" onChange={(e) => dup.setWa(e.target.value)} aria-invalid={dup.taken.whatsapp} className={cn(dup.taken.whatsapp && merah)} />
+                  {dup.taken.whatsapp && <DupError msg={DUP_MSG.whatsapp} />}
+                </Field>
+              );
+              if (f.key === "email") return (
+                <Field key={f.id} label={f.label} required={f.required} hint={dup.taken.email ? undefined : hint} className={span}>
+                  <Input name="email" type="email" required={f.required} maxLength={191} placeholder={f.placeholder} autoComplete="email" onChange={(e) => dup.setEmail(e.target.value)} aria-invalid={dup.taken.email} className={cn(dup.taken.email && merah)} />
+                  {dup.taken.email && <DupError msg={DUP_MSG.email} />}
+                </Field>
+              );
               if (f.key === "gender") return (
                 <div key={f.id} className={span}>
                   <span className="mb-1.5 block text-xs font-semibold text-ink-700">{f.label} {f.required && <span className="text-rose-500">*</span>}</span>
@@ -176,7 +226,9 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
             <div className="flex items-center justify-between border-t border-slate-200 pt-3"><span className="font-semibold text-slate-900">Biaya</span><span className="text-xl font-bold text-emerald-600">Gratis</span></div>
           </div>
           <div className="space-y-3 rounded-b-lg bg-slate-50 px-5 py-4">
-            <SubmitButton className="w-full" size="lg" pendingText="Mendaftarkan...">Daftar sekarang</SubmitButton>
+            <SubmitButton className="w-full" size="lg" pendingText="Mendaftarkan..." disabled={adaDuplikat}>Daftar sekarang</SubmitButton>
+            {dup.checking && <p className="flex items-center gap-1.5 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Mengecek data...</p>}
+            {adaDuplikat && !dup.checking && <p className="text-xs font-medium text-rose-600">Nomor WhatsApp / email sudah terdaftar. Gunakan data lain untuk mendaftar.</p>}
             <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-500"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> Event ini gratis — tidak perlu tiket maupun pembayaran.</p>
           </div>
         </div>
