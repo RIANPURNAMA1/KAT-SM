@@ -46,7 +46,8 @@ export function ActionForm({ action, children, className, resetOnSuccess, redire
     if (state?.ok) {
       if (resetOnSuccess) ref.current?.reset();
       onSuccess?.();
-      if (redirectTo) router.push(redirectTo);
+      const to = state.redirectTo ?? redirectTo;
+      if (to) router.push(to);
       else router.refresh();
     }
     if (state?.error) errRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });

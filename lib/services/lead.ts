@@ -1,6 +1,6 @@
 import { prisma } from "../db";
 import { normalizeWa } from "../utils";
-import { resolveAttribution } from "./tracking";
+import { resolveAttribution, type AttributionMode } from "./tracking";
 import { newOrderNo } from "./order";
 import { notify } from "../notify";
 
@@ -18,6 +18,8 @@ export interface RegistrationInput {
   createOrder?: boolean;
   grossAmount?: number;   // default: harga produk
   discount?: number;
+  /** FIRST_TOUCH (bawaan) atau REGISTRATION_LINK: komisi ikut kode ref di form daftar. */
+  attributionMode?: AttributionMode;
 }
 
 /**
@@ -29,7 +31,8 @@ export async function registerLead(input: RegistrationInput) {
   const wa = normalizeWa(input.whatsapp);
   if (wa.length < 10 || wa.length > 15) throw new Error("Nomor WhatsApp tidak valid.");
   const product = await prisma.product.findUniqueOrThrow({ where: { id: input.productId } });
-  const attribution = await resolveAttribution(product.id, input.visitorId ?? null, input.referralCode);
+  const byLink = input.attributionMode === "REGISTRATION_LINK";
+  const attribution = await resolveAttribution(product.id, input.visitorId ?? null, input.referralCode, input.attributionMode);
 
   return prisma.$transaction(async (tx) => {
     let lead = await tx.lead.findUnique({ where: { productId_whatsapp: { productId: product.id, whatsapp: wa } } });
@@ -46,6 +49,7 @@ export async function registerLead(input: RegistrationInput) {
           affiliateId: attribution?.affiliateId ?? null,
           referralVisitId: attribution?.visitId ?? null,
           referralCode: attribution?.code ?? input.referralCode?.toUpperCase() ?? null,
+          ...(attribution ? { attributionRule: attribution.rule } : {}),
           visitorId: input.visitorId ?? null,
           source: input.source ?? "LANDING_PAGE",
           externalRef: input.externalRef ?? null,
@@ -85,7 +89,9 @@ export async function registerLead(input: RegistrationInput) {
             orderNo: newOrderNo("PRODUCT"),
             type: "PRODUCT",
             leadId: lead.id,
-            affiliateId: lead.affiliateId,
+            // Mode link pendaftaran: order (dan komisinya) milik affiliate link pendaftaran ini,
+            // walau lead dengan WA yang sama dulu datang lewat affiliate lain.
+            affiliateId: byLink && attribution ? attribution.affiliateId : lead.affiliateId,
             productId: product.id,
             quantity: 1,
             unitPrice: gross,

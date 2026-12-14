@@ -7,8 +7,9 @@ import { fmtDateTime, number, rupiah } from "@/lib/format";
 import { EVENT_STATUS_LABEL, PARTICIPANT_STATUS_LABEL, eventReport } from "@/lib/services/event";
 import { categoryLabels } from "@/lib/services/event-category";
 import { Card, CardHeader, DescList, EmptyRow, Field, Input, LinkButton, PageHeader, StatCard, StatusBadge, Table, Td, Th, THead } from "@/components/ui";
-import { ActionButton, ActionForm, CopyButton, SubmitButton } from "@/components/forms";
+import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
 import { deleteEvent, setEventStatus } from "../actions";
+import { EventRegistrationLink } from "@/components/admin/EventRegistrationLink";
 
 export const metadata = { title: "Detail Event" };
 
@@ -26,8 +27,6 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
   if (!event) notFound();
   const report = await eventReport(event.id);
   const canUpdate = can(admin, "event", "update");
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3100";
-  const ticketUrl = `${appUrl}/tiket/${event.slug}`;
 
   const statusBtn = (status: string, label: string, variant: "primary" | "secondary" | "danger" | "success" = "secondary", confirm?: string) => (
     <ActionButton action={setEventStatus} fields={{ id: event.id, status }} label={label} variant={variant} size="md" confirm={confirm} />
@@ -89,6 +88,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
         </Card>
 
         <div className="space-y-5">
+          <EventRegistrationLink event={event} />
           <Card>
             <CardHeader title="Jenis Tiket" action={<Link href={`/admin/tickets?event=${event.id}`} className="text-xs font-semibold text-brand-600">Kelola →</Link>} />
             <div className="space-y-2 p-5">
@@ -101,12 +101,6 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                   </p>
                 </div>
               ))}
-              {event.ticketTypes.length > 0 && (
-                <div className="flex items-center gap-2 pt-1">
-                  <code className="min-w-0 flex-1 truncate rounded-lg bg-slate-50 px-2 py-1.5 text-xs text-slate-600">{ticketUrl}</code>
-                  <CopyButton text={ticketUrl} />
-                </div>
-              )}
             </div>
           </Card>
           <Card>
