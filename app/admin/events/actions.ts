@@ -62,7 +62,8 @@ export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionSta
       isPaid,
       price,
       formConfig: (() => { try { return sanitizeFields(JSON.parse(str(fd.get("formConfig")) || "null")) as unknown as Prisma.InputJsonValue; } catch { throw new Error("Susunan form pendaftaran tidak valid."); } })(),
-      ...(banner ? { bannerUrl: banner } : {}),
+      // File baru menggantikan banner lama; tanpa file baru, removeBanner=1 mengosongkan banner.
+      ...(banner ? { bannerUrl: banner } : str(fd.get("removeBanner")) === "1" ? { bannerUrl: null } : {}),
     };
     let eventId = id;
     if (id) {
@@ -75,7 +76,8 @@ export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionSta
       await audit(admin, "EVENT_CREATED", "event", ev.id, null, ev);
     }
     await syncTickets(admin, eventId, isPaid, tickets);
-    return { ok: true, message: "Event tersimpan." };
+    // Event baru → ke halaman detail agar link pendaftaran langsung terlihat.
+    return { ok: true, message: "Event tersimpan.", redirectTo: `/admin/events/${eventId}` };
   } catch (e) {
     return fail(e);
   }

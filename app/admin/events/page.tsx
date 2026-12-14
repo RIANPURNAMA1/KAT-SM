@@ -8,7 +8,8 @@ import { EVENT_STATUS_LABEL } from "@/lib/services/event";
 import { categoryLabels } from "@/lib/services/event-category";
 import { Card, EmptyRow, LinkButton, PageHeader, StatCard, StatusBadge, Table, Td, Th, THead } from "@/components/ui";
 import { FilterBar, FilterSelect, Pagination, pageOf, sp1, type SP } from "@/components/list";
-import { ActionButton } from "@/components/forms";
+import { ActionButton, CopyButton } from "@/components/forms";
+import { centralRegistrationUrl, registrationLinkState } from "@/components/admin/EventRegistrationLink";
 import { checkUpcomingEvents, setEventStatus } from "./actions";
 
 export const metadata = { title: "Event" };
@@ -85,6 +86,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                     {can(admin, "event", "update") && e.status === "PUBLISHED" && (
                       <ActionButton action={setEventStatus} fields={{ id: e.id, status: "DRAFT" }} label="Jadikan Draft" confirm={`Jadikan "${e.name}" draft? Event disembunyikan dari umum dan member.`} confirmLabel="Jadikan Draft" />
                     )}
+                    {registrationLinkState(e).open && <CopyButton text={centralRegistrationUrl(e.slug)} label="Salin Link" />}
                     <LinkButton href={`/admin/events/${e.id}`} variant="secondary" size="sm"><Eye className="h-3.5 w-3.5" /> Detail</LinkButton>
                     {can(admin, "event", "update") && <LinkButton href={`/admin/events/${e.id}/edit`} variant="secondary" size="sm"><Pencil className="h-3.5 w-3.5" /> Ubah</LinkButton>}
                   </div>

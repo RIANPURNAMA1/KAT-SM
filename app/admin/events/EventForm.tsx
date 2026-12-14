@@ -6,6 +6,7 @@ import { listEventCategories } from "@/lib/services/event-category";
 import { saveEvent } from "./actions";
 import { fieldsOf } from "@/lib/event-form";
 import { FormBuilder } from "./FormBuilder";
+import { BannerField } from "./BannerField";
 import { PriceFields, type TicketDraft } from "./PriceFields";
 
 export async function EventForm({ event, tickets = [] }: { event?: Event; tickets?: TicketDraft[] }) {
@@ -51,13 +52,7 @@ export async function EventForm({ event, tickets = [] }: { event?: Event; ticket
             <Textarea name="description" rows={5} defaultValue={event?.description ?? ""} />
           </Field>
           <Field label="Banner" hint="JPG/PNG/WEBP, maks 4MB." className="md:col-span-2">
-            <div className="flex items-center gap-4">
-              {event?.bannerUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={event.bannerUrl} alt="Banner" className="h-16 w-28 rounded-lg object-cover ring-1 ring-slate-200" />
-              )}
-              <input type="file" name="banner" accept="image/*" className="text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-600" />
-            </div>
+            <BannerField currentUrl={event?.bannerUrl ?? null} />
           </Field>
         </div>
         <div className="flex justify-end">

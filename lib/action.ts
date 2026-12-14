@@ -1,5 +1,6 @@
 // Hasil standar server action untuk form (dipakai useActionState).
-export type ActionState = { ok?: boolean; error?: string; message?: string } | null;
+// `redirectTo` dari server menimpa redirectTo milik form (mis. ke halaman data yang baru dibuat).
+export type ActionState = { ok?: boolean; error?: string; message?: string; redirectTo?: string } | null;
 
 export function fail(e: unknown): ActionState {
   const msg = e instanceof Error ? e.message : "Terjadi kesalahan.";
