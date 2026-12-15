@@ -181,7 +181,10 @@ export function Alert({ tone = "blue", children }: { tone?: "blue" | "amber" | "
   return <div className={cn("rounded-md border px-4 py-3 text-sm", c)}>{children}</div>;
 }
 
-export function Avatar({ name, className }: { name: string; className?: string }) {
+/** Foto profil bila ada (src); bila belum ada, inisial nama dengan warna tetap per nama. */
+export function Avatar({ name, src, className }: { name: string; src?: string | null; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  if (src) return <img src={src} alt={name} className={cn("h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-slate-200", className)} />;
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]?.toUpperCase()).join("");
   const hues = ["bg-brand-100 text-brand-700", "bg-cyan-100 text-cyan-700", "bg-violet-100 text-violet-700", "bg-emerald-100 text-emerald-700", "bg-amber-100 text-amber-700"];
   const h = hues[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % hues.length];

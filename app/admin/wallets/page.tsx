@@ -23,7 +23,7 @@ export default async function WalletsPage({ searchParams }: { searchParams: Prom
     balancesByProduct(),
     prisma.wallet.findMany({
       where, skip, take, orderBy: { affiliate: { name: "asc" } },
-      include: { affiliate: { select: { id: true, name: true, code: true, status: true } } },
+      include: { affiliate: { select: { id: true, name: true, code: true, status: true, photoUrl: true } } },
     }),
     prisma.wallet.count({ where }),
   ]);
@@ -100,7 +100,7 @@ export default async function WalletsPage({ searchParams }: { searchParams: Prom
                 <tr key={w.id} className="hover:bg-slate-50/60">
                   <Td>
                     <Link href={`/admin/wallets/${w.affiliate.id}`} className="flex items-center gap-2.5 hover:text-brand-600">
-                      <Avatar name={w.affiliate.name} />
+                      <Avatar name={w.affiliate.name} src={w.affiliate.photoUrl} />
                       <span>
                         <span className="block font-medium">{w.affiliate.name}</span>
                         <span className="block text-xs text-slate-500">{w.affiliate.code}</span>

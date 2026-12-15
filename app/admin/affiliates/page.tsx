@@ -103,7 +103,7 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
                 <tr key={a.id} className="hover:bg-slate-50/60">
                   <Td>
                     <Link href={`/admin/affiliates/${a.id}`} className="flex items-center gap-2.5">
-                      <Avatar name={a.name} />
+                      <Avatar name={a.name} src={a.photoUrl} />
                       <span className="min-w-0">
                         <span className="block truncate font-semibold text-slate-900 hover:text-brand-600">{a.name}</span>
                         <span className="block truncate text-xs text-slate-400">{[a.city, a.province].filter(Boolean).join(", ") || "-"}</span>

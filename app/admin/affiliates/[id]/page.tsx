@@ -109,7 +109,7 @@ export default async function AffiliateDetail({ params }: { params: Promise<{ id
           <CardHeader title="Profil Member" />
           <CardBody>
             <div className="mb-4 flex items-center gap-3">
-              <Avatar name={a.name} className="h-12 w-12 text-base" />
+              <Avatar name={a.name} src={a.photoUrl} className="h-12 w-12 text-base" />
               <div>
                 <p className="font-semibold text-slate-900">{a.name}</p>
                 <p className="text-xs text-slate-500">ID #{a.id}</p>
