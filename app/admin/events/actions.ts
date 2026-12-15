@@ -1,10 +1,13 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { unlink } from "node:fs/promises";
+import path from "node:path";
 import { DEFAULT_EVENT_BANNER } from "@/lib/event-banner";
 import { EventStatus, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { requireAction } from "@/lib/auth";
+import { can, requireAction, type CurrentAdmin } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { notify } from "@/lib/notify";
 import { fail, type ActionState } from "@/lib/action";
@@ -53,6 +56,8 @@ export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionSta
       strikePrice = Math.floor(Number(str(fd.get("freeStrikePrice"))));
       if (!(strikePrice >= 1000 && strikePrice <= 100_000_000)) throw new Error("Harga coret event gratis harus Rp1.000–Rp100.000.000.");
     }
+    // Amunisi Promosi divalidasi (dan poster di-upload) sebelum event disimpan.
+    const promos = can(admin, "affiliate", id ? "update" : "create") && fd.has("promos") ? await readPromos(fd) : null;
     const slug = await uniqueSlug("event", str(fd.get("slug")) || name, id || undefined);
     const banner = await saveUpload(fd.get("banner"), "banners");
     const poster = await saveUpload(fd.get("poster"), "banners");
@@ -89,11 +94,89 @@ export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionSta
       await audit(admin, "EVENT_CREATED", "event", ev.id, null, ev);
     }
     await syncTickets(admin, eventId, isPaid, tickets);
+    if (promos) await syncPromos(admin, eventId, promos);
     // Event baru → ke halaman detail agar link pendaftaran langsung terlihat.
     return { ok: true, message: "Event tersimpan.", redirectTo: `/admin/events/${eventId}` };
   } catch (e) {
     return fail(e);
   }
+}
+
+type PromoIn = { id?: number; kind: "POSTER" | "VIDEO"; title: string; url: string; caption: string | null; description: string | null; isActive: boolean };
+const PROMO_PREFIX = "/uploads/promo/";
+
+/** Baca & validasi daftar Amunisi Promosi dari form event; poster baru langsung di-upload. */
+async function readPromos(fd: FormData): Promise<PromoIn[]> {
+  let raw: unknown;
+  try { raw = JSON.parse(str(fd.get("promos")) || "[]"); } catch { throw new Error("Data amunisi promosi tidak valid."); }
+  if (!Array.isArray(raw)) throw new Error("Data amunisi promosi tidak valid.");
+  if (raw.length > 30) throw new Error("Maksimal 30 materi promosi per event.");
+  const out: PromoIn[] = [];
+  for (const [i, r] of (raw as Record<string, unknown>[]).entries()) {
+    const kind = r.kind === "VIDEO" ? "VIDEO" : "POSTER";
+    const label = `Materi promosi #${i + 1}`;
+    const title = String(r.title ?? "").trim();
+    if (title.length < 3 || title.length > 150) throw new Error(`${label}: judul 3–150 karakter.`);
+    const id = Number(r.id) > 0 ? Math.floor(Number(r.id)) : undefined;
+    let url = "";
+    if (kind === "VIDEO") {
+      url = String(r.url ?? "").trim();
+      if (!/^https?:\/\//i.test(url) || url.length > 500) throw new Error(`${label}: isi link video (http/https).`);
+    } else {
+      const key = String(r.key ?? "").replace(/[^a-z0-9]/gi, "");
+      const up = key ? await saveUpload(fd.get(`promoImage_${key}`), "promo") : null;
+      if (up) url = up;
+      else if (!id) throw new Error(`${label}: upload gambar poster (JPG/PNG/WEBP, maks. 4 MB).`);
+    }
+    const caption = String(r.caption ?? "").trim().slice(0, 5000) || null;
+    const description = String(r.description ?? "").trim().slice(0, 1000) || null;
+    out.push({ id, kind, title, url, caption, description, isActive: r.isActive !== false });
+  }
+  return out;
+}
+
+async function removePromoFile(url: string | null | undefined) {
+  if (!url || !url.startsWith(PROMO_PREFIX) || /[\\/]\.\./.test(url)) return;
+  if (await prisma.promoMaterial.count({ where: { url } })) return;
+  await unlink(path.join(process.cwd(), "public", url)).catch(() => {});
+}
+
+/** Samakan Amunisi Promosi milik event dengan isian form: ubah, tambah, hapus, dan urutan. */
+async function syncPromos(admin: CurrentAdmin, eventId: number, rows: PromoIn[]) {
+  const existing = await prisma.promoMaterial.findMany({ where: { eventId } });
+  const keep = new Set<number>();
+  for (const kind of ["POSTER", "VIDEO"] as const) {
+    const list = rows.filter((r) => r.kind === kind);
+    if (!list.length) continue;
+    // Urutan mengikuti form: pakai ulang slot urutan materi lama event ini, materi baru di belakang.
+    const slots = existing.filter((e) => e.kind === kind && list.some((r) => r.id === e.id)).map((e) => e.sortOrder).sort((a, b) => a - b);
+    let next = ((await prisma.promoMaterial.aggregate({ where: { kind }, _max: { sortOrder: true } }))._max.sortOrder ?? 0) + 1;
+    while (slots.length < list.length) slots.push(next++);
+    for (const [k, r] of list.entries()) {
+      const cur = r.id ? existing.find((e) => e.id === r.id) : undefined;
+      const data = { title: r.title, caption: r.caption, description: r.description, isActive: r.isActive, sortOrder: slots[k] };
+      if (cur) {
+        if (!can(admin, "affiliate", "update")) { keep.add(cur.id); continue; }
+        const after = await prisma.promoMaterial.update({ where: { id: cur.id }, data: { ...data, ...(r.url ? { url: r.url } : {}) } });
+        keep.add(cur.id);
+        if (cur.url !== after.url) await removePromoFile(cur.url);
+        await audit(admin, "PROMO_MATERIAL_UPDATED", "affiliate", cur.id, cur, after);
+      } else if (r.url && can(admin, "affiliate", "create")) {
+        const c = await prisma.promoMaterial.create({ data: { ...data, kind, url: r.url, eventId } });
+        await audit(admin, "PROMO_MATERIAL_CREATED", "affiliate", c.id, null, c);
+      }
+    }
+  }
+  if (can(admin, "affiliate", "delete")) {
+    for (const e of existing.filter((x) => !keep.has(x.id))) {
+      await prisma.promoMaterial.delete({ where: { id: e.id } });
+      await removePromoFile(e.url);
+      await audit(admin, "PROMO_MATERIAL_DELETED", "affiliate", e.id, e, null);
+    }
+  }
+  revalidatePath("/admin/promo-materials");
+  revalidatePath("/member/tools/amunisi");
+  revalidatePath(`/member/events/${eventId}`);
 }
 
 /** Samakan jenis tiket event dengan isian form: ubah, tambah, dan hapus/nonaktifkan yang dibuang. */

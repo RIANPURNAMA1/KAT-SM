@@ -10,6 +10,8 @@ import { getEmailSettings } from "@/lib/mail";
 import { EmailSettingsForm } from "@/components/settings/EmailSettingsForm";
 import { BankAccountsField } from "@/components/settings/BankAccountsField";
 import { WhatsappSettings } from "@/components/settings/WhatsappSettings";
+import { MaintenanceSettings } from "@/components/settings/MaintenanceSettings";
+import { getMaintenance } from "@/lib/maintenance";
 import { ALL_VIDEO_EXTS, VIDEO_ABS_MAX_MB, getVideoUploadConfig } from "@/lib/video-settings";
 
 export const metadata = { title: "Pengaturan" };
@@ -25,7 +27,7 @@ const SECRETS: [string, string][] = [
 
 export const dynamic = "force-dynamic";
 
-const TABS = [["umum", "Umum"], ["email", "Pengaturan Email"], ["whatsapp", "Notifikasi WhatsApp"]] as const;
+const TABS = [["umum", "Umum"], ["email", "Pengaturan Email"], ["whatsapp", "Notifikasi WhatsApp"], ["maintenance", "Maintenance"]] as const;
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const admin = await requirePage("setting");
@@ -53,6 +55,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </nav>
       {tab === "email" && <EmailSettingsForm s={await getEmailSettings()} editable={editable} />}
       {tab === "whatsapp" && <WhatsappSettings editable={editable} />}
+      {tab === "maintenance" && <MaintenanceSettings m={await getMaintenance()} editable={editable} />}
       {tab === "umum" && (
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <Card className="xl:col-span-2">

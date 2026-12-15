@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { SplashScreen } from "@/components/affiliate/SplashScreen";
 import { PendingScreen } from "@/components/affiliate/PendingScreen";
+import { MaintenanceScreen } from "@/components/affiliate/MaintenanceScreen";
+import { getMaintenance, isMemberBlocked } from "@/lib/maintenance";
 import { AffiliateBottomNav, AffiliateRail, AffiliateTopbar } from "../AffiliateNav";
 
 // Cal Sans hanya punya 1 bobot; rentang 400-800 mencegah browser membuat faux-bold
@@ -13,6 +15,11 @@ const calSans = localFont({ src: "../../fonts/CalSans-Regular.woff2", weight: "4
 export const dynamic = "force-dynamic";
 
 export default async function AffiliatePortalLayout({ children }: { children: React.ReactNode }) {
+  // Mode maintenance: member hanya melihat layar maintenance; admin yang login tetap bisa masuk.
+  if (await isMemberBlocked()) {
+    const m = await getMaintenance();
+    return <MaintenanceScreen title={m.title} message={m.message} until={m.until} />;
+  }
   const aff = await getCurrentAffiliate();
   if (!aff) redirect("/login?next=/member");
   // Belum disetujui: hanya halaman status (tanpa menu), semua halaman portal lain tidak bisa diakses.

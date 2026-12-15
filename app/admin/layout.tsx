@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db";
 import { NAV } from "@/components/shell/nav";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { Topbar } from "@/components/shell/Topbar";
+import Link from "next/link";
+import { getMaintenance } from "@/lib/maintenance";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   ]);
   const badges = { pendingAffiliates, pendingPayments, unreadNotif };
   const canSettings = can(admin, "setting");
+  const maintenance = await getMaintenance();
 
   return (
     <div className="app-backdrop min-h-screen p-0">
@@ -38,7 +41,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <Sidebar groups={groups} badges={badges} canSettings={canSettings} />
             </aside>
           </div>
-          <main className="min-w-0 flex-1 pb-6">{children}</main>
+          <main className="min-w-0 flex-1 pb-6">
+            {maintenance.enabled && (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
+                <span><b>Mode maintenance aktif</b> — Member Area sedang ditutup untuk member. Admin tetap bisa mengakses.</span>
+                {canSettings && <Link href="/admin/settings?tab=maintenance" className="font-semibold underline">Atur maintenance</Link>}
+              </div>
+            )}
+            {children}
+          </main>
         </div>
       </div>
     </div>

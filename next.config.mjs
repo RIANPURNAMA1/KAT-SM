@@ -14,6 +14,7 @@ const nextConfig = {
       { source: "/affiliate/:path*", destination: "/member/:path*", permanent: true },
     ];
   },
-  experimental: { serverActions: { bodySizeLimit: "5mb" } },
+  // Form event bisa membawa banner, poster, dan beberapa poster Amunisi Promosi (maks. 4 MB per file).
+  experimental: { serverActions: { bodySizeLimit: "40mb" } },
 };
 export default nextConfig;

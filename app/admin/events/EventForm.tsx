@@ -9,9 +9,20 @@ import { FormBuilder } from "./FormBuilder";
 import { BannerField } from "./BannerField";
 import { PosterField } from "./PosterField";
 import { PriceFields, type TicketDraft } from "./PriceFields";
+import { PromoFields, type PromoDraft } from "./PromoFields";
+import { prisma } from "@/lib/db";
+import { can, getCurrentAdmin } from "@/lib/auth";
 
 export async function EventForm({ event, tickets = [] }: { event?: Event; tickets?: TicketDraft[] }) {
   const cats = await listEventCategories({ activeOnly: true });
+  // Amunisi Promosi event: hanya untuk admin yang boleh mengelola materi promosi (modul affiliate).
+  const admin = await getCurrentAdmin();
+  const canPromo = can(admin, "affiliate", event ? "update" : "create");
+  const promos: PromoDraft[] = canPromo && event
+    ? (await prisma.promoMaterial.findMany({ where: { eventId: event.id }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }))
+        .map((m) => ({ key: `e${m.id}`, id: m.id, kind: m.kind === "VIDEO" ? "VIDEO" : "POSTER", title: m.title, url: m.url, caption: m.caption ?? "", description: m.description ?? "", isActive: m.isActive }))
+    : [];
+  const globalBank = canPromo ? (await prisma.setting.findUnique({ where: { key: "content_bank_telegram_url" } }))?.value ?? "" : "";
   if (event && !cats.some((c) => c.key === event.category)) cats.push({ id: 0, key: event.category, label: event.category.replace(/_/g, " "), sortOrder: 99, isActive: false, createdAt: new Date() });
   return (
     <Card className="p-6">
@@ -58,6 +69,7 @@ export async function EventForm({ event, tickets = [] }: { event?: Event; ticket
           <Field label="Poster" hint="Tampil di halaman pendaftaran/tiket. Kosong = pakai banner. JPG/PNG/WEBP, maks 4MB.">
             <PosterField currentUrl={event?.posterUrl ?? null} />
           </Field>
+          {canPromo && <PromoFields initial={promos} bankUrl={globalBank} />}
         </div>
         <div className="flex justify-end">
           <SubmitButton>{event ? "Simpan perubahan" : "Buat event"}</SubmitButton>

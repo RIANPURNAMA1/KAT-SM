@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, CalendarDays, CheckCircle2, MapPin, Users, Wallet, Ticket, Link2, CreditCard, Clock, Hourglass, XCircle, Lock } from "lucide-react";
+import { ArrowLeft, CalendarDays, CheckCircle2, MapPin, Users, Wallet, Ticket, Link2, CreditCard, Clock, Hourglass, XCircle, Lock, Send } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { fmtDate, fmtDateTime, number, rupiah } from "@/lib/format";
@@ -31,7 +31,7 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
   if (!event) notFound();
 
   const typeIds = event.ticketTypes.map((t) => t.id);
-  const [saldo, claims, quotas, sales, participants, pendingOrders, eventLinks, waitOrders, promo, pool] = await Promise.all([
+  const [saldo, claims, quotas, sales, participants, pendingOrders, eventLinks, waitOrders, promo, pool, bankSetting] = await Promise.all([
     eventSaldo(aff.id, event.id),
     prisma.ticketClaim.findMany({ where: { affiliateId: aff.id, ticketQuota: { ticketType: { eventId: event.id } } }, orderBy: { createdAt: "desc" }, take: 10 }),
     prisma.ticketQuota.findMany({ where: { affiliateId: aff.id, ticketTypeId: { in: typeIds } }, orderBy: { createdAt: "desc" }, include: { ticketType: { select: { name: true } }, order: { select: { orderNo: true, status: true, createdAt: true, paidAt: true, totalAmount: true, payments: { where: { method: "MANUAL" }, orderBy: { createdAt: "desc" }, take: 1, select: { status: true, rejectReason: true, createdAt: true } } } } } }),
@@ -49,7 +49,10 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
     prisma.promoMaterial.findMany({ where: { isActive: true, eventId: event.id }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),
     // Sisa tiket affiliate lain + waiting list milik sendiri per jenis tiket
     poolOverview(aff.id, event.id),
+    prisma.setting.findUnique({ where: { key: "content_bank_telegram_url" } }),
   ]);
+  // Bank Konten: link Telegram dari Pengaturan (sama dengan tombol Bank Konten di Tools Marketing).
+  const bankUrl = bankSetting?.value && /^https?:\/\//i.test(bankSetting.value) ? bankSetting.value : null;
   const quotaLeft = quotas.filter((q) => q.status === "ACTIVE").reduce((s, q) => s + q.remaining, 0);
   const waitPeople = new Set(waitOrders.map((o) => o.customerWhatsapp)).size;
   const ended = (event.endAt ?? event.startAt) < new Date();
@@ -314,14 +317,23 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
             </Card>
           ) },
           { key: "amunisi", label: "Amunisi", badge: promo.length, node: (
-        promo.length === 0 ? (
-          <Card className="p-4 text-center text-xs text-slate-500">Belum ada amunisi promosi untuk event ini.</Card>
-        ) : (
           <div className="space-y-3">
-            <p className="text-xs text-slate-500">Video dan poster siap pakai untuk mempromosikan event ini, lengkap dengan caption yang bisa langsung disalin.</p>
-            <PromoMaterialList rows={promo} />
+            {promo.length === 0 ? (
+              <Card className="p-4 text-center text-xs text-slate-500">Belum ada amunisi promosi untuk event ini.</Card>
+            ) : (<>
+              <p className="text-xs text-slate-500">Video dan poster siap pakai untuk mempromosikan event ini, lengkap dengan caption yang bisa langsung disalin.</p>
+              <PromoMaterialList rows={promo} />
+            </>)}
+            {bankUrl && (
+              <Card className="flex flex-col gap-3 border-sky-100 bg-sky-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">Butuh kualitas terbaik?</p>
+                  <p className="mt-0.5 text-xs text-slate-600">Poster &amp; video di sini versi ringan supaya cepat dibuka. File aslinya dengan kualitas HD tersedia di Bank Konten Telegram — cocok untuk diposting ulang biar hasilnya tetap tajam.</p>
+                </div>
+                <a href={bankUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-500"><Send className="h-4 w-4" /> Buka Bank Konten</a>
+              </Card>
+            )}
           </div>
-        )
           ) },
           { key: "peserta", label: "Peserta", badge: participants.length + pendingOrders.length, node: (
             <Card className="p-4">
