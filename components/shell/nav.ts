@@ -54,6 +54,7 @@ export const NAV: NavGroup[] = [
       { href: "/admin/affiliate-videos", label: "Video Sambutan", icon: "PlayCircle", module: "affiliate" },
       { href: "/admin/kelas", label: "Kelas Materi", icon: "BookOpen", module: "affiliate" },
       { href: "/admin/promo-materials", label: "Amunisi Promosi", icon: "Megaphone", module: "affiliate" },
+      { href: "/admin/poster-ai", label: "Poster AI", icon: "Sparkles", module: "affiliate" },
       { href: "/admin/products", label: "Program", icon: "Package", module: "product" },
       { href: "/admin/tracking", label: "Referral Tracking", icon: "MousePointerClick", module: "tracking" },
     ],

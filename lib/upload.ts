@@ -12,7 +12,7 @@ const MAX_BYTES = 4 * 1024 * 1024;
  * Mengembalikan URL publik (/uploads/...) atau null jika tidak ada file.
  * Validasi tipe (gambar/PDF) dan ukuran (maks 4MB); nama file acak.
  */
-export async function saveUpload(file: FormDataEntryValue | null, folder: "proofs" | "banners" | "pages" | "misc" | "promo" | "avatars"): Promise<string | null> {
+export async function saveUpload(file: FormDataEntryValue | null, folder: "proofs" | "banners" | "pages" | "misc" | "promo" | "avatars" | "poster-ai"): Promise<string | null> {
   if (!file || typeof file === "string" || file.size === 0) return null;
   const ext = ALLOWED[file.type];
   if (!ext) throw new Error("Format file tidak didukung (hanya JPG, PNG, WEBP, GIF, PDF).");

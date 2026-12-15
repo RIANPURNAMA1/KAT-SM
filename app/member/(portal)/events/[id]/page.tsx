@@ -7,8 +7,9 @@ import { fmtDate, fmtDateTime, number, rupiah } from "@/lib/format";
 import { categoryLabels } from "@/lib/services/event-category";
 import { Card, EmptyRow, Table, Td, Th, THead } from "@/components/ui";
 import { CopyLink } from "../../../CopyLink";
-import { centralAvailable, eventSaldo, poolOpenAt, poolOpenLabel, poolOverview, QUOTA_STATUS_LABEL, CLAIM_STATUS_LABEL } from "@/lib/services/ticket";
+import { MEMBER_EVENT_STATUS, eventSelesai, centralAvailable, eventSaldo, poolOpenAt, poolOpenLabel, poolOverview, QUOTA_STATUS_LABEL, CLAIM_STATUS_LABEL } from "@/lib/services/ticket";
 import { ClaimButton } from "@/components/affiliate/EventTicketForms";
+import { payoutLabel } from "@/lib/payout";
 import { EventTabs } from "@/components/affiliate/EventTabs";
 import { PromoMaterialList } from "@/components/affiliate/PromoMaterialList";
 import { TicketCard } from "@/components/affiliate/TicketCard";
@@ -25,13 +26,14 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
   if (!aff || aff.status !== "APPROVED") redirect("/member");
   const { id } = await params;
   const event = await prisma.event.findFirst({
-    where: { id: Number(id) || 0, status: "PUBLISHED" },
+    // Event yang ditandai Selesai tetap bisa dibuka member (lihat riwayat & klaim saldo).
+    where: { id: Number(id) || 0, status: { in: [...MEMBER_EVENT_STATUS] } },
     include: { ticketTypes: { where: { isActive: true }, orderBy: { id: "asc" } }, _count: { select: { participants: { where: { status: { not: "CANCELLED" } } } } } },
   });
   if (!event) notFound();
 
   const typeIds = event.ticketTypes.map((t) => t.id);
-  const [saldo, claims, quotas, sales, participants, pendingOrders, eventLinks, waitOrders, promo, pool, bankSetting] = await Promise.all([
+  const [saldo, claims, quotas, sales, participants, pendingOrders, eventLinks, waitOrders, promo, pool, bankSetting, payout] = await Promise.all([
     eventSaldo(aff.id, event.id),
     prisma.ticketClaim.findMany({ where: { affiliateId: aff.id, ticketQuota: { ticketType: { eventId: event.id } } }, orderBy: { createdAt: "desc" }, take: 10 }),
     prisma.ticketQuota.findMany({ where: { affiliateId: aff.id, ticketTypeId: { in: typeIds } }, orderBy: { createdAt: "desc" }, include: { ticketType: { select: { name: true } }, order: { select: { orderNo: true, status: true, createdAt: true, paidAt: true, totalAmount: true, payments: { where: { method: "MANUAL" }, orderBy: { createdAt: "desc" }, take: 1, select: { status: true, rejectReason: true, createdAt: true } } } } } }),
@@ -50,12 +52,13 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
     // Sisa tiket affiliate lain + waiting list milik sendiri per jenis tiket
     poolOverview(aff.id, event.id),
     prisma.setting.findUnique({ where: { key: "content_bank_telegram_url" } }),
+    prisma.affiliate.findUnique({ where: { id: aff.id }, select: { payoutType: true, payoutProvider: true, payoutAccount: true, payoutName: true } }),
   ]);
   // Bank Konten: link Telegram dari Pengaturan (sama dengan tombol Bank Konten di Tools Marketing).
   const bankUrl = bankSetting?.value && /^https?:\/\//i.test(bankSetting.value) ? bankSetting.value : null;
   const quotaLeft = quotas.filter((q) => q.status === "ACTIVE").reduce((s, q) => s + q.remaining, 0);
   const waitPeople = new Set(waitOrders.map((o) => o.customerWhatsapp)).size;
-  const ended = (event.endAt ?? event.startAt) < new Date();
+  const ended = eventSelesai(event);
   const poolOpen = poolOpenAt(event) <= new Date();
   // Berbayar bila ditandai berbayar ATAU ada jenis tiket aktif yang berharga.
   // Link promosi tetap terbuka untuk member yang PERNAH punya kuota terkonfirmasi (aktif, habis, atau kedaluwarsa)
@@ -136,6 +139,23 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
         </div>
       </Card>
 
+      {ended && (
+        <Card className="flex items-start gap-3 border-emerald-100 bg-emerald-50/70 p-4">
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+          <div className="text-sm">
+            <p className="font-semibold text-slate-900">Event ini sudah selesai</p>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Penjualan tiket sudah ditutup.{" "}
+              {saldo.unclaimed > 0
+                ? <>Saldo Anda <b className="text-emerald-700">{rupiah(saldo.unclaimed)}</b> sudah bisa diklaim di tab <b>Saldo &amp; klaim</b>.</>
+                : saldo.pendingAmount > 0
+                  ? <>Klaim saldo <b>{rupiah(saldo.pendingAmount)}</b> sedang diproses admin.</>
+                  : "Tidak ada saldo yang perlu diklaim."}
+            </p>
+          </div>
+        </Card>
+      )}
+
       {/* Statistik */}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {stat("Peserta dari Anda", number(participants.length))}
@@ -187,7 +207,7 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
         )}
 
       <EventTabs
-        initial={pending.length > 0 ? "beli" : undefined}
+        initial={pending.length > 0 ? "beli" : ended && saldo.unclaimed > 0 ? "saldo" : undefined}
         tabs={[
           { key: "beli", label: needsPurchase ? "Beli tiket" : "Tiket", badge: pending.length, node: (
       <section className="space-y-3">
@@ -380,14 +400,23 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
           </div>
         </div>
         <div className="mt-3.5">
-          <ClaimButton eventId={event.id} enabled={ended && saldo.unclaimed > 0 && saldo.pendingAmount === 0} label={ended ? (saldo.unclaimed > 0 ? "Klaim saldo" : "Tidak ada saldo untuk diklaim") : "Klaim setelah event selesai"} />
+          <ClaimButton
+            eventId={event.id}
+            enabled={ended && saldo.unclaimed > 0 && saldo.pendingAmount === 0}
+            label={ended ? (saldo.unclaimed > 0 ? "Klaim saldo" : "Tidak ada saldo untuk diklaim") : "Klaim setelah event selesai"}
+            amount={rupiah(saldo.unclaimed)}
+            saved={payout?.payoutAccount ? { type: payout.payoutType === "EWALLET" ? "EWALLET" : "BANK", provider: payout.payoutProvider ?? "", account: payout.payoutAccount, name: payout.payoutName ?? "" } : null}
+          />
           {!ended && <p className="mt-2 text-xs text-slate-500">Klaim dibuka setelah {fmtDateTime(event.endAt ?? event.startAt)} WIB.</p>}
         </div>
         {claims.length > 0 && (
           <ul className="mt-3 divide-y divide-slate-100 text-sm">
             {claims.map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-2 py-2">
-                <span className="text-xs text-ink-500">{fmtDate(c.createdAt)} · {number(c.salesCount)} tiket</span>
+                <span className="min-w-0 text-xs text-ink-500">
+                  {fmtDate(c.createdAt)} · {number(c.salesCount)} tiket
+                  {c.payoutAccount && <span className="block truncate text-[11px] text-ink-400">ke {payoutLabel(c)}</span>}
+                </span>
                 <span className="flex items-center gap-2"><b className="text-ink">{rupiah(c.amount)}</b><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${c.status === "APPROVED" ? "bg-emerald-50 text-emerald-700" : c.status === "REJECTED" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700"}`}>{CLAIM_STATUS_LABEL[c.status] ?? c.status}</span></span>
               </li>
             ))}

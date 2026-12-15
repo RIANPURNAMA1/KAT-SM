@@ -228,7 +228,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                   </Td>
                   <Td className="text-right">
                     <div className={short ? "font-semibold text-rose-600" : "font-semibold"}>{rupiah(p.amount)}</div>
-                    <div className="text-[11px] text-slate-400">invoice {rupiah(p.order.totalAmount)}</div>
+                    <div className="text-[11px] text-slate-400">invoice {rupiah(p.order.totalAmount)}{p.order.kodeUnik > 0 && <> + kode unik <b className="text-amber-600">{p.order.kodeUnik}</b></>}</div>
                     {short && <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-rose-500"><AlertTriangle className="h-3 w-3" /> Kurang bayar</div>}
                   </Td>
                   <Td><Badge tone={p.method === "GATEWAY" ? "violet" : "slate"}>{p.method === "GATEWAY" ? p.gatewayName ?? "Gateway" : "Manual"}</Badge></Td>

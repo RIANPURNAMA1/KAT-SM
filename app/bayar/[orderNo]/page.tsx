@@ -8,6 +8,7 @@ import { HelpButton } from "@/components/public/HelpButton";
 import { prisma } from "@/lib/db";
 import { fmtDateTime, rupiah } from "@/lib/format";
 import { gatewayProvider } from "@/lib/services/payment";
+import { nominalTransfer, pastikanKodeUnik } from "@/lib/kode-unik";
 import { Logo } from "@/components/shell/Logo";
 import { Alert, btnClass } from "@/components/ui";
 import { ORDER_TYPE_LABEL } from "@/components/f2/helpers";
@@ -43,6 +44,9 @@ export default async function InvoicePage({ params, searchParams }: {
   });
   if (!order) notFound();
 
+  // Kode unik transfer manual (bila diaktifkan di Pengaturan), dibuat sekali per invoice yang masih menunggu.
+  if (order.status === "PENDING_PAYMENT" && !order.kodeUnik) order.kodeUnik = await pastikanKodeUnik(order.id);
+  const bayarManual = nominalTransfer(order);
   const settings = await prisma.setting.findMany({ where: { key: { in: ["bank_accounts", "payment_instructions", "company_name", "cs_whatsapp", "wa_notif_numbers", "buyer_group_url"] } } });
   const s: Record<string, string> = Object.fromEntries(settings.map((x) => [x.key, x.value]));
   const banks = parseBanks(s.bank_accounts);
@@ -162,10 +166,15 @@ export default async function InvoicePage({ params, searchParams }: {
 
                   <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-4 py-3">
                     <div>
-                      <p className="text-xs text-slate-500">Nominal transfer</p>
-                      <p className="text-lg font-bold text-primary">{rupiah(order.totalAmount)}</p>
+                      <p className="text-xs text-slate-500">Nominal transfer{order.kodeUnik > 0 ? " (wajib persis, termasuk kode unik)" : ""}</p>
+                      <p className="text-lg font-bold text-primary">
+                        {order.kodeUnik > 0 && order.totalAmount % 1000 === 0
+                          ? <>{rupiah(bayarManual).slice(0, -String(order.kodeUnik).length)}<span className="rounded bg-amber-100 px-0.5 text-amber-700">{rupiah(bayarManual).slice(-String(order.kodeUnik).length)}</span></>
+                          : rupiah(bayarManual)}
+                      </p>
+                      {order.kodeUnik > 0 && <p className="text-[11px] text-slate-500">Total {rupiah(order.totalAmount)} + kode unik {rupiah(order.kodeUnik)} — memudahkan kami mencocokkan transfer Anda.</p>}
                     </div>
-                    <CopyChip text={String(Math.round(order.totalAmount))} label="Salin nominal" />
+                    <CopyChip text={String(Math.round(bayarManual))} label="Salin nominal" />
                   </div>
                   {s.payment_instructions && <p className="mt-3 whitespace-pre-wrap text-xs leading-relaxed text-slate-500">{s.payment_instructions}</p>}
                 </section>
@@ -201,6 +210,7 @@ export default async function InvoicePage({ params, searchParams }: {
                 <div className="space-y-1.5 border-t border-slate-100 pt-3">
                   <Row k="Harga" v={rupiah(order.grossAmount)} />
                   {order.discount > 0 && <Row k="Diskon" v={`-${rupiah(order.discount)}`} />}
+                  {order.kodeUnik > 0 && <Row k="Kode unik (transfer manual)" v={`+${rupiah(order.kodeUnik)}`} />}
                 </div>
                 <div className="flex items-center justify-between border-t border-slate-200 pt-3">
                   <span className="font-semibold text-slate-900">Total</span>

@@ -6,7 +6,7 @@ import { fmtDateTime, number, rupiah } from "@/lib/format";
 import { CLAIM_STATUS_LABEL, QUOTA_STATUS_LABEL, centralAvailable, ticketReport } from "@/lib/services/ticket";
 import { Alert, Card, CardHeader, EmptyRow, Field, Input, PageHeader, Select, StatCard, StatusBadge, Table, Td, Th, THead, Badge } from "@/components/ui";
 import { Pagination, Tabs, pageOf, sp1, type SP } from "@/components/list";
-import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
+import { ActionButton, ActionForm, CopyButton, SubmitButton } from "@/components/forms";
 import { approveClaim, rejectClaim, requestQuota, runExpireQuotas, saveTicketType, submitClaim, toggleTicketType } from "./actions";
 import { TicketTypeModal } from "./TicketTypeModal";
 
@@ -209,12 +209,33 @@ async function SalesTab({ eventId, sp }: { eventId?: number; sp: SP }) {
 
 async function ClaimsTab({ admin }: { admin: CurrentAdmin }) {
   const [claims, claimable] = await Promise.all([
-    prisma.ticketClaim.findMany({ orderBy: { createdAt: "desc" }, take: 100, include: { affiliate: true, ticketQuota: { include: { ticketType: true } } } }),
+    prisma.ticketClaim.findMany({ orderBy: { createdAt: "desc" }, take: 300, include: { affiliate: true, ticketQuota: { include: { ticketType: { include: { event: { select: { id: true, name: true } } } } } } } }),
     prisma.ticketQuota.findMany({
       where: { sales: { some: { claimed: false, channel: "AFFILIATE", order: { status: "PAID" } } } },
       include: { affiliate: true, ticketType: { include: { event: true } } },
     }),
   ]);
+  // Satu baris per member + event + status: klaim yang menunggu digabung (total tiket & nilai),
+  // klaim yang sudah direview digabung per waktu review yang sama.
+  type Payout = { type: string | null; provider: string; account: string; name: string | null } | null;
+  type Group = { key: string; ids: number[]; member: string; event: string; jenis: string[]; tiket: number; total: number; status: string; note: string; reviewNote: string | null; reviewedBy: string | null; createdAt: Date; payout: Payout };
+  const map = new Map<string, Group>();
+  for (const c of claims) {
+    const ev = c.ticketQuota?.ticketType.event;
+    const batch = c.status === "PENDING" ? "" : (c.reviewedAt?.toISOString().slice(0, 16) ?? String(c.id));
+    // Tujuan transfer ikut jadi kunci: klaim ke rekening berbeda tidak digabung.
+    const key = `${c.affiliateId}|${ev?.id ?? 0}|${c.status}|${batch}|${c.payoutProvider ?? ""}|${c.payoutAccount ?? ""}`;
+    const payout: Payout = c.payoutAccount ? { type: c.payoutType, provider: c.payoutProvider ?? "", account: c.payoutAccount, name: c.payoutName } : null;
+    const g = map.get(key) ?? { key, ids: [], member: c.affiliate.name, event: ev?.name ?? "-", jenis: [], tiket: 0, total: 0, status: c.status, note: c.note ?? "", reviewNote: c.reviewNote, reviewedBy: c.reviewedBy, createdAt: c.createdAt, payout };
+    g.ids.push(c.id);
+    g.tiket += c.salesCount;
+    g.total += c.amount;
+    const jenis = c.ticketQuota?.ticketType.name;
+    if (jenis && !g.jenis.includes(jenis)) g.jenis.push(jenis);
+    if (c.createdAt > g.createdAt) g.createdAt = c.createdAt;
+    map.set(key, g);
+  }
+  const groups = [...map.values()].sort((a, b) => Number(b.status === "PENDING") - Number(a.status === "PENDING") || b.createdAt.getTime() - a.createdAt.getTime());
   return (
     <>
       {can(admin, "ticket", "create") && (
@@ -230,23 +251,33 @@ async function ClaimsTab({ admin }: { admin: CurrentAdmin }) {
         </ActionForm>
       )}
       <Table className="mt-2">
-        <THead><tr><Th>Member</Th><Th>Kuota</Th><Th>Tiket</Th><Th>Nilai klaim</Th><Th>Catatan</Th><Th>Status</Th><Th>Dibuat</Th><Th className="text-right">Aksi</Th></tr></THead>
+        <THead><tr><Th>Member</Th><Th>Event</Th><Th>Jenis tiket</Th><Th className="text-right">Tiket</Th><Th className="text-right">Total klaim</Th><Th>Transfer ke</Th><Th>Catatan</Th><Th>Status</Th><Th>Diajukan</Th><Th className="text-right">Aksi</Th></tr></THead>
         <tbody>
-          {claims.length === 0 && <EmptyRow colSpan={8} text="Belum ada klaim." />}
-          {claims.map((c) => (
-            <tr key={c.id}>
-              <Td className="font-medium text-slate-800">{c.affiliate.name}</Td>
-              <Td>{c.ticketQuota?.ticketType.name ?? "-"}</Td>
-              <Td>{number(c.salesCount)}</Td>
-              <Td className="font-semibold">{rupiah(c.amount)}</Td>
-              <Td className="max-w-[220px] text-xs text-slate-500">{c.note ?? ""}{c.reviewNote && <span className="block">Review: {c.reviewNote}</span>}{c.reviewedBy && <span className="block text-slate-400">oleh {c.reviewedBy}</span>}</Td>
-              <Td><StatusBadge status={c.status === "PENDING" ? "PENDING" : c.status} label={CLAIM_STATUS_LABEL[c.status]} /></Td>
-              <Td className="whitespace-nowrap">{fmtDateTime(c.createdAt)}</Td>
+          {groups.length === 0 && <EmptyRow colSpan={10} text="Belum ada klaim." />}
+          {groups.map((g) => (
+            <tr key={g.key}>
+              <Td className="font-medium text-slate-800">{g.member}</Td>
+              <Td className="text-xs">{g.event}</Td>
+              <Td className="text-xs">{g.jenis.join(", ") || "-"}</Td>
+              <Td className="text-right">{number(g.tiket)}</Td>
+              <Td className="text-right font-semibold">{rupiah(g.total)}{g.ids.length > 1 && <span className="block text-[11px] font-normal text-slate-400">{g.ids.length} klaim digabung</span>}</Td>
+              <Td className="min-w-[170px] text-xs">
+                {g.payout ? (
+                  <>
+                    <span className="block font-semibold text-slate-800">{g.payout.provider} <span className="font-normal text-slate-400">· {g.payout.type === "EWALLET" ? "E-wallet" : "Bank"}</span></span>
+                    <span className="mt-0.5 flex items-center gap-1 font-mono text-slate-700">{g.payout.account} <CopyButton text={g.payout.account} /></span>
+                    {g.payout.name && <span className="block text-slate-500">a.n. {g.payout.name}</span>}
+                  </>
+                ) : <span className="text-slate-400">Belum diisi member</span>}
+              </Td>
+              <Td className="max-w-[220px] text-xs text-slate-500">{g.note}{g.reviewNote && <span className="block">Review: {g.reviewNote}</span>}{g.reviewedBy && <span className="block text-slate-400">oleh {g.reviewedBy}</span>}</Td>
+              <Td><StatusBadge status={g.status} label={CLAIM_STATUS_LABEL[g.status]} /></Td>
+              <Td className="whitespace-nowrap">{fmtDateTime(g.createdAt)}</Td>
               <Td className="text-right">
-                {c.status === "PENDING" && (
+                {g.status === "PENDING" && (
                   <div className="flex justify-end gap-1.5">
-                    {can(admin, "ticket", "approve") && <ActionButton action={approveClaim} fields={{ id: c.id }} label="Setujui" variant="success" confirm="Setujui klaim ini?" />}
-                    {can(admin, "ticket", "reject") && <ActionButton action={rejectClaim} fields={{ id: c.id }} label="Tolak" variant="danger" reasonPrompt="Alasan penolakan klaim:" />}
+                    {can(admin, "ticket", "approve") && <ActionButton action={approveClaim} fields={{ ids: g.ids.join(",") }} label="Setujui" variant="success" confirm={`Setujui klaim ${g.member}: ${number(g.tiket)} tiket, total ${rupiah(g.total)}?${g.payout ? `\nTransfer ke ${g.payout.provider} ${g.payout.account}${g.payout.name ? ` a.n. ${g.payout.name}` : ""}.` : "\nMember belum mengisi rekening tujuan."}`} />}
+                    {can(admin, "ticket", "reject") && <ActionButton action={rejectClaim} fields={{ ids: g.ids.join(",") }} label="Tolak" variant="danger" reasonPrompt="Alasan penolakan klaim:" />}
                   </div>
                 )}
               </Td>

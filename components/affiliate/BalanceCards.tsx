@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Eye, EyeOff, Ticket, Wallet } from "lucide-react";
-import { ClaimAllButton } from "@/components/affiliate/EventTicketForms";
+import { ClaimAllButton, type SavedPayout } from "@/components/affiliate/EventTicketForms";
+import { rupiah } from "@/lib/format";
 
 const KEY = "katsm_hide_balance";
 const rp = (n: number) => "Rp" + new Intl.NumberFormat("id-ID").format(n);
@@ -11,7 +12,7 @@ const MASK = "Rp ••••••";
 type Line = { label: string; value: string };
 export interface BalanceData {
   program: { balance: number; lines: { label: string; amount: number }[] };
-  event: { balance: number; tickets: number; claimable: boolean; pending: number };
+  event: { balance: number; tickets: number; claimable: boolean; pending: number; payout?: SavedPayout };
 }
 
 /** Kartu saldo ala aplikasi bank: nominal bisa disembunyikan/ditampilkan (pilihan diingat di perangkat). */
@@ -59,7 +60,7 @@ export function BalanceCards({ data }: { data: BalanceData }) {
         <Tile
           icon={Ticket} title="Saldo Event" amount={show(data.event.balance)} tone="bg-white/20"
           lines={[{ label: "Tiket terjual", value: hidden ? "•••" : String(data.event.tickets) }]}
-          footer={<ClaimAllButton enabled={data.event.claimable} hint={data.event.claimable ? "Event sudah selesai, saldo siap diklaim." : data.event.pending > 0 ? "Klaim sedang menunggu persetujuan admin." : "Klaim dibuka setelah event selesai."} />}
+          footer={<ClaimAllButton saved={data.event.payout ?? null} amount={rupiah(data.event.balance)} enabled={data.event.claimable} hint={data.event.claimable ? "Event sudah selesai, saldo siap diklaim." : data.event.pending > 0 ? "Klaim sedang menunggu persetujuan admin." : "Klaim dibuka setelah event selesai."} />}
         />
       </div>
     </div>

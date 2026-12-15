@@ -32,11 +32,13 @@ const ActionPendingContext = createContext(false);
  * Form yang memanggil server action dan menampilkan pesan sukses/galat.
  * `resetOnSuccess` mengosongkan form; `redirectTo` pindah halaman setelah sukses.
  */
-export function ActionForm({ action, children, className, resetOnSuccess, redirectTo, onSuccess, confirm, errorModal }: {
+export function ActionForm({ action, children, className, resetOnSuccess, redirectTo, onSuccess, confirm, errorModal, successModal }: {
   action: ServerAction; children: ReactNode; className?: string; resetOnSuccess?: boolean; redirectTo?: string;
   onSuccess?: () => void; confirm?: string;
   /** Tampilkan galat sebagai popup modal (bukan kotak merah di atas form) agar susunan form tidak bergeser. */
   errorModal?: boolean;
+  /** Judul popup sukses; pesan dari server tampil di popup, lalu pindah halaman (redirect) setelah popup ditutup. */
+  successModal?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   const ref = useRef<HTMLFormElement>(null);
@@ -44,14 +46,20 @@ export function ActionForm({ action, children, className, resetOnSuccess, redire
   const approved = useRef(false);
   const [ask, setAsk] = useState(false);
   const [errOpen, setErrOpen] = useState(false);
+  const [okOpen, setOkOpen] = useState(false);
   const router = useRouter();
+  const lanjut = () => {
+    const to = state?.redirectTo ?? redirectTo;
+    if (to) router.push(to);
+    else router.refresh();
+  };
   useEffect(() => {
     if (state?.ok) {
       if (resetOnSuccess) ref.current?.reset();
       onSuccess?.();
-      const to = state.redirectTo ?? redirectTo;
-      if (to) router.push(to);
-      else router.refresh();
+      // Dengan successModal, pindah halaman ditunda sampai popup sukses ditutup.
+      if (successModal) setOkOpen(true);
+      else lanjut();
     }
     if (state?.error) {
       if (errorModal) setErrOpen(true);
@@ -78,7 +86,8 @@ export function ActionForm({ action, children, className, resetOnSuccess, redire
       {/* col-span-full: pada form ber-grid (mis. checkout tiket 2 kolom) pesan memenuhi satu baris sendiri,
           tidak ikut menempati kolom sehingga susunan isian tidak bergeser. */}
       {state?.error && !errorModal && <div ref={errRef} className="col-span-full"><FormMessage ok={false} text={state.error} /></div>}
-      {state?.ok && state.message && <div className="col-span-full"><FormMessage ok text={state.message} /></div>}
+      {state?.ok && state.message && !successModal && <div className="col-span-full"><FormMessage ok text={state.message} /></div>}
+      {successModal && <ConfirmDialog open={okOpen} tone="success" title={successModal} message={state?.message} infoOnly confirmLabel="Oke" onClose={() => { setOkOpen(false); lanjut(); }} />}
       <ActionPendingContext.Provider value={pending}>{children}</ActionPendingContext.Provider>
       {errorModal && <ConfirmDialog open={errOpen && !!state?.error} tone="danger" title="Periksa kembali isian Anda" message={state?.error} infoOnly onClose={() => setErrOpen(false)} />}
       {confirm && <ConfirmDialog open={ask} title="Konfirmasi" message={confirm} onClose={() => setAsk(false)} onConfirm={() => { approved.current = true; setAsk(false); ref.current?.requestSubmit(); }} />}
@@ -103,7 +112,7 @@ const TONE_UI: Record<string, { ring: string; icon: ReactNode; btn: Tone }> = {
 };
 
 /** Dialog konfirmasi bergaya aplikasi (pengganti window.confirm / prompt / alert). */
-export function ConfirmDialog({ open, tone = "info", title, message, confirmLabel = "Ya, lanjutkan", cancelLabel = "Batal", withReason, reasonLabel = "Alasan", onConfirm, onClose, infoOnly }: {
+export function ConfirmDialog({ open, tone = "info", title, message, confirmLabel, cancelLabel = "Batal", withReason, reasonLabel = "Alasan", onConfirm, onClose, infoOnly }: {
   open: boolean; tone?: "success" | "danger" | "info"; title: string; message?: ReactNode; confirmLabel?: string; cancelLabel?: string;
   withReason?: boolean; reasonLabel?: string; onConfirm?: (reason: string) => void; onClose: () => void; infoOnly?: boolean;
 }) {
@@ -142,7 +151,7 @@ export function ConfirmDialog({ open, tone = "info", title, message, confirmLabe
             type="button" autoFocus={!withReason}
             onClick={() => { if (infoOnly) return onClose(); if (missing) { setTouched(true); return; } onConfirm?.(reason.trim()); }}
             className={btnClass(ui.btn, "lg", "flex-1")}
-          >{infoOnly ? "Mengerti" : confirmLabel}</button>
+          >{confirmLabel ?? (infoOnly ? "Mengerti" : "Ya, lanjutkan")}</button>
         </div>
       </div>
     </div>,

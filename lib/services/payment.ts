@@ -20,7 +20,8 @@ export async function submitManualProof(orderNo: string, proofUrl: string, sende
       data: { status: "REJECTED", rejectReason: "Digantikan bukti baru" },
     });
     const payment = await tx.payment.create({
-      data: { orderId: order.id, method: "MANUAL", amount: order.totalAmount, status: "PENDING_VERIFICATION", proofUrl, senderName, bankName },
+      // Transfer manual: nominal = total + kode unik (bila ada).
+      data: { orderId: order.id, method: "MANUAL", amount: order.totalAmount + order.kodeUnik, status: "PENDING_VERIFICATION", proofUrl, senderName, bankName },
     });
     await tx.order.update({ where: { id: order.id }, data: { status: "PENDING_VERIFICATION" } });
     if (order.leadId) await tx.lead.update({ where: { id: order.leadId }, data: { paymentStatus: "PENDING" } });

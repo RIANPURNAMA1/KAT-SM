@@ -96,7 +96,7 @@ export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionSta
     await syncTickets(admin, eventId, isPaid, tickets);
     if (promos) await syncPromos(admin, eventId, promos);
     // Event baru → ke halaman detail agar link pendaftaran langsung terlihat.
-    return { ok: true, message: "Event tersimpan.", redirectTo: `/admin/events/${eventId}` };
+    return { ok: true, message: id ? `Perubahan event "${name}" berhasil disimpan.` : `Event "${name}" berhasil ditambahkan.`, redirectTo: `/admin/events/${eventId}` };
   } catch (e) {
     return fail(e);
   }
@@ -257,6 +257,20 @@ export async function setParticipantStatus(_: ActionState, fd: FormData): Promis
     await prisma.eventParticipant.update({ where: { id }, data: { status } });
     await audit(admin, "PARTICIPANT_STATUS", "event", before.eventId, { participant: id, status: before.status }, { participant: id, status });
     return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Hapus peserta dari daftar event (mis. data dobel / salah input). Order & tiket yang sudah dibayar tidak ikut berubah. */
+export async function deleteParticipant(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const admin = await requireAction("event", "delete");
+    const id = toInt(fd.get("id"));
+    const before = await prisma.eventParticipant.findUniqueOrThrow({ where: { id } });
+    await prisma.eventParticipant.delete({ where: { id } });
+    await audit(admin, "PARTICIPANT_DELETED", "event", before.eventId, before, null);
+    return { ok: true, message: `Peserta "${before.name}" dihapus.` };
   } catch (e) {
     return fail(e);
   }

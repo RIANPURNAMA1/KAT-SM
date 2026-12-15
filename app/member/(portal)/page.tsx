@@ -61,18 +61,20 @@ export default async function AffiliateHome() {
   // Video aktif = video pertama yang belum selesai.
   const currentIdx = ob.videos.findIndex((v) => !ob.doneIds.has(v.id));
 
-  const [upcoming, joinData, balances, eventSales, claimableIds] = await Promise.all([
+  const [upcoming, joinData, balances, eventSales, claimableIds, payout] = await Promise.all([
     prisma.event.findMany({ where: { status: "PUBLISHED", startAt: { gte: new Date() } }, orderBy: { startAt: "asc" }, take: 6, select: { id: true, name: true, startAt: true, location: true, category: true, bannerUrl: true } }),
     joinProgramData(aff.id, aff.code),
     getBalances(aff.id),
     // Saldo Event = hasil penjualan tiket lunas lewat kuota affiliate yang belum diklaim (klaim dibuka setelah event selesai).
     eventSaldo(aff.id),
     claimableEvents(aff.id),
+    prisma.affiliate.findUnique({ where: { id: aff.id }, select: { payoutType: true, payoutProvider: true, payoutAccount: true, payoutName: true } }),
   ]);
   const bal = totalOf(balances);
   const balanceData = {
     program: { balance: bal.available, lines: [{ label: "Total komisi", amount: bal.credited }, { label: "Dipakai iklan", amount: bal.allocated + bal.spent }] },
-    event: { balance: eventSales.unclaimed, tickets: eventSales.unclaimedTickets + eventSales.claimedTickets, claimable: claimableIds.length > 0 && eventSales.pendingAmount === 0, pending: eventSales.pendingAmount },
+    event: { balance: eventSales.unclaimed, tickets: eventSales.unclaimedTickets + eventSales.claimedTickets, claimable: claimableIds.length > 0 && eventSales.pendingAmount === 0, pending: eventSales.pendingAmount,
+      payout: payout?.payoutAccount ? { type: payout.payoutType === "EWALLET" ? ("EWALLET" as const) : ("BANK" as const), provider: payout.payoutProvider ?? "", account: payout.payoutAccount, name: payout.payoutName ?? "" } : null },
   };
   const shortcuts: { label: string; icon: LucideIcon; href: string; tone: string; external?: boolean; disabled?: boolean; img?: string; soon?: boolean }[] = [
     { label: "Group Member", icon: MessageCircle, href: ob.groupUrl ?? "#", tone: "bg-emerald-500 text-white", external: true, disabled: !ob.groupUrl },

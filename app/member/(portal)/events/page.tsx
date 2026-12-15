@@ -16,7 +16,7 @@ type Ev = Awaited<ReturnType<typeof load>>[number];
 /** Event cocok jika namanya/lokasinya memuat kata kunci dan (bila dipilih) kategorinya sama. */
 const load = ({ q, cat }: { q: string; cat: string }) => prisma.event.findMany({
   where: {
-    status: "PUBLISHED",
+    status: { in: ["PUBLISHED", "COMPLETED"] },
     ...(cat ? { category: cat } : {}),
     ...(q ? { OR: [{ name: { contains: q } }, { location: { contains: q } }] } : {}),
   },
@@ -122,8 +122,10 @@ export default async function AffiliateEventsPage({ searchParams }: { searchPara
   const filtered = !!(q || cat);
   const events = await load({ q, cat });
   const now = new Date();
-  const upcoming = events.filter((e) => (e.endAt ?? e.startAt) >= now);
-  const past = events.filter((e) => (e.endAt ?? e.startAt) < now).reverse();
+  // Event yang ditandai Selesai oleh admin masuk "sudah lewat" walau tanggalnya belum tiba.
+  const selesai = (e: Ev) => e.status === "COMPLETED" || (e.endAt ?? e.startAt) < now;
+  const upcoming = events.filter((e) => !selesai(e));
+  const past = events.filter(selesai).reverse();
 
   return (
     <div className="space-y-6 max-lg:space-y-5">

@@ -26,7 +26,7 @@ export async function EventForm({ event, tickets = [] }: { event?: Event; ticket
   if (event && !cats.some((c) => c.key === event.category)) cats.push({ id: 0, key: event.category, label: event.category.replace(/_/g, " "), sortOrder: 99, isActive: false, createdAt: new Date() });
   return (
     <Card className="p-6">
-      <ActionForm action={saveEvent} redirectTo={event ? `/admin/events/${event.id}` : "/admin/events"} className="space-y-5">
+      <ActionForm action={saveEvent} redirectTo={event ? `/admin/events/${event.id}` : "/admin/events"} successModal={event ? "Berhasil disimpan" : "Event berhasil ditambahkan"} className="space-y-5">
         {event && <input type="hidden" name="id" value={event.id} />}
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Nama event" required className="md:col-span-2">

@@ -7,8 +7,8 @@ import { PARTICIPANT_STATUS_LABEL } from "@/lib/services/event";
 import { Card, EmptyRow, Field, Input, PageHeader, StatCard, StatusBadge, Table, Td, Th, THead } from "@/components/ui";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
 import { FilterBar, FilterSelect, Pagination, pageOf, sp1, type SP } from "@/components/list";
-import { Users, CalendarCheck, Ticket } from "lucide-react";
-import { addParticipant, setParticipantStatus } from "../../actions";
+import { Users, CalendarCheck, Ticket, Trash2 } from "lucide-react";
+import { addParticipant, deleteParticipant, setParticipantStatus } from "../../actions";
 
 export const metadata = { title: "Data Pendaftar Event" };
 export const dynamic = "force-dynamic";
@@ -44,6 +44,7 @@ export default async function EventParticipantsPage({ params, searchParams }: { 
   const affs = affIds.length ? await prisma.affiliate.findMany({ where: { id: { in: affIds } }, select: { id: true, name: true, code: true } }) : [];
   const affName = new Map(affs.map((a) => [a.id, `${a.name}${a.code ? ` (${a.code})` : ""}`]));
   const canUpdate = can(admin, "event", "update");
+  const canDelete = can(admin, "event", "delete");
   const GENDER: Record<string, string> = { L: "Laki-laki", P: "Perempuan" };
   const colSpan = 13 + customLabels.length;
 
@@ -97,11 +98,22 @@ export default async function EventParticipantsPage({ params, searchParams }: { 
                   <Td className="whitespace-nowrap text-xs">{fmtDateTime(p.createdAt)}</Td>
                   <Td><StatusBadge status={p.status === "REGISTERED" ? "BOOKED" : p.status} label={PARTICIPANT_STATUS_LABEL[p.status]} /></Td>
                   <Td className="text-right">
-                    {canUpdate && (
+                    {(canUpdate || canDelete) && (
                       <div className="flex justify-end gap-1.5">
-                        {p.status !== "ATTENDED" && <ActionButton action={setParticipantStatus} fields={{ id: p.id, status: "ATTENDED" }} label="Hadir" variant="success" />}
-                        {p.status !== "REGISTERED" && <ActionButton action={setParticipantStatus} fields={{ id: p.id, status: "REGISTERED" }} label="Reset" />}
-                        {p.status !== "CANCELLED" && <ActionButton action={setParticipantStatus} fields={{ id: p.id, status: "CANCELLED" }} label="Batal" variant="ghost" confirm="Batalkan peserta ini?" />}
+                        {canUpdate && p.status !== "ATTENDED" && <ActionButton action={setParticipantStatus} fields={{ id: p.id, status: "ATTENDED" }} label="Hadir" variant="success" />}
+                        {canUpdate && p.status !== "REGISTERED" && <ActionButton action={setParticipantStatus} fields={{ id: p.id, status: "REGISTERED" }} label="Reset" />}
+                        {canUpdate && p.status !== "CANCELLED" && <ActionButton action={setParticipantStatus} fields={{ id: p.id, status: "CANCELLED" }} label="Batal" variant="ghost" confirm="Batalkan peserta ini?" />}
+                        {canDelete && (
+                          <ActionButton
+                            action={deleteParticipant}
+                            fields={{ id: p.id }}
+                            label={<Trash2 className="h-3.5 w-3.5" />}
+                            title="Hapus peserta"
+                            variant="danger"
+                            confirm={`Hapus peserta "${p.name}" dari daftar event?${p.ticketCode ? ` Tiket ${p.ticketCode} & pembayarannya tidak ikut dibatalkan.` : ""} Tindakan ini tidak bisa dibatalkan.`}
+                            confirmLabel="Hapus"
+                          />
+                        )}
                       </div>
                     )}
                   </Td>

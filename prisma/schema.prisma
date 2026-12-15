@@ -152,6 +152,11 @@ model Affiliate {
   enagicId       String?         @db.VarChar(50)  // opsional
   sponsor        String?         @db.VarChar(150) // sponsor langsung, opsional
   photoUrl       String?         @db.VarChar(500) // foto profil
+  // Rekening / e-wallet tujuan pencairan klaim saldo event (diisi member saat klaim, dipakai lagi berikutnya)
+  payoutType     String?         @db.VarChar(10) // BANK | EWALLET
+  payoutProvider String?         @db.VarChar(60) // mis. BCA, Mandiri, DANA, GoPay
+  payoutAccount  String?         @db.VarChar(50) // nomor rekening / nomor e-wallet
+  payoutName     String?         @db.VarChar(120) // nama pemilik rekening
   agreedTerms    Boolean         @default(false)
   status         AffiliateStatus @default(PENDING)
   statusReason   String?         @db.VarChar(500)
@@ -369,6 +374,7 @@ model Order {
   grossAmount      Int
   discount         Int         @default(0)
   totalAmount      Int
+  kodeUnik         Int         @default(0) // kode unik transfer manual (ditambahkan ke nominal transfer, bukan ke total/komisi)
   customerName     String      @db.VarChar(150)
   customerWhatsapp String      @db.VarChar(20)
   customerEmail    String?     @db.VarChar(191)
@@ -703,6 +709,11 @@ model TicketClaim {
   reviewNote    String?      @db.VarChar(500)
   reviewedBy    String?      @db.VarChar(120)
   reviewedAt    DateTime?
+  // Tujuan transfer pencairan (salinan saat klaim dibuat, tidak berubah walau member mengganti rekening)
+  payoutType     String?     @db.VarChar(10)
+  payoutProvider String?     @db.VarChar(60)
+  payoutAccount  String?     @db.VarChar(50)
+  payoutName     String?     @db.VarChar(120)
   createdAt     DateTime     @default(now())
   affiliate     Affiliate    @relation(fields: [affiliateId], references: [id])
   ticketQuota   TicketQuota? @relation(fields: [ticketQuotaId], references: [id])
@@ -989,4 +1000,46 @@ model CourseFile {
   course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@map("course_files")
+}
+
+/// Poster buatan AI (menu admin "Poster AI"). Gambar disimpan di public/uploads/poster-ai/.
+model PosterAi {
+  id        Int       @id @default(autoincrement())
+  chatId    Int?
+  chat      PosterAiChat? @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  pesan     String?   @db.Text // pesan asli admin di chat (prompt = versi lengkap yang dikirim ke AI)
+  basis     String?   @db.VarChar(500) // gambar hasil sebelumnya yang dilanjutkan/diedit
+  adminId   Int
+  adminName String    @db.VarChar(120)
+  prompt    String    @db.Text
+  size      String    @db.VarChar(20) // 1024x1024 | 1024x1536 | 1536x1024
+  quality   String    @db.VarChar(10) // low | medium | high
+  jumlah    Int       @default(1)
+  referensi Json? // URL logo / gambar referensi yang diunggah
+  status    String    @default("PROSES") @db.VarChar(10) // PROSES | SELESAI | GAGAL
+  hasil     Json? // URL gambar hasil
+  model     String    @db.VarChar(60)
+  error     String?   @db.VarChar(1000)
+  createdAt DateTime  @default(now())
+  selesaiAt DateTime?
+
+  @@index([createdAt])
+  @@index([adminId, createdAt])
+  @@index([chatId])
+  @@map("poster_ai")
+}
+
+/// Percakapan Poster AI (seperti chat GPT): tiap pesan admin = satu generate (PosterAi).
+model PosterAiChat {
+  id        Int        @id @default(autoincrement())
+  adminId   Int
+  adminName String     @db.VarChar(120)
+  judul     String     @db.VarChar(150)
+  desain    String?    @db.VarChar(300) // desain referensi (URL di public/refrensi design ai/) untuk pesan pertama
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  posters   PosterAi[]
+
+  @@index([updatedAt])
+  @@map("poster_ai_chat")
 }

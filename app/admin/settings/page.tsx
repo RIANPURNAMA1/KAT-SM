@@ -76,6 +76,20 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                   <BankAccountsField initial={s.bank_accounts ?? ""} />
                 </Field>
                 <Field label="Instruksi pembayaran"><Textarea name="payment_instructions" defaultValue={s.payment_instructions ?? ""} /></Field>
+                <div className="space-y-3 rounded-md border border-slate-200 p-3">
+                  <p className="text-xs font-semibold text-ink-700">Kode unik pembayaran (transfer manual)</p>
+                  <label className="flex items-center gap-2 text-sm text-slate-600">
+                    <input type="checkbox" name="payment_unique_code_enabled" defaultChecked={s.payment_unique_code_enabled === "1"} className="h-4 w-4 rounded border-slate-300" />
+                    Tambahkan kode unik di belakang nominal transfer
+                  </label>
+                  <Field label="Jumlah digit kode unik" hint="Contoh 2 digit: invoice Rp100.000 → transfer Rp100.037. Kode dibuat acak per invoice & dihindari kembar dengan invoice lain yang nominalnya sama. Kode unik tidak mengubah total order, omzet, maupun komisi.">
+                    <Select name="payment_unique_code_digits" defaultValue={s.payment_unique_code_digits ?? "2"}>
+                      <option value="1">1 digit (Rp1–Rp9)</option>
+                      <option value="2">2 digit (Rp1–Rp99)</option>
+                      <option value="3">3 digit (Rp1–Rp999)</option>
+                    </Select>
+                  </Field>
+                </div>
                 <Field label="Syarat & ketentuan member" hint="Ditampilkan pada formulir pendaftaran member publik.">
                   <Textarea name="affiliate_terms" defaultValue={s.affiliate_terms ?? ""} className="min-h-[140px]" />
                 </Field>

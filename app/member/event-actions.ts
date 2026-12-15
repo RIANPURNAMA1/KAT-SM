@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { notify } from "@/lib/notify";
-import { claimAllEventSaldo, claimEventSaldo, createQuotaPurchase } from "@/lib/services/ticket";
+import { claimAllEventSaldo, claimEventSaldo, createQuotaPurchase, savePayout } from "@/lib/services/ticket";
+import { readPayout } from "@/lib/payout";
 
 export type EventActionState = { ok?: boolean; error?: string; message?: string } | null;
 
@@ -59,6 +60,8 @@ export async function claimSaldoEvent(_: EventActionState, fd: FormData): Promis
   try {
     const aff = await approvedAffiliate();
     const eventId = Number(fd.get("eventId"));
+    // Rekening / e-wallet tujuan transfer wajib diisi; disimpan agar terisi otomatis di klaim berikutnya.
+    await savePayout(aff.id, readPayout(fd));
     const made = await claimEventSaldo(aff.id, eventId);
     revalidatePath(`/member/events/${eventId}`);
     revalidatePath("/member");
@@ -67,9 +70,10 @@ export async function claimSaldoEvent(_: EventActionState, fd: FormData): Promis
 }
 
 /** Klaim semua saldo event yang sudah bisa diklaim (tombol di dashboard). */
-export async function claimAllSaldoEvent(): Promise<EventActionState> {
+export async function claimAllSaldoEvent(_: EventActionState, fd: FormData): Promise<EventActionState> {
   try {
     const aff = await approvedAffiliate();
+    await savePayout(aff.id, readPayout(fd));
     const made = await claimAllEventSaldo(aff.id);
     revalidatePath("/member/events");
     revalidatePath("/member");

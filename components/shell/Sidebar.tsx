@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowLeft, BookOpen, Bell, Mail, MessageCircle, CalendarDays, Contact, CreditCard, Globe, History, LayoutGrid, LifeBuoy, LogOut, Megaphone,
   MousePointerClick, Package, PanelsTopLeft, PlayCircle, Percent, Presentation, Settings, ShieldCheck, ShoppingBag, Ticket,
-  TrendingUp, Users, Wallet, ChevronDown, PhoneCall, ClipboardCheck, BarChart3, type LucideIcon,
+  TrendingUp, Users, Wallet, ChevronDown, PhoneCall, ClipboardCheck, BarChart3, Sparkles, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BDK_NAV, type NavGroup } from "./nav";
@@ -14,7 +14,7 @@ import { BDK_NAV, type NavGroup } from "./nav";
 const ICONS: Record<string, LucideIcon> = {
   BookOpen, Mail, MessageCircle, Settings, Bell, CalendarDays, Contact, CreditCard, Globe, History, LayoutGrid, Megaphone, MousePointerClick, Package,
   PanelsTopLeft, PlayCircle, Percent, Presentation, ShieldCheck, ShoppingBag, Ticket, TrendingUp, Users, Wallet,
-  PhoneCall, ClipboardCheck, BarChart3,
+  PhoneCall, ClipboardCheck, BarChart3, Sparkles,
 };
 
 /**

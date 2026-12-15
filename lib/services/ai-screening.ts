@@ -69,19 +69,21 @@ const note = (id: number, text: string) => prisma.payment.updateMany({ where: { 
 
 async function proses(paymentId: number): Promise<{ hasil: RiwayatAi["hasil"]; catatan: string }> {
   try {
-    const pay = await prisma.payment.findUnique({ where: { id: paymentId }, include: { order: { select: { totalAmount: true, orderNo: true } } } });
+    const pay = await prisma.payment.findUnique({ where: { id: paymentId }, include: { order: { select: { totalAmount: true, kodeUnik: true, orderNo: true } } } });
     if (!pay || pay.status !== "PENDING_VERIFICATION" || pay.method !== "MANUAL" || !pay.proofUrl) return { hasil: "manual", catatan: "Sudah diproses admin." };
     const e = await baca(pay.proofUrl);
     if (!e) { const t = "bukti tidak terbaca (atau berformat PDF), mohon cek manual."; await note(pay.id, t); return { hasil: "manual", catatan: t }; }
 
     const accounts = ((await prisma.setting.findUnique({ where: { key: "bank_accounts" } }))?.value ?? "").split("\n").flatMap((l) => l.match(/\d{6,}/g) ?? []);
     const bukti = e.adalahBuktiTransfer && e.yakin >= MIN_YAKIN;
-    const cocokNominal = e.nominal === pay.order.totalAmount && pay.amount === pay.order.totalAmount;
+    // Nominal transfer manual = total + kode unik.
+    const harus = pay.order.totalAmount + pay.order.kodeUnik;
+    const cocokNominal = e.nominal === harus && pay.amount === harus;
     const cocokTujuan = accounts.length > 0 && !!digits(e.tujuanRekening) && accounts.includes(digits(e.tujuanRekening));
     if (!(bukti && cocokNominal && cocokTujuan)) {
       const alasan: string[] = [];
       if (!bukti) alasan.push("gambar tidak meyakinkan sebagai bukti transfer");
-      if (!cocokNominal) alasan.push(`nominal di bukti ${e.nominal ?? "tidak terbaca"}, seharusnya ${pay.order.totalAmount}`);
+      if (!cocokNominal) alasan.push(`nominal di bukti ${e.nominal ?? "tidak terbaca"}, seharusnya ${harus}`);
       if (!cocokTujuan) alasan.push(accounts.length ? "rekening tujuan tidak cocok" : "rekening tujuan belum diatur di Pengaturan");
       const t = `perlu cek manual: ${alasan.join("; ")}.`;
       await note(pay.id, t);

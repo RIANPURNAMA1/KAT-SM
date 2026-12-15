@@ -85,11 +85,20 @@ export async function submitClaim(_: ActionState, fd: FormData): Promise<ActionS
   }
 }
 
+/** id klaim dari form: "ids" (gabungan per member & event, dipisah koma) atau satu "id". */
+function claimIds(fd: FormData) {
+  const raw = String(fd.get("ids") ?? fd.get("id") ?? "");
+  const ids = [...new Set(raw.split(",").map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0))];
+  if (!ids.length) throw new Error("Klaim tidak valid.");
+  return ids.slice(0, 200);
+}
+
 export async function approveClaim(_: ActionState, fd: FormData): Promise<ActionState> {
   try {
     const admin = await requireAction("ticket", "approve");
-    await reviewClaim(toInt(fd.get("id")), true, optStr(fd.get("reason")), admin);
-    return { ok: true };
+    const ids = claimIds(fd);
+    for (const id of ids) await reviewClaim(id, true, optStr(fd.get("reason")), admin);
+    return { ok: true, message: ids.length > 1 ? `${ids.length} klaim disetujui.` : undefined };
   } catch (e) {
     return fail(e);
   }
@@ -98,8 +107,9 @@ export async function approveClaim(_: ActionState, fd: FormData): Promise<Action
 export async function rejectClaim(_: ActionState, fd: FormData): Promise<ActionState> {
   try {
     const admin = await requireAction("ticket", "reject");
-    await reviewClaim(toInt(fd.get("id")), false, optStr(fd.get("reason")), admin);
-    return { ok: true };
+    const ids = claimIds(fd);
+    for (const id of ids) await reviewClaim(id, false, optStr(fd.get("reason")), admin);
+    return { ok: true, message: ids.length > 1 ? `${ids.length} klaim ditolak.` : undefined };
   } catch (e) {
     return fail(e);
   }

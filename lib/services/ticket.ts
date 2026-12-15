@@ -1,4 +1,5 @@
 import { prisma } from "../db";
+import type { Payout } from "../payout";
 import { normalizeWa } from "../utils";
 import { newOrderNo } from "./order";
 import { audit } from "../audit";
@@ -183,8 +184,13 @@ export async function createClaim(quotaId: number, note: string | null, actor: A
     if (sales.length === 0) throw new Error("Tidak ada penjualan yang belum diklaim.");
     const amount = sales.reduce((a, s) => a + s.salePrice * s.quantity, 0);
     const tickets = sales.reduce((a, s) => a + s.quantity, 0);
+    // Tujuan transfer: rekening tersimpan milik member (diisi member saat klaim).
+    const a = quota.affiliate;
     const claim = await tx.ticketClaim.create({
-      data: { affiliateId: quota.affiliateId, ticketQuotaId: quotaId, amount, salesCount: tickets, note },
+      data: {
+        affiliateId: quota.affiliateId, ticketQuotaId: quotaId, amount, salesCount: tickets, note,
+        payoutType: a.payoutType, payoutProvider: a.payoutProvider, payoutAccount: a.payoutAccount, payoutName: a.payoutName,
+      },
     });
     await audit(actor, "TICKET_CLAIM_CREATED", "ticket", claim.id, null, claim, tx);
     return claim;
@@ -268,11 +274,27 @@ export async function eventSaldo(affiliateId: number, eventId?: number) {
   };
 }
 
+/** Status event yang tetap terlihat di portal member (event selesai tetap bisa dibuka untuk klaim saldo). */
+export const MEMBER_EVENT_STATUS = ["PUBLISHED", "COMPLETED"] as const;
+
+/** Event dianggap selesai bila admin menandainya Selesai, atau waktu selesainya sudah lewat. */
+export function eventSelesai(ev: { status: string; startAt: Date; endAt: Date | null }, now = new Date()) {
+  return ev.status === "COMPLETED" || (ev.endAt ?? ev.startAt) <= now;
+}
+
+/** Simpan rekening / e-wallet tujuan pencairan milik member (dipakai klaim berikutnya). */
+export async function savePayout(affiliateId: number, p: Payout) {
+  await prisma.affiliate.update({
+    where: { id: affiliateId },
+    data: { payoutType: p.type, payoutProvider: p.provider, payoutAccount: p.account, payoutName: p.name },
+  });
+}
+
 /** Affiliate mengklaim saldo sebuah event; hanya setelah event berakhir. Satu klaim per kuota. */
 export async function claimEventSaldo(affiliateId: number, eventId: number) {
   const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId } });
-  const end = event.endAt ?? event.startAt;
-  if (end > new Date()) throw new Error("Saldo event baru bisa diklaim setelah event selesai.");
+  if (event.status === "CANCELLED") throw new Error("Event dibatalkan; hubungi admin untuk penyelesaian saldo.");
+  if (!eventSelesai(event)) throw new Error("Saldo event baru bisa diklaim setelah event selesai.");
   const quotas = await prisma.ticketQuota.findMany({
     where: { affiliateId, ticketType: { eventId }, sales: { some: { claimed: false, channel: "AFFILIATE", order: { status: "PAID" } } } },
     select: { id: true },
@@ -293,13 +315,13 @@ export async function claimEventSaldo(affiliateId: number, eventId: number) {
 export async function claimableEvents(affiliateId: number) {
   const rows = await prisma.ticketSale.findMany({
     where: { affiliateId, channel: "AFFILIATE", claimed: false, order: { status: "PAID" } },
-    select: { ticketType: { select: { event: { select: { id: true, startAt: true, endAt: true } } } } },
+    select: { ticketType: { select: { event: { select: { id: true, status: true, startAt: true, endAt: true } } } } },
   });
   const now = new Date();
   const ids = new Set<number>();
   for (const r of rows) {
     const ev = r.ticketType.event;
-    if ((ev.endAt ?? ev.startAt) <= now) ids.add(ev.id);
+    if (ev.status !== "CANCELLED" && eventSelesai(ev, now)) ids.add(ev.id);
   }
   return [...ids];
 }
