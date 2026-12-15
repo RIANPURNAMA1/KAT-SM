@@ -6,7 +6,8 @@ const v = (n: number) => `rgb(var(--c-${n}) / <alpha-value>)`;
 const scale = { 50: v(50), 100: v(100), 200: v(200), 300: v(300), 400: v(400), 500: v(500), 600: v(600), 700: v(700), 800: v(800), 900: v(900), 950: v(900) };
 
 export default {
-  content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
+  // lib/ ikut dipindai: kelas warna juga didefinisikan di sana (mis. lib/bdk-ui/*, status peserta).
+  content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./lib/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {

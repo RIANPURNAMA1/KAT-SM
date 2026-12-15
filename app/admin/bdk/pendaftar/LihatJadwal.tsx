@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, Briefcase, CalendarDays, Loader2, Mail, MapPin, MessageCircle, Phone, RefreshCw, Settings2, Users } from "lucide-react";
+import { AlertCircle, ArrowRight, CalendarDays, ClipboardCheck, Loader2, MessageCircle, RefreshCw, Settings2, Users } from "lucide-react";
 import { hitungStatusPeserta, infoStatusPeserta } from "@/lib/bdk-ui/status-peserta";
 import { useStatusKustom } from "@/components/bdk/StatusPesertaManual";
 import { formatTanggal, STATUS_LABEL } from "@/lib/bdk-ui/jadwal-format";
@@ -41,6 +41,10 @@ type Sesi = {
     statusManual?: string | null;
   };
 };
+
+// Gaya sel tabel peserta, sama dengan tabel Data Pendaftar (kotak-kotak, header abu).
+const TH = "whitespace-nowrap border-y border-r border-slate-200 bg-slate-100 px-3 py-3 font-medium";
+const TD = "whitespace-nowrap border-b border-r border-slate-200 bg-white px-3 py-3.5 group-hover:bg-slate-50";
 
 const STATUS_AKTIF = new Set(["menunggu", "dikonfirmasi"]);
 const hariIniWib = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
@@ -137,10 +141,11 @@ export default function LihatJadwal({
     }`;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-white/80 bg-white/85 shadow-card">
+    // Di HP tinggi mengikuti isi (halaman bisa di-scroll); di desktop panel tetap setinggi layar dengan scroll di dalam.
+    <div className="flex flex-col rounded-md border border-white/80 bg-white/85 shadow-card lg:min-h-0 lg:flex-1 lg:overflow-hidden">
       {/* Toolbar */}
-      <div className="flex shrink-0 flex-col gap-3 border-b border-slate-100 p-4 lg:flex-row lg:items-center">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="flex shrink-0 flex-col gap-3 border-b border-slate-100 p-3 sm:p-4 lg:flex-row lg:items-center">
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 sm:flex-wrap sm:overflow-visible">
           <button type="button" onClick={() => setKategori("")} className={pill(kategori === "")}>
             Semua kategori
           </button>
@@ -167,15 +172,22 @@ export default function LihatJadwal({
             type="button"
             onClick={muat}
             disabled={loading}
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 sm:h-10 sm:flex-none"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Muat ulang
           </button>
           <Link
             href="/admin/bdk/jadwal"
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-700"
+            className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-700 sm:h-10 sm:flex-none"
           >
             <Settings2 className="h-4 w-4" /> Kelola jadwal
+          </Link>
+          <Link
+            href={slot ? `/admin/bdk/absensi/${slot.id}` : "/admin/bdk/absensi"}
+            title={slot ? "Absensi slot yang sedang dipilih" : "Absensi BP"}
+            className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-full border border-brand-500/30 bg-white px-4 text-sm font-semibold text-brand-600 hover:bg-primary/5 sm:h-10 sm:flex-none"
+          >
+            <ClipboardCheck className="h-4 w-4" /> Absensi BP
           </Link>
         </div>
       </div>
@@ -200,15 +212,15 @@ export default function LihatJadwal({
           </Link>
         </div>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[minmax(16rem,22rem)_1fr]">
-          {/* Daftar slot */}
-          <ul className="min-h-0 space-y-2 overflow-y-auto border-b border-slate-100 p-3 md:border-b-0 md:border-r" aria-label="Daftar slot jadwal">
+        <div className="grid grid-cols-1 md:grid-cols-[minmax(15rem,20rem)_1fr] lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+          {/* Daftar slot: di HP berjejer & digeser ke samping, di desktop daftar vertikal */}
+          <ul className="flex gap-2 overflow-x-auto border-b border-slate-100 p-3 md:block md:space-y-2 md:overflow-x-visible md:border-b-0 md:border-r lg:min-h-0 lg:overflow-y-auto" aria-label="Daftar slot jadwal">
             {tampil.map((s) => {
               const on = s.id === pilih;
               const penuh = s.sisa <= 0;
               const persen = s.kuota > 0 ? Math.min(100, Math.round((s.terisi / s.kuota) * 100)) : 0;
               return (
-                <li key={s.id}>
+                <li key={s.id} className="w-[210px] shrink-0 md:w-auto">
                   <button
                     type="button"
                     onClick={() => setPilih(s.id)}
@@ -242,18 +254,25 @@ export default function LihatJadwal({
           </ul>
 
           {/* Peserta slot terpilih */}
-          <section className="min-h-0 overflow-y-auto p-5">
+          <section className="p-3 sm:p-5 lg:min-h-0 lg:overflow-y-auto">
             {slot && (
               <>
-                <header className="mb-4">
+                <header className="mb-3 sm:mb-4">
                   <p className="text-xs font-medium text-slate-500">{formatPosisi(slot.kategori)}</p>
-                  <h2 className="mt-0.5 text-lg font-bold text-slate-900">
+                  <h2 className="mt-0.5 text-base font-bold text-slate-900 sm:text-lg">
                     {formatTanggal(slot.tanggal)} · {slot.jam} WIB
                   </h2>
-                  <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
-                    <Users className="h-4 w-4 text-slate-400" />
-                    {slot.terisi} dari {slot.kuota} kursi terisi · sisa {slot.sisa}
-                  </p>
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                    <p className="flex items-center gap-1.5 text-sm text-slate-600">
+                      <Users className="h-4 w-4 text-slate-400" />
+                      {slot.terisi} dari {slot.kuota} kursi terisi · sisa {slot.sisa}
+                    </p>
+                    {peserta.length > 0 && (
+                      <Link href={`/admin/bdk/absensi/${slot.id}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:underline">
+                        <ClipboardCheck className="h-3.5 w-3.5" /> Absen peserta slot ini
+                      </Link>
+                    )}
+                  </div>
                 </header>
 
                 {peserta.length === 0 ? (
@@ -268,90 +287,72 @@ export default function LihatJadwal({
                     </p>
                   </div>
                 ) : (
-                  <ul className="space-y-3">
-                    {peserta.map((p, i) => {
-                      const st = STATUS_LABEL[p.status];
-                      const d = p.pendaftaran;
-                      const kota = d.provinsi === "Luar Negeri" ? d.desa : d.kabupaten;
-                      return (
-                        <li key={p.id} className="rounded-md p-4 ring-1 ring-slate-200">
-                          {/* Kepala: nama + status jadwal */}
-                          <div className="flex flex-wrap items-start gap-3">
-                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-50 text-sm font-bold text-brand-600">
-                              {i + 1}
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <Link href={`/admin/bdk/pendaftar/${d.id}`} className="text-[15px] font-semibold text-slate-900 hover:text-brand-600 hover:underline">
-                                {d.nama}
-                              </Link>
-                              <div className="mt-1 flex flex-wrap gap-1.5">
-                                <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${st?.tone ?? "bg-slate-100 text-slate-600"}`}>
-                                  Jadwal: {st?.label ?? p.status}
+                  // Tabel peserta bergaya kotak-kotak seperti tabel Data Pendaftar; semua kolom tampil, geser ke samping di layar kecil.
+                  <div className="overflow-x-auto pb-1">
+                    <table className="w-full min-w-[980px] border-separate border-spacing-0 text-left text-[13px]">
+                      <thead>
+                        <tr className="text-xs font-medium text-slate-500">
+                          <th className={`${TH} w-12 rounded-l-lg border-l`}>#</th>
+                          <th className={TH}>Nama</th>
+                          <th className={TH}>WhatsApp</th>
+                          <th className={TH}>Email</th>
+                          <th className={TH}>Kota/Kabupaten</th>
+                          <th className={TH}>Pekerjaan</th>
+                          <th className={TH}>Status Peserta</th>
+                          <th className={TH}>Status Jadwal</th>
+                          <th className={TH}>Akses</th>
+                          <th className={TH}>Catatan</th>
+                          <th className={`${TH} sticky right-0 z-10 rounded-r-lg border-l text-right`}>Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {peserta.map((p, i) => {
+                          const st = STATUS_LABEL[p.status];
+                          const d = p.pendaftaran;
+                          const kota = d.provinsi === "Luar Negeri" ? d.desa : d.kabupaten;
+                          const sp = infoStatusPeserta(
+                            hitungStatusPeserta({ aksesAktifAt: d.aksesAktifAt, jadwalStatus: p.status, kehadiran: p.kehadiran }),
+                            d.statusManual,
+                            statusKustom,
+                          );
+                          return (
+                            <tr key={p.id} className="group">
+                              <td className={`${TD} border-l text-slate-400`}>{i + 1}</td>
+                              <td className={`${TD} font-medium`}>
+                                <Link href={`/admin/bdk/pendaftar/${d.id}`} className="text-slate-900 hover:text-brand-600 hover:underline">{d.nama}</Link>
+                              </td>
+                              <td className={`${TD} font-mono text-xs text-slate-600`}>{d.whatsapp || "-"}</td>
+                              <td className={`${TD} max-w-[220px] truncate text-slate-600`} title={d.email}>{d.email || "-"}</td>
+                              <td className={`${TD} text-slate-600`}>{kota || "-"}</td>
+                              <td className={`${TD} text-slate-600`}>{d.status || "-"}</td>
+                              <td className={TD}>
+                                <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${sp.tone}`} style={sp.style}>{sp.label}</span>
+                              </td>
+                              <td className={TD}>
+                                <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${st?.tone ?? "bg-slate-100 text-slate-600"}`}>{st?.label ?? p.status}</span>
+                              </td>
+                              <td className={TD}>
+                                <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${d.aksesAktifAt ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                                  {d.aksesAktifAt ? "Aktif" : "Terkunci"}
                                 </span>
-                                <span
-                                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                                    d.aksesAktifAt ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
-                                  }`}
+                              </td>
+                              <td className={`${TD} max-w-[240px] truncate text-xs text-slate-500`} title={p.catatan ?? ""}>{p.catatan || "-"}</td>
+                              <td className={`${TD} sticky right-0 z-[1] border-l text-right`}>
+                                <a
+                                  href={waLink(d.whatsapp)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
                                 >
-                                  Akses {d.aksesAktifAt ? "aktif" : "terkunci"}
-                                </span>
-                              </div>
-                            </div>
-                            <a
-                              href={waLink(d.whatsapp)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
-                            >
-                              <MessageCircle className="h-3.5 w-3.5" /> Chat WA
-                            </a>
-                          </div>
-
-                          {/* Data peserta */}
-                          <dl className="mt-3 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
-                            <div className="flex min-w-0 items-center gap-2 text-slate-600">
-                              <Phone className="h-4 w-4 shrink-0 text-slate-400" />
-                              <dt className="sr-only">WhatsApp</dt>
-                              <dd className="truncate">{d.whatsapp || "-"}</dd>
-                            </div>
-                            <div className="flex min-w-0 items-center gap-2 text-slate-600">
-                              <Mail className="h-4 w-4 shrink-0 text-slate-400" />
-                              <dt className="sr-only">Email</dt>
-                              <dd className="truncate">{d.email || "-"}</dd>
-                            </div>
-                            <div className="flex min-w-0 items-center gap-2 text-slate-600">
-                              <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
-                              <dt className="sr-only">Kota/Kabupaten</dt>
-                              <dd className="truncate">{kota || "-"}</dd>
-                            </div>
-                            <div className="flex min-w-0 items-center gap-2 text-slate-600">
-                              <Briefcase className="h-4 w-4 shrink-0 text-slate-400" />
-                              <dt className="sr-only">Pekerjaan</dt>
-                              <dd className="truncate">{d.status || "-"}</dd>
-                            </div>
-                          </dl>
-                          {p.catatan && <p className="mt-2 text-xs text-slate-600">Catatan: {p.catatan}</p>}
-
-                          {/* Status Peserta (otomatis) */}
-                          <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
-                            <span className="text-xs font-semibold text-slate-500">Status Peserta</span>
-                            {(() => {
-                              const sp = infoStatusPeserta(
-                                hitungStatusPeserta({ aksesAktifAt: d.aksesAktifAt, jadwalStatus: p.status, kehadiran: p.kehadiran }),
-                                d.statusManual,
-                                statusKustom,
-                              );
-                              return (
-                                <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${sp.tone}`} style={sp.style}>
-                                  {sp.label}
-                                </span>
-                              );
-                            })()}
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                                  <MessageCircle className="h-3.5 w-3.5" /> Chat WA
+                                </a>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </>
             )}

@@ -1,23 +1,36 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ChevronDown, Search, Users } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { CalendarDays, ChevronDown, ChevronRight, ClipboardCheck, Info, MessageCircle, Search, Sparkles, User, Users, X } from "lucide-react";
 import type { BdkRow } from "@/lib/bdk";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, fmtDateTime } from "@/lib/format";
+import { formatTanggal, STATUS_LABEL } from "@/lib/bdk-ui/jadwal-format";
+import { SUHU_MINAT, isSuhu } from "@/lib/bdk-ui/hasil-bp";
 
 const PAGE = 10; // jumlah pendaftar yang tampil per "Tampilkan lagi"
 const isBP = (v: string) => v.trim().toLowerCase().replace(/[\s_]+/g, "-") === "business-presentation";
 const STAGES = ["Isi form", "Bayar", "Video Materi", "Pilih posisi", "Jadwal BP", "Konsultasi lanjutan"];
 
-type Stage = { k: string; done: boolean; note: string; partial?: boolean };
+type Stage = { k: string; done: boolean; note: string; partial?: boolean; gagal?: boolean; detail?: boolean };
+const jadwalSingkat = (r: BdkRow) => (r.sesi ? `${formatTanggal(r.sesi.tanggal, false)} · ${r.sesi.jam}` : r.jadwal);
 const stagesOf = (r: BdkRow): Stage[] => [
   { k: "Isi form", done: true, note: fmtDate(r.createdAt) },
   { k: "Bayar", done: r.bayar === "AKTIF", note: r.bayar === "AKTIF" ? "Lunas" : r.bayar === "VERIFIKASI" ? "Menunggu verifikasi" : r.bayar === "DITOLAK" ? "Ditolak" : "Belum bayar", partial: r.bayar === "VERIFIKASI" },
   { k: "Video Materi", done: r.videoSelesai, note: r.videoSelesai ? "Selesai" : r.videoPersen > 0 ? `${r.videoPersen}%` : "Belum mulai", partial: !r.videoSelesai && r.videoPersen > 0 },
   { k: "Pilih posisi", done: Boolean(r.posisi), note: r.posisi ? `Kategori ${r.posisi}` : "Belum" },
-  { k: "Jadwal BP", done: Boolean(r.jadwal), note: r.jadwal ?? "Belum" },
-  // Hijau hanya jika "Status Join Program" di BDK = Business Presentation.
-  { k: "Konsultasi lanjutan", done: isBP(r.eventStatus), note: isBP(r.eventStatus) ? "Business Presentation" : "Belum" },
+  { k: "Jadwal BP", done: Boolean(r.jadwal || r.sesi), note: jadwalSingkat(r) ?? "Belum", detail: Boolean(r.sesi) },
+  // Hijau bila peserta diabsen HADIR di Business Presentation oleh admin BDK (Absensi BP).
+  // Data lama tanpa absensi tetap dianggap selesai bila "Status Join Program" = Business Presentation.
+  {
+    k: "Konsultasi lanjutan",
+    done: r.sesi?.kehadiran === "hadir" || (!r.sesi?.kehadiran && isBP(r.eventStatus)),
+    gagal: r.sesi?.kehadiran === "tidak_hadir",
+    note: r.sesi?.kehadiran === "hadir"
+      ? `Hadir BP${isSuhu(r.sesi.suhu) ? ` · ${SUHU_MINAT[r.sesi.suhu].ikon} ${SUHU_MINAT[r.sesi.suhu].label}` : ""}`
+      : r.sesi?.kehadiran === "tidak_hadir" ? "Tidak hadir BP" : isBP(r.eventStatus) ? "Business Presentation" : "Belum",
+    detail: Boolean(r.sesi),
+  },
 ];
 
 /** Tracking perjalanan pendaftar BDK. Aman untuk ratusan pendaftar: cari, filter tahap, urutkan, dan tampil bertahap. */
@@ -28,6 +41,7 @@ export function ParticipantTracking({ bdk, program = "Bisnis di Korea", code = "
   const [sort, setSort] = useState<"maju" | "mundur" | "baru">("maju");
   const [limit, setLimit] = useState(PAGE);
   const [open, setOpen] = useState<Set<number>>(new Set());
+  const [detail, setDetail] = useState<BdkRow | null>(null);
   const toggle = () => setHidden((h) => !h);
   const flip = (id: number) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
@@ -107,17 +121,32 @@ export function ParticipantTracking({ bdk, program = "Bisnis di Korea", code = "
                   <ChevronDown className={`h-4 w-4 shrink-0 text-ink-500 transition-transform ${isOpen ? "rotate-180" : ""}`} />
                 </button>
                 {isOpen && (
-                  <ol className="grid grid-cols-3 gap-x-2 gap-y-2.5 border-t border-slate-100 p-3 sm:grid-cols-6">
-                    {st.map((x, i) => (
-                      <li key={x.k} className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-bold ${x.done ? "bg-emerald-500 text-white" : x.partial ? "bg-sky-100 text-sky-700 ring-1 ring-sky-300" : "bg-slate-100 text-slate-400"}`}>{x.done ? "✓" : i + 1}</span>
-                          <span className="truncate text-[11px] font-semibold text-ink">{x.k}</span>
-                        </div>
-                        <p className={`mt-0.5 truncate pl-[26px] text-[10.5px] ${x.done ? "text-emerald-700" : x.partial ? "text-sky-700" : "text-ink-500"}`}>{x.note}</p>
-                      </li>
-                    ))}
-                  </ol>
+                  <div className="border-t border-slate-100 p-3">
+                    <ol className="grid grid-cols-3 gap-x-2 gap-y-2.5 sm:grid-cols-6">
+                      {st.map((x, i) => {
+                        const isi = (
+                          <>
+                            <div className="flex items-center gap-1.5">
+                              <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-bold ${x.done ? "bg-emerald-500 text-white" : x.gagal ? "bg-rose-100 text-rose-600 ring-1 ring-rose-300" : x.partial ? "bg-sky-100 text-sky-700 ring-1 ring-sky-300" : "bg-slate-100 text-slate-400"}`}>{x.done ? "✓" : x.gagal ? "✕" : i + 1}</span>
+                              <span className="truncate text-[11px] font-semibold text-ink">{x.k}</span>
+                              {x.detail && <ChevronRight className="h-3 w-3 shrink-0 text-primary" />}
+                            </div>
+                            <p className={`mt-0.5 truncate pl-[26px] text-[10.5px] ${x.done ? "text-emerald-700" : x.gagal ? "text-rose-600" : x.partial ? "text-sky-700" : "text-ink-500"}`}>{x.note}</p>
+                          </>
+                        );
+                        return (
+                          <li key={x.k} className="min-w-0">
+                            {x.detail ? (
+                              <button type="button" onClick={() => setDetail(r)} title="Lihat detail jadwal & hasil BP" className="-m-1 w-[calc(100%+0.5rem)] rounded-md p-1 text-left hover:bg-primary-50">{isi}</button>
+                            ) : isi}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                    <button type="button" onClick={() => setDetail(r)} className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-[11px] font-semibold text-ink-700 hover:border-primary hover:text-primary">
+                      <Info className="h-3.5 w-3.5" /> Lihat detail lengkap
+                    </button>
+                  </div>
                 )}
               </li>
             );
@@ -134,6 +163,116 @@ export function ParticipantTracking({ bdk, program = "Bisnis di Korea", code = "
           </div>
         )}
       </>)}
+      {detail && <DetailPeserta r={detail} onClose={() => setDetail(null)} />}
     </div>
+  );
+}
+
+const samarkanEmail = (e: string) => {
+  const [u, d] = e.split("@");
+  return d ? `${u.slice(0, 1)}***@${d}` : e;
+};
+const waLink = (no: string) => `https://wa.me/${no.replace(/\D/g, "").replace(/^0/, "62")}`;
+
+function Baris({ k, children }: { k: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-3 px-3 py-2">
+      <dt className="shrink-0 text-ink-500">{k}</dt>
+      <dd className="min-w-0 text-right font-medium text-ink">{children}</dd>
+    </div>
+  );
+}
+
+function Bagian({ ikon: Ikon, judul, children }: { ikon: typeof User; judul: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-3">
+      <h4 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-500"><Ikon className="h-3.5 w-3.5" /> {judul}</h4>
+      <dl className="divide-y divide-slate-100 rounded-xl bg-white text-xs ring-1 ring-slate-200">{children}</dl>
+    </section>
+  );
+}
+
+/** Popup detail lengkap peserta: data diri, jadwal BP (kapan mendaftar slot), absensi & hasil BP dari admin BDK. */
+function DetailPeserta({ r, onClose }: { r: BdkRow; onClose: () => void }) {
+  const [siap, setSiap] = useState(false);
+  useEffect(() => {
+    setSiap(true);
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
+  if (!siap) return null;
+  const s = r.sesi;
+  const kota = [r.kabupaten, r.provinsi].filter(Boolean).join(", ");
+  const st = s ? STATUS_LABEL[s.status] : null;
+  const suhu = s && isSuhu(s.suhu) ? SUHU_MINAT[s.suhu] : null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`Detail ${r.nama}`}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-slate-50 p-4 pb-6 shadow-2xl sm:rounded-3xl">
+        <button type="button" onClick={onClose} aria-label="Tutup" className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-white text-slate-500 shadow-sm hover:bg-slate-100"><X className="h-4 w-4" /></button>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">Detail peserta</p>
+        <h3 className="mt-0.5 pr-10 text-lg font-bold leading-tight text-ink">{r.nama}</h3>
+
+        <Bagian ikon={User} judul="Data peserta">
+          <Baris k="WhatsApp">
+            <a href={waLink(r.whatsapp)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-emerald-700 hover:underline"><MessageCircle className="h-3.5 w-3.5" /> {r.whatsapp}</a>
+          </Baris>
+          <Baris k="Email">{r.email ? samarkanEmail(r.email) : "-"}</Baris>
+          <Baris k="Kota/Kabupaten">{kota || "-"}</Baris>
+          <Baris k="Pekerjaan">{r.pekerjaan || "-"}</Baris>
+          <Baris k="Tanggal daftar">{fmtDateTime(r.createdAt)} WIB</Baris>
+        </Bagian>
+
+        <Bagian ikon={CalendarDays} judul="Jadwal Business Presentation">
+          {s ? (
+            <>
+              <Baris k="Kategori">{r.posisi ? `Kategori ${r.posisi}` : "-"}</Baris>
+              <Baris k="Tanggal BP">{formatTanggal(s.tanggal)}</Baris>
+              <Baris k="Jam">{s.jam} WIB</Baris>
+              <Baris k="Daftar jadwal pada">{s.dibuat ? `${fmtDateTime(s.dibuat)} WIB` : "-"}</Baris>
+              <Baris k="Status jadwal">
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${st?.tone ?? "bg-slate-100 text-slate-600"}`}>{st?.label ?? s.status}</span>
+              </Baris>
+            </>
+          ) : (
+            <p className="px-3 py-3 text-ink-500">Peserta belum memilih jadwal BP.</p>
+          )}
+        </Bagian>
+
+        {s && (
+          <Bagian ikon={ClipboardCheck} judul="Absensi BP">
+            <Baris k="Kehadiran">
+              {s.kehadiran === "hadir" ? <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white">Hadir BP</span>
+                : s.kehadiran === "tidak_hadir" ? <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">Tidak hadir BP</span>
+                : <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">Belum diabsen</span>}
+            </Baris>
+            <Baris k="Diabsen">{s.absenAt ? `${fmtDateTime(s.absenAt)} WIB` : "-"}</Baris>
+            {s.kehadiran === "tidak_hadir" && <Baris k="Keterangan">{s.alasan || "-"}</Baris>}
+          </Bagian>
+        )}
+
+        {s?.kehadiran === "hadir" && (
+          <section className="mt-3">
+            <h4 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-500"><Sparkles className="h-3.5 w-3.5" /> Hasil BP</h4>
+            <div className="rounded-xl bg-white px-3 py-2.5 text-xs ring-1 ring-slate-200">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-ink-500">Suhu minat</span>
+                {suhu ? <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ${suhu.tone}`}>{suhu.ikon} {suhu.label}</span> : <span className="text-ink-500">Belum diisi</span>}
+              </div>
+              {suhu && <p className="mt-1 text-right text-[10.5px] text-ink-500">{suhu.ket}</p>}
+              {s.tags.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {s.tags.map((t) => <span key={t} className="rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary">{t}</span>)}
+                </div>
+              )}
+              {s.catatan && <p className="mt-2 whitespace-pre-line rounded-md border-l-2 border-slate-300 bg-slate-50 px-2.5 py-1.5 italic text-ink-700">{s.catatan}</p>}
+            </div>
+          </section>
+        )}
+      </div>
+    </div>,
+    document.body,
   );
 }

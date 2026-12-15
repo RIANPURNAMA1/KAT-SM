@@ -724,7 +724,7 @@ function PendaftaranList() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-6.5rem)] min-h-[520px] flex-col gap-4">
+    <div className={tab === "jadwal" ? "flex min-h-[520px] flex-col gap-4 lg:h-[calc(100vh-6.5rem)]" : "flex h-[calc(100vh-6.5rem)] min-h-[520px] flex-col gap-4"}>
       {/* Tab */}
       <div className="flex shrink-0 items-center gap-2 overflow-x-auto px-1 pb-1">
         <button

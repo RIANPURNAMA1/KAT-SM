@@ -34,6 +34,14 @@ export type BdkRow = {
   createdAt: Date; bayar: BdkBayar; aksesVia: string | null; waiting: string | null; jadwal: string | null;
   videoPersen: number; videoSelesai: boolean; posisi: string | null; ref: string | null; source: string | null;
   wilayah: string; pekerjaan: string; eventStatus: string; ide: string; pendapatan: string | null; tujuan: string; konsultasi: Date | null;
+  /** Jadwal BP terakhir peserta beserta absensi & catatan hasil BP (dari admin BDK). */
+  sesi: BdkSesi | null;
+};
+
+export type BdkSesi = {
+  tanggal: string; jam: string; status: string; dibuat: string | null; slotKey: string | null;
+  kehadiran: "" | "hadir" | "tidak_hadir"; absenAt: string | null; alasan: string | null;
+  suhu: string | null; tags: string[]; catatan: string | null;
 };
 
 const AKTIF = "p.akses_aktif_at IS NOT NULL";
@@ -51,6 +59,48 @@ const COLS = `p.id, p.nama, p.whatsapp, p.email, p.kabupaten, p.provinsi, p.sumb
   (SELECT w.status FROM waitinglist w WHERE w.pendaftaran_id = p.id LIMIT 1) AS wl_status,
   (SELECT CONCAT(js.tanggal, ' ', js.jam) FROM jadwal_sesi js WHERE js.pendaftaran_id = p.id AND js.status IN ('dikonfirmasi','selesai') ORDER BY js.tanggal DESC, js.jam DESC LIMIT 1) AS jadwal`;
 
+/**
+ * Kolom catatan hasil BP (suhu_minat, hasil_tags, hasil_catatan) baru ada setelah migrasi BDK "hasil_bp".
+ * Dicek sekali (cache 10 menit) supaya query tidak gagal di database BDK yang belum dimigrasi.
+ */
+let hasilBpCache: { ada: boolean; at: number } | null = null;
+async function adaKolomHasilBp() {
+  if (hasilBpCache && Date.now() - hasilBpCache.at < 10 * 60_000) return hasilBpCache.ada;
+  const [r] = await select<RowDataPacket>(
+    "SELECT COUNT(*) AS n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'jadwal_sesi' AND COLUMN_NAME IN ('suhu_minat','hasil_tags','hasil_catatan')",
+  ).catch(() => [{ n: 0 } as RowDataPacket]);
+  hasilBpCache = { ada: Number(r?.n) === 3, at: Date.now() };
+  return hasilBpCache.ada;
+}
+
+/** COLS + jadwal BP terakhir (aktif/selesai/tidak hadir) sebagai JSON, termasuk absensi & hasil BP bila kolomnya ada. */
+async function colsLengkap() {
+  const hasil = (await adaKolomHasilBp()) ? ", 'suhu', js.suhu_minat, 'tags', js.hasil_tags, 'catatan', js.hasil_catatan" : "";
+  return `${COLS},
+  (SELECT JSON_OBJECT('tanggal', js.tanggal, 'jam', js.jam, 'status', js.status, 'dibuat', js.created_at, 'slotKey', js.slot_key,
+      'kehadiran', js.kehadiran, 'absenAt', js.absen_at, 'alasan', js.alasan_tidak_hadir${hasil})
+    FROM jadwal_sesi js WHERE js.pendaftaran_id = p.id AND js.status IN ('menunggu','dikonfirmasi','selesai','tidak_hadir')
+    ORDER BY js.id DESC LIMIT 1) AS sesi_json`;
+}
+
+/** DATETIME dari JSON_OBJECT ("2026-12-15 10:02:03.000000", disimpan UTC oleh Prisma) → ISO. */
+const isoUtc = (v: unknown) => (typeof v === "string" && v ? new Date(`${v.replace(" ", "T").slice(0, 23)}Z`).toISOString() : null);
+
+function parseSesi(v: unknown): BdkSesi | null {
+  let o: Record<string, unknown> | null = null;
+  if (typeof v === "string") { try { o = JSON.parse(v); } catch { o = null; } } else if (v && typeof v === "object") o = v as Record<string, unknown>;
+  if (!o) return null;
+  let tags: unknown = o.tags;
+  if (typeof tags === "string") { try { tags = JSON.parse(tags); } catch { tags = []; } }
+  const k = String(o.kehadiran ?? "");
+  return {
+    tanggal: String(o.tanggal ?? ""), jam: String(o.jam ?? ""), status: String(o.status ?? ""), dibuat: isoUtc(o.dibuat),
+    slotKey: o.slotKey ? String(o.slotKey) : null,
+    kehadiran: k === "hadir" || k === "tidak_hadir" ? k : "", absenAt: isoUtc(o.absenAt), alasan: o.alasan ? String(o.alasan) : null,
+    suhu: o.suhu ? String(o.suhu) : null, tags: Array.isArray(tags) ? tags.map(String) : [], catatan: o.catatan ? String(o.catatan) : null,
+  };
+}
+
 /** Kolom tujuan berisi JSON array (atau teks biasa) → "a, b, c". */
 function parseTujuan(v: unknown): string {
   if (typeof v !== "string") return "";
@@ -67,6 +117,7 @@ function map(r: RowDataPacket): BdkRow {
     ref: r.katsm_ref ?? null, source: r.katsm_source ?? null,
     wilayah: r.wilayah ?? "", pekerjaan: r.pekerjaan ?? "", eventStatus: r.event_status ?? "", ide: r.ide ?? "", pendapatan: r.pendapatan ?? null,
     tujuan: parseTujuan(r.tujuan), konsultasi: r.konsultasi_at ? new Date(r.konsultasi_at) : null,
+    sesi: parseSesi(r.sesi_json),
   };
 }
 
@@ -93,7 +144,7 @@ export async function bdkList(opts: { filter?: string; search?: string; skip: nu
   const w = where.length ? `WHERE ${where.join(" AND ")}` : "";
   const [[c], rows] = await Promise.all([
     select<RowDataPacket>(`SELECT COUNT(*) AS n FROM pendaftaran p ${w}`, params),
-    select<RowDataPacket>(`SELECT ${COLS} FROM pendaftaran p ${w} ORDER BY p.id DESC LIMIT ? OFFSET ?`, [...params, opts.take, opts.skip]),
+    select<RowDataPacket>(`SELECT ${await colsLengkap()} FROM pendaftaran p ${w} ORDER BY p.id DESC LIMIT ? OFFSET ?`, [...params, opts.take, opts.skip]),
   ]);
   return { total: Number(c.n), rows: rows.map(map) };
 }
@@ -138,7 +189,7 @@ export async function bdkMatching(affiliateCode: string | null, contacts: { what
   if (emails.length) { cocok.push("LOWER(p.email) IN (?)"); params.push(emails); }
   if (cocok.length) cond.push(`((p.katsm_ref IS NULL OR TRIM(p.katsm_ref) = '') AND (${cocok.join(" OR ")}))`);
   if (!cond.length) return [];
-  const rows = await select<RowDataPacket>(`SELECT ${COLS} FROM pendaftaran p WHERE ${cond.join(" OR ")} ORDER BY p.id DESC LIMIT 1000`, params);
+  const rows = await select<RowDataPacket>(`SELECT ${await colsLengkap()} FROM pendaftaran p WHERE ${cond.join(" OR ")} ORDER BY p.id DESC LIMIT 1000`, params);
   return rows.map(map);
 }
 
