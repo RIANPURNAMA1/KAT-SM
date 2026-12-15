@@ -2,7 +2,8 @@ import { prisma } from "@/lib/db";
 import { can, requirePage } from "@/lib/auth";
 import { Alert, PageHeader } from "@/components/ui";
 import { fmtDateTime, rupiah } from "@/lib/format";
-import { BATAS_PROSES_MS, KUALITAS, UKURAN, daftarDesain, posterAiEnabled, posterAiLimitHarian, posterAiModel } from "@/lib/services/poster-ai";
+import { Sparkles } from "lucide-react";
+import { BATAS_PROSES_MS, KUALITAS, UKURAN, daftarDesain, posterAiTerkunci, posterAiEnabled, posterAiLimitHarian, posterAiModel } from "@/lib/services/poster-ai";
 import { AutoRefresh, ChatPoster, type EventOpsi, type Pesan } from "./PosterAiClient";
 
 export const metadata = { title: "Poster AI" };
@@ -21,6 +22,22 @@ async function rapikanPosterLama() {
 
 export default async function PosterAiPage({ searchParams }: { searchParams: Promise<{ chat?: string }> }) {
   const admin = await requirePage("affiliate");
+  if (posterAiTerkunci()) {
+    return (
+      <>
+        <PageHeader title="Poster AI" subtitle="Buat & revisi poster promosi dengan AI lewat chat." />
+        <div className="grid place-items-center rounded-md border border-white/80 bg-white/85 px-6 py-16 text-center shadow-card">
+          <span className="grid h-16 w-16 place-items-center rounded-full bg-brand-50 text-brand-600"><Sparkles className="h-8 w-8" /></span>
+          <span className="mt-4 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-700">Coming soon</span>
+          <h2 className="mt-3 text-xl font-bold text-slate-900">Poster AI segera hadir</h2>
+          <p className="mt-2 max-w-md text-sm text-slate-500">
+            Fitur pembuat poster dengan AI sedang kami siapkan. Nantinya Anda cukup mengetik kebutuhan poster, melampirkan logo atau foto,
+            lalu hasilnya bisa langsung disimpan ke Amunisi Promosi atau dijadikan poster event.
+          </p>
+        </div>
+      </>
+    );
+  }
   await rapikanPosterLama();
   const chatId = Number((await searchParams).chat) || null;
   const hariIni = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });

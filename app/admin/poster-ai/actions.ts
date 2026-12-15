@@ -11,7 +11,7 @@ import { audit } from "@/lib/audit";
 import { fail, type ActionState } from "@/lib/action";
 import { saveUpload } from "@/lib/upload";
 import { optStr, str, toInt } from "@/lib/utils";
-import { KUALITAS, POSTER_DIR, UKURAN, daftarDesain, hapusFile, jalankanPosterAi, posterAiEnabled, posterAiLimitHarian, posterAiModel } from "@/lib/services/poster-ai";
+import { KUALITAS, POSTER_DIR, UKURAN, daftarDesain, hapusFile, jalankanPosterAi, posterAiTerkunci, posterAiEnabled, posterAiLimitHarian, posterAiModel } from "@/lib/services/poster-ai";
 import { susunPrompt } from "@/lib/poster-template";
 
 const MODULE = "affiliate"; // sama dengan Amunisi Promosi
@@ -25,6 +25,7 @@ const GAMBAR = ["image/png", "image/jpeg", "image/webp"];
 export async function kirimPesanPoster(_: ActionState, fd: FormData): Promise<ActionState> {
   try {
     const admin = await requireAction(MODULE, "create");
+    if (posterAiTerkunci()) throw new Error("Fitur Poster AI belum dibuka (coming soon).");
     if (!posterAiEnabled()) throw new Error("Fitur Poster AI belum aktif: isi OPENAI_API_KEY di .env server.");
     const pesan = str(fd.get("pesan"));
     if (pesan.length < 3) throw new Error("Tulis pesan / instruksi poster dulu.");
@@ -100,6 +101,7 @@ export async function kirimPesanPoster(_: ActionState, fd: FormData): Promise<Ac
 export async function hapusChatPoster(_: ActionState, fd: FormData): Promise<ActionState> {
   try {
     const admin = await requireAction(MODULE, "delete");
+    if (posterAiTerkunci()) throw new Error("Fitur Poster AI belum dibuka (coming soon).");
     const id = toInt(fd.get("id"));
     const chat = await prisma.posterAiChat.findUniqueOrThrow({ where: { id }, include: { posters: true } });
     const urls = chat.posters.flatMap((p) => [...((p.hasil as string[] | null) ?? []), ...((p.referensi as string[] | null) ?? [])]);
@@ -118,6 +120,7 @@ export async function hapusChatPoster(_: ActionState, fd: FormData): Promise<Act
 export async function hapusPosterAi(_: ActionState, fd: FormData): Promise<ActionState> {
   try {
     const admin = await requireAction(MODULE, "delete");
+    if (posterAiTerkunci()) throw new Error("Fitur Poster AI belum dibuka (coming soon).");
     const id = toInt(fd.get("id"));
     const row = await prisma.posterAi.findUniqueOrThrow({ where: { id } });
     await prisma.posterAi.delete({ where: { id } });
@@ -156,6 +159,7 @@ async function salinKe(url: string, folder: "promo" | "banners") {
 export async function simpanKeAmunisi(_: ActionState, fd: FormData): Promise<ActionState> {
   try {
     const admin = await requireAction(MODULE, "create");
+    if (posterAiTerkunci()) throw new Error("Fitur Poster AI belum dibuka (coming soon).");
     const { url } = await gambarHasil(fd);
     const title = str(fd.get("title"));
     if (title.length < 3 || title.length > 150) throw new Error("Judul 3–150 karakter.");
@@ -185,6 +189,7 @@ export async function simpanKeAmunisi(_: ActionState, fd: FormData): Promise<Act
 export async function jadikanGambarEvent(_: ActionState, fd: FormData): Promise<ActionState> {
   try {
     const admin = await requireAction("event", "update");
+    if (posterAiTerkunci()) throw new Error("Fitur Poster AI belum dibuka (coming soon).");
     const { url } = await gambarHasil(fd);
     const eventId = toInt(fd.get("eventId"));
     const field = str(fd.get("field")) === "bannerUrl" ? "bannerUrl" : "posterUrl";

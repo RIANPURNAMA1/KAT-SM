@@ -13,6 +13,13 @@ import { prisma } from "../db";
  * Catatan: gpt-image-1 sudah dimatikan OpenAI (23 Okt 2026).
  */
 
+/**
+ * Fitur dikunci sementara ("Coming soon"). Ubah ke false untuk membuka kembali,
+ * atau set POSTER_AI_OPEN=1 di .env untuk mencoba di server tertentu.
+ */
+export const POSTER_AI_COMING_SOON = true;
+export const posterAiTerkunci = () => POSTER_AI_COMING_SOON && process.env.POSTER_AI_OPEN !== "1";
+
 export const posterAiEnabled = () => Boolean(process.env.OPENAI_API_KEY);
 export const posterAiModel = (quality?: string) =>
   quality === "low"
