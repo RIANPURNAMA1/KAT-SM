@@ -95,8 +95,12 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
     ...pendingOrders.map((o) => ({ key: `o${o.id}`, name: o.customerName, wa: o.customerWhatsapp, email: o.customerEmail, ticket: o.ticketType ? `${o.ticketType.name} × ${o.quantity}` : null, invoice: o.orderNo, status: o.status === "PENDING_VERIFICATION" ? "Menunggu verifikasi" : "Belum dibayar", tone: o.status === "PENDING_VERIFICATION" ? "bg-violet-50 text-violet-700" : "bg-amber-50 text-amber-700", at: o.createdAt })),
     ...participants.map((p) => ({ key: `p${p.id}`, name: p.name, wa: p.whatsapp, email: p.email, ticket: p.ticketCode, invoice: null as string | null, status: (PSTAT[p.status] ?? [p.status, "bg-slate-100 text-slate-600"])[0], tone: (PSTAT[p.status] ?? [p.status, "bg-slate-100 text-slate-600"])[1], at: p.createdAt })),
   ];
-  const stat = (label: string, value: string, tone = "text-ink") => (
-    <div className="rounded-md border border-white/80 bg-white/85 px-3 py-2.5 shadow-card">{label && <p className="text-[11px] text-ink-500">{label}</p>}<p className={`${label ? "mt-0.5 " : "py-1.5 "}truncate text-lg font-bold tracking-tight ${tone}`}>{value}</p></div>
+  const stat = (label: string, value: string, tone = "text-ink", hint?: string) => (
+    <div className="rounded-md border border-white/80 bg-white/85 px-3 py-2.5 shadow-card">
+      {label && <p className="text-[11px] text-ink-500">{label}</p>}
+      <p className={`${label ? "mt-0.5 " : "py-1.5 "}truncate text-lg font-bold tracking-tight ${tone}`}>{value}</p>
+      {hint && <p className="mt-0.5 truncate text-[10.5px] text-ink-400">{hint}</p>}
+    </div>
   );
   const quotaTone = (st: string) => st === "ACTIVE" ? "bg-emerald-50 text-emerald-700" : st === "PENDING_PAYMENT" ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-600";
 
@@ -159,7 +163,12 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
       {/* Statistik */}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {stat("Peserta dari Anda", number(participants.length))}
-        {stat("", rupiah(saldo.unclaimed), "text-emerald-600")}
+        {stat(
+          "Saldo penjualan tiket",
+          rupiah(saldo.unclaimed),
+          "text-emerald-600",
+          saldo.pendingAmount > 0 ? `${rupiah(saldo.pendingAmount)} sedang diklaim` : ended ? (saldo.unclaimed > 0 ? "Siap diklaim" : "Belum ada saldo") : "Bisa diklaim setelah event selesai",
+        )}
         {stat("Sisa kuota tiket", number(quotaLeft), "text-amber-600")}
         {stat("Waiting list", `${number(waitPeople)} orang`, waitPeople > 0 ? "text-primary" : "text-ink")}
       </div>
