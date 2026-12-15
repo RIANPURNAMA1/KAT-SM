@@ -44,10 +44,18 @@ export async function findEligible(affiliateCode: string, productCode: string) {
   ]);
   if (!product || product.status !== "ACTIVE") return { affiliate: null, product: null };
   if (!affiliate || affiliate.status !== "APPROVED") return { affiliate: null, product };
-  const link = await prisma.affiliateProduct.findUnique({
+  // Member yang membagikan link program yang belum ia "join" tetap dihitung: program diambil otomatis
+  // (sama seperti saat member membuka halaman program). Tanpa ini klik & pendaftar dari link itu hilang.
+  if (product.comingSoon) {
+    const link = await prisma.affiliateProduct.findUnique({ where: { affiliateId_productId: { affiliateId: affiliate.id, productId: product.id } } });
+    return { affiliate: link ? affiliate : null, product };
+  }
+  await prisma.affiliateProduct.upsert({
     where: { affiliateId_productId: { affiliateId: affiliate.id, productId: product.id } },
+    update: {},
+    create: { affiliateId: affiliate.id, productId: product.id },
   });
-  return { affiliate: link ? affiliate : null, product };
+  return { affiliate, product };
 }
 
 export interface VisitInput {

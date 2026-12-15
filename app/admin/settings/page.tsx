@@ -6,6 +6,7 @@ import { ActionForm, CopyButton, SubmitButton } from "@/components/forms";
 import { saveSettings } from "./actions";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { fmtDateTime } from "@/lib/format";
 import { getEmailSettings } from "@/lib/mail";
 import { EmailSettingsForm } from "@/components/settings/EmailSettingsForm";
 import { BankAccountsField } from "@/components/settings/BankAccountsField";
@@ -36,6 +37,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const rows = await prisma.setting.findMany();
   const s = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   const vcfg = await getVideoUploadConfig();
+  // Kesehatan webhook BDK: pendaftar dari link member hanya tercatat bila webhook ini masuk.
+  const weekAgo = new Date(Date.now() - 7 * 86400_000);
+  const [bdkLast, bdkFailed] = tab === "umum" ? await Promise.all([
+    prisma.webhookEvent.findFirst({ where: { source: "BDK" }, orderBy: { createdAt: "desc" }, select: { createdAt: true, status: true, eventType: true } }),
+    prisma.webhookEvent.findMany({ where: { source: "BDK", status: "FAILED", createdAt: { gte: weekAgo } }, orderBy: { createdAt: "desc" }, take: 5, select: { id: true, eventId: true, error: true, createdAt: true } }),
+  ]) : [null, []];
   const base = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3100";
   const editable = can(admin, "setting", "update");
   const hooks: [string, string][] = [
@@ -119,6 +126,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                   </div>
                 </div>
               ))}
+              <div className="rounded-md border border-slate-200 p-3 text-xs">
+                <p className="font-semibold text-slate-700">Webhook BDK terakhir masuk</p>
+                <p className="mt-1 text-slate-600">{bdkLast ? <>{fmtDateTime(bdkLast.createdAt)} · {bdkLast.eventType} · <b className={bdkLast.status === "FAILED" ? "text-rose-600" : "text-emerald-700"}>{bdkLast.status}</b></> : <span className="text-amber-700">Belum pernah ada. Cek KATSM_URL & KATSM_WEBHOOK_SECRET di server BDK.</span>}</p>
+                {bdkFailed.length > 0 && (
+                  <div className="mt-2 space-y-1 rounded bg-rose-50 p-2 text-rose-700">
+                    <p className="font-semibold">{bdkFailed.length} webhook gagal (7 hari terakhir)</p>
+                    {bdkFailed.map((f) => <p key={f.id} className="break-words">{fmtDateTime(f.createdAt)} · {f.eventId}: {f.error ?? "-"}</p>)}
+                  </div>
+                )}
+                <p className="mt-2 text-[11px] text-slate-400">Webhook dengan signature salah (401) tidak tercatat di sini — cek log server BDK bila pendaftar dari link member tidak muncul.</p>
+              </div>
             </CardBody>
           </Card>
           <Card>
