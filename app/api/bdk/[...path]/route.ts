@@ -18,8 +18,13 @@ const ALLOW: RegExp[] = [
   /^admin\/kupon(\/\d+)?$/,
   /^admin\/(pengaturan|whatsapp|email)$/,
   /^admin\/permintaan-fitur(\/(lampiran(\/[\w.-]+)?|\d+(\/(balasan|kirim))?))?$/,
-  /^admin\/jadwal(\/slot)?$/,
-  /^admin\/pendaftaran\/(akses|generate-akun|\d+\/password)$/,
+  /^admin\/jadwal(\/(\d+|slot(\/\d+(\/peserta)?)?))?$/,
+  /^admin\/pendaftaran\/(akses|generate-akun|\d+\/(password|katsm|status-peserta))$/,
+  // Fitur admin BDK yang disamakan: status peserta manual, follow up, absensi BP, video tracking.
+  /^admin\/status-peserta(\/\d+)?$/,
+  /^admin\/follow-up(\/(\d+|count))?$/,
+  /^admin\/absensi(\/(\d+|sesi\/\d+))?$/,
+  /^admin\/video-tracking(\/export)?$/,
 ];
 
 async function forward(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {

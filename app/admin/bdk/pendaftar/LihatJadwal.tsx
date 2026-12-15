@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowRight, Briefcase, CalendarDays, Loader2, Mail, MapPin, MessageCircle, Phone, RefreshCw, Settings2, Users } from "lucide-react";
-import EventSelect from "@/components/bdk/EventSelect";
+import { hitungStatusPeserta, infoStatusPeserta } from "@/lib/bdk-ui/status-peserta";
+import { useStatusKustom } from "@/components/bdk/StatusPesertaManual";
 import { formatTanggal, STATUS_LABEL } from "@/lib/bdk-ui/jadwal-format";
 import { POSISI_OPSI, formatPosisi } from "@/lib/bdk-ui/posisi";
 
@@ -24,6 +25,7 @@ type Sesi = {
   jam: string;
   status: string;
   catatan: string | null;
+  kehadiran?: string;
   pendaftaran: {
     id: number;
     nama: string;
@@ -36,6 +38,7 @@ type Sesi = {
     kabupaten: string;
     desa: string;
     aksesAktifAt: string | null;
+    statusManual?: string | null;
   };
 };
 
@@ -50,47 +53,25 @@ const waLink = (no: string) => {
  * Tab "Lihat jadwal" di Data Pendaftar: daftar slot Business Presentation (sama dengan /admin/jadwal),
  * klik slot untuk melihat peserta yang terdaftar di slot tersebut.
  */
-export default function LihatJadwal({ kategoriAwal = "" }: { kategoriAwal?: string }) {
+export default function LihatJadwal({
+  kategoriAwal = "",
+  waktuAwal = "mendatang",
+  slotAwal = null,
+}: {
+  kategoriAwal?: string;
+  waktuAwal?: "mendatang" | "lewat";
+  /** Dari shortcut di /admin/jadwal: slot yang langsung dibuka. */
+  slotAwal?: number | null;
+}) {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [sesi, setSesi] = useState<Sesi[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [kategori, setKategori] = useState(kategoriAwal);
-  const [waktu, setWaktu] = useState<"mendatang" | "lewat">("mendatang");
-  const [pilih, setPilih] = useState<number | null>(null);
-  const [simpan, setSimpan] = useState<number | null>(null);
-  const [pesan, setPesan] = useState<{ ok: boolean; text: string } | null>(null);
-
-  useEffect(() => {
-    if (!pesan) return;
-    const t = setTimeout(() => setPesan(null), 3000);
-    return () => clearTimeout(t);
-  }, [pesan]);
-
-  /** Ubah Status Join Program peserta (endpoint yang sama dengan tabel Data Pendaftar). */
-  async function ubahStatusJoin(pendaftaranId: number, next: string) {
-    const ubahLokal = (v: string) =>
-      setSesi((list) =>
-        list.map((x) => (x.pendaftaran.id === pendaftaranId ? { ...x, pendaftaran: { ...x.pendaftaran, eventStatus: v } } : x)),
-      );
-    const prev = sesi.find((x) => x.pendaftaran.id === pendaftaranId)?.pendaftaran.eventStatus ?? "";
-    ubahLokal(next);
-    setSimpan(pendaftaranId);
-    try {
-      const res = await fetch(`/api/bdk/pendaftaran/${pendaftaranId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventStatus: next }),
-      });
-      if (!res.ok) throw new Error();
-      setPesan({ ok: true, text: "Status Join Program disimpan." });
-    } catch {
-      ubahLokal(prev);
-      setPesan({ ok: false, text: "Gagal menyimpan Status Join Program. Coba lagi." });
-    } finally {
-      setSimpan(null);
-    }
-  }
+  const [waktu, setWaktu] = useState<"mendatang" | "lewat">(waktuAwal);
+  const [pilih, setPilih] = useState<number | null>(slotAwal);
+  const statusKustom = useStatusKustom();
+  const slotAwalDipakai = useRef(false);
 
   const muat = useCallback(async () => {
     setLoading(true);
@@ -105,12 +86,22 @@ export default function LihatJadwal({ kategoriAwal = "" }: { kategoriAwal?: stri
       if (!a.ok || !b.ok || !ja.success || !jb.success) throw new Error(ja.error || jb.error);
       setSlots(ja.data);
       setSesi(jb.data);
+      // Shortcut ke slot tertentu: buka tab waktu & kategori yang memuat slot itu (sekali saja).
+      if (slotAwal && !slotAwalDipakai.current) {
+        slotAwalDipakai.current = true;
+        const s = (ja.data as Slot[]).find((x) => x.id === slotAwal);
+        if (s) {
+          setWaktu(s.tanggal < hariIniWib() ? "lewat" : "mendatang");
+          setKategori((k) => (k && k !== s.kategori ? s.kategori : k));
+          setPilih(s.id);
+        }
+      }
     } catch {
       setError("Gagal memuat data jadwal.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [slotAwal]);
 
   useEffect(() => {
     muat();
@@ -226,7 +217,7 @@ export default function LihatJadwal({ kategoriAwal = "" }: { kategoriAwal?: stri
                       on ? "bg-primary/5 ring-2 ring-brand-500" : "ring-slate-200 hover:bg-slate-50"
                     } ${s.aktif ? "" : "opacity-60"}`}
                   >
-                    <span title={formatPosisi(s.kategori)} className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-brand-50 text-sm font-bold text-brand-600">
+                    <span title={formatPosisi(s.kategori)} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-sm font-bold text-brand-600">
                       {s.kategori}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -265,14 +256,6 @@ export default function LihatJadwal({ kategoriAwal = "" }: { kategoriAwal?: stri
                   </p>
                 </header>
 
-                {pesan && (
-                  <p
-                    role={pesan.ok ? "status" : "alert"}
-                    className={`mb-3 rounded-md px-3 py-2 text-sm font-medium ${pesan.ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}
-                  >
-                    {pesan.text}
-                  </p>
-                )}
                 {peserta.length === 0 ? (
                   <div className="rounded-md border border-dashed border-slate-300 px-4 py-10 text-center text-sm text-slate-500">
                     <p>Belum ada peserta yang memilih slot ini.</p>
@@ -349,11 +332,21 @@ export default function LihatJadwal({ kategoriAwal = "" }: { kategoriAwal?: stri
                           </dl>
                           {p.catatan && <p className="mt-2 text-xs text-slate-600">Catatan: {p.catatan}</p>}
 
-                          {/* Status Join Program (bisa diubah) */}
+                          {/* Status Peserta (otomatis) */}
                           <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
-                            <span className="text-xs font-semibold text-slate-500">Status Join Program</span>
-                            <EventSelect value={d.eventStatus ?? ""} onChange={(v) => ubahStatusJoin(d.id, v)} />
-                            {simpan === d.id && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
+                            <span className="text-xs font-semibold text-slate-500">Status Peserta</span>
+                            {(() => {
+                              const sp = infoStatusPeserta(
+                                hitungStatusPeserta({ aksesAktifAt: d.aksesAktifAt, jadwalStatus: p.status, kehadiran: p.kehadiran }),
+                                d.statusManual,
+                                statusKustom,
+                              );
+                              return (
+                                <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${sp.tone}`} style={sp.style}>
+                                  {sp.label}
+                                </span>
+                              );
+                            })()}
                           </div>
                         </li>
                       );

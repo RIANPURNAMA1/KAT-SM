@@ -41,7 +41,7 @@ export default function ResetPassword({ id }: { id: number }) {
       <button
         onClick={reset}
         disabled={loading}
-        className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-1.5 font-semibold text-white transition-colors hover:bg-primary-700 disabled:opacity-60"
+        className="inline-flex items-center gap-2 rounded-full bg-slate-800 px-4 py-1.5 font-semibold text-white transition-colors hover:bg-slate-900 disabled:opacity-60"
       >
         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
         Reset password peserta

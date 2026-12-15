@@ -91,7 +91,7 @@ export default function AksesPeserta({
             onChange={(e) => setCatatan(e.target.value)}
             maxLength={255}
             placeholder="Catatan (opsional), mis. peserta undangan"
-            className="h-9 min-w-0 flex-1 rounded-full border border-gray-300 px-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 sm:max-w-sm"
+            className="h-9 min-w-0 flex-1 rounded-lg border border-gray-300 px-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 sm:max-w-sm"
           />
           <button
             onClick={() => kirim("aktifkan")}

@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
-import EventSelect from "@/components/bdk/EventSelect";
+import { STATUS_PESERTA, infoStatusPeserta, type StatusInfo, type StatusPesertaKey } from "@/lib/bdk-ui/status-peserta";
+import { PilihStatusPeserta, useStatusKustom } from "@/components/bdk/StatusPesertaManual";
+import { followUpInfo } from "@/lib/bdk-ui/follow-up";
 import ResetPassword from "@/components/bdk/ResetPassword";
+import TautkanMember from "@/components/bdk/TautkanMember";
 import AksesPeserta from "@/components/bdk/AksesPeserta";
 import { formatJadwal, STATUS_LABEL } from "@/lib/bdk-ui/jadwal-format";
 import { formatPosisi } from "@/lib/bdk-ui/posisi";
@@ -32,6 +35,7 @@ import {
 
 type Pendaftar = {
   id: number;
+  katsmRef?: string | null;
   nama: string;
   whatsapp: string;
   email: string;
@@ -49,7 +53,17 @@ type Pendaftar = {
   wilayah?: string;
   jenisKelamin?: string;
   pendidikan?: string;
+  visaStatus?: string;
+  visaBerlakuSampai?: string | null;
+  pasporStatus?: string;
+  pasporBerlakuSampai?: string | null;
   eventStatus?: string;
+  statusPeserta?: StatusPesertaKey;
+  statusManual?: string | null;
+  statusInfo?: StatusInfo;
+  followUpStatus?: string;
+  followUpCatatan?: string | null;
+  followUpAt?: string | null;
   createdAt?: string;
   created_at?: string;
   updatedAt?: string;
@@ -66,6 +80,8 @@ type Pendaftar = {
     jam: string;
     status: string;
     catatan: string | null;
+    kehadiran?: string;
+    alasanTidakHadir?: string | null;
   } | null;
 };
 
@@ -131,7 +147,7 @@ function SectionCard({
   return (
     <section className="overflow-hidden rounded-md border border-white/80 bg-white/85 shadow-card">
       <div className="flex items-center gap-2.5 border-b border-gray-100 bg-gray-50/60 px-5 py-3.5">
-        <span className="grid h-7 w-7 place-items-center rounded-md bg-brand-50 text-brand-600">
+        <span className="grid h-7 w-7 place-items-center rounded-lg bg-brand-50 text-brand-600">
           <Icon className="h-4 w-4" strokeWidth={2.25} />
         </span>
         <h3 className="text-sm font-bold text-gray-900">{title}</h3>
@@ -185,14 +201,13 @@ function Badge({
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
-export default function PendaftaranDetail() {
-  const params = useParams<{ id: string }>();
+export default function PendaftaranDetail({ params }: { params: { id: string } }) {
   const router = useRouter();
   const [data, setData] = useState<Pendaftar | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const [savingEvent, setSavingEvent] = useState(false);
+  const statusKustom = useStatusKustom();
 
   useEffect(() => {
     fetch(`/api/bdk/pendaftaran/${params.id}`)
@@ -204,26 +219,6 @@ export default function PendaftaranDetail() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [params.id]);
-
-  async function changeEvent(next: string) {
-    if (!data) return;
-    const prev = data.eventStatus ?? "";
-    setData({ ...data, eventStatus: next });
-    setSavingEvent(true);
-    try {
-      const res = await fetch(`/api/bdk/pendaftaran/${data.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventStatus: next }),
-      });
-      if (!res.ok) throw new Error();
-    } catch {
-      setData((d) => (d ? { ...d, eventStatus: prev } : d));
-      alert("Gagal menyimpan status event. Coba lagi.");
-    } finally {
-      setSavingEvent(false);
-    }
-  }
 
   async function handleDelete() {
     if (!data || !confirm(`Yakin hapus pendaftaran "${data.nama}"?`)) return;
@@ -317,12 +312,14 @@ export default function PendaftaranDetail() {
 
       <ResetPassword id={data.id} />
 
+      <TautkanMember id={data.id} katsmRef={data.katsmRef ?? null} />
+
       {/* Profile Header */}
       <div className="overflow-hidden rounded-md border border-white/80 bg-white/85 shadow-card">
         <div className="h-1.5 bg-gradient-to-r from-brand-600 via-sky2-400 to-sky2-500" />
         <div className="flex flex-col gap-5 px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-4">
-            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-md bg-primary text-lg font-bold text-white shadow-card">
+            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-md bg-primary text-lg font-bold text-white shadow-md shadow-[#0052A4]/25">
               {getInitials(data.nama)}
             </div>
             <div className="min-w-0">
@@ -345,14 +342,14 @@ export default function PendaftaranDetail() {
               href={`https://wa.me/${toWaNumber(data.whatsapp)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full bg-green-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-green-700"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-green-700"
             >
               <MessageCircle className="h-4 w-4" />
               WhatsApp
             </a>
             <a
               href={`mailto:${data.email}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
             >
               <Mail className="h-4 w-4" />
               Email
@@ -360,7 +357,7 @@ export default function PendaftaranDetail() {
             <button
               onClick={handleDelete}
               disabled={deleting}
-              className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-3.5 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {deleting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -393,6 +390,24 @@ export default function PendaftaranDetail() {
               <InfoRow
                 label="Pendidikan Terakhir"
                 value={data.pendidikan || <span className="text-gray-400">Belum tercatat (pendaftaran lama)</span>}
+              />
+              <InfoRow
+                label="Visa Korea"
+                value={
+                  data.visaStatus === "belum" ? "Belum punya"
+                    : data.visaStatus === "multiple" || data.visaStatus === "single"
+                      ? `${data.visaStatus === "multiple" ? "Multiple entry" : "Single entry"} · berlaku sampai ${data.visaBerlakuSampai ? new Date(data.visaBerlakuSampai).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) : "-"}`
+                      : <span className="text-gray-400">Belum tercatat</span>
+                }
+              />
+              <InfoRow
+                label="Paspor"
+                value={
+                  data.pasporStatus === "belum" ? "Belum punya"
+                    : data.pasporStatus === "sudah"
+                      ? `Sudah punya · berlaku sampai ${data.pasporBerlakuSampai ? new Date(data.pasporBerlakuSampai).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) : "-"}`
+                      : <span className="text-gray-400">Belum tercatat</span>
+                }
               />
               <InfoRow
                 label="WhatsApp"
@@ -579,16 +594,68 @@ export default function PendaftaranDetail() {
               {data.jadwal?.catatan && (
                 <InfoRow label="Catatan" value={data.jadwal.catatan} />
               )}
+              {data.jadwal && (
+                <InfoRow
+                  label="Absensi BP"
+                  value={
+                    data.jadwal.kehadiran === "hadir" ? (
+                      <Badge tone="green">Hadir BP</Badge>
+                    ) : data.jadwal.kehadiran === "tidak_hadir" ? (
+                      <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-600/15">
+                        Tidak Hadir BP
+                      </span>
+                    ) : (
+                      <Badge tone="gray">Belum diabsen</Badge>
+                    )
+                  }
+                />
+              )}
+              {data.jadwal?.kehadiran === "tidak_hadir" && (
+                <InfoRow label="Keterangan tidak hadir" value={data.jadwal.alasanTidakHadir || "-"} />
+              )}
             </dl>
           </SectionCard>
 
-          <SectionCard icon={CalendarCheck} title="Status Join Program">
+          <SectionCard icon={CalendarCheck} title="Status Peserta">
             <div className="py-4">
-              <EventSelect
-                value={data.eventStatus ?? ""}
-                onChange={changeEvent}
-                busy={savingEvent}
+              <PilihStatusPeserta
+                id={data.id}
+                besar
+                info={data.statusInfo ?? infoStatusPeserta(data.statusPeserta ?? "leads", null, [])}
+                onUbah={(manual) =>
+                  setData((d) => d && { ...d, statusManual: manual, statusInfo: infoStatusPeserta(d.statusPeserta ?? "leads", manual, statusKustom) })
+                }
               />
+              <p className="mt-2 text-xs text-slate-500">
+                {data.statusInfo?.manual
+                  ? `Diatur manual oleh admin. Status otomatis: ${STATUS_PESERTA[data.statusPeserta ?? "leads"].label} — pilih "Otomatis" untuk kembali mengikuti sistem.`
+                  : "Otomatis: Leads → Join Program (udah bayar) → Waiting List BP / Jadwal BP → Hadir / Tidak Hadir BP. Klik status untuk mengatur manual."}
+              </p>
+              {data.aksesAktifAt && (
+                <div className="mt-4 border-t border-slate-100 pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-500">Status follow up</span>
+                    <Link href="/admin/bdk/follow-up" className="text-xs font-semibold text-brand-600 hover:underline">
+                      Kelola follow up →
+                    </Link>
+                  </div>
+                  <span
+                    className={`mt-1.5 inline-block rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${
+                      followUpInfo(data.followUpStatus).tone
+                    }`}
+                  >
+                    {followUpInfo(data.followUpStatus).label}
+                  </span>
+                  {data.followUpCatatan && (
+                    <p className="mt-1.5 text-xs text-slate-600">“{data.followUpCatatan}”</p>
+                  )}
+                  {data.followUpAt && (
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      Diperbarui {new Date(data.followUpAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </SectionCard>
 

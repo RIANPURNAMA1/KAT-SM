@@ -1,10 +1,8 @@
 "use client";
 
 import { formatJadwal, STATUS_LABEL } from "@/lib/bdk-ui/jadwal-format";
-import { eventLabel } from "@/lib/bdk-ui/event";
-import EventSelect from "@/components/bdk/EventSelect";
-import KelolaStatusJoin from "@/components/bdk/KelolaStatusJoin";
-import { useStatusJoin } from "@/components/bdk/useStatusJoin";
+import { STATUS_PESERTA, infoStatusPeserta, type StatusInfo, type StatusPesertaKey } from "@/lib/bdk-ui/status-peserta";
+import { KelolaStatusPeserta, PilihStatusPeserta, useStatusKustom } from "@/components/bdk/StatusPesertaManual";
 import ConfirmDialog from "@/components/bdk/ConfirmDialog";
 import LihatJadwal from "./LihatJadwal";
 import { formatPosisi, POSISI_OPSI, posisiLabel } from "@/lib/bdk-ui/posisi";
@@ -31,6 +29,7 @@ import {
   FileText,
   ShieldCheck,
   ShieldOff,
+  BadgeCheck,
   type LucideIcon,
 } from "lucide-react";
 
@@ -65,6 +64,9 @@ type PendaftarRow = {
   posisiKonsultasi?: string | null;
   ijazahS1?: boolean;
   aksesAktifAt?: string | null;
+  statusPeserta?: StatusPesertaKey;
+  statusManual?: string | null;
+  statusInfo?: StatusInfo;
   aksesVia?: string | null;
   jadwal?: JadwalRow | null;
   createdAt?: string;
@@ -78,6 +80,7 @@ type ApiResp = {
   totalSemua: number;
   totalMeeting: number;
   totalBelumBayar?: number;
+  totalSudahBayar?: number;
   page: number;
   totalPages: number;
 };
@@ -111,7 +114,7 @@ async function buatPdfAkun(akun: AkunBaru[]) {
   doc.save(`akses-akun-peserta-${new Date().toISOString().slice(0, 10)}.pdf`);
 }
 
-type Tab = "semua" | "belum" | "meeting" | "waiting" | "jadwal";
+type Tab = "semua" | "meeting" | "waiting" | "belum" | "join" | "jadwal";
 
 type WaitingRow = {
   id: number;
@@ -233,7 +236,7 @@ const COLUMNS: { key: string; label: string; width: number; get: (r: PendaftarRo
   },
   { key: "status", label: "Pekerjaan", width: 130, get: (r) => r.status ?? "" },
   { key: "akses", label: "Akses", width: 130, get: (r) => (r.aksesAktifAt ? "Aktif" : "Terkunci") },
-  { key: "event", label: "Status Join Program", width: 170, get: (r) => eventLabel(r.eventStatus) },
+  { key: "event", label: "Status Peserta", width: 190, get: (r) => r.statusInfo?.label ?? STATUS_PESERTA[r.statusPeserta ?? "leads"].label },
   { key: "ide", label: "Ide Bisnis", width: 220, get: (r) => r.ide ?? "" },
   { key: "pendapatan", label: "Personal Income", width: 150, get: (r) => r.pendapatan ?? "" },
   {
@@ -272,8 +275,6 @@ function PendaftaranList() {
   const router = useRouter();
   const urlQuery = searchParams.get("q") ?? "";
   const urlEvent = searchParams.get("event") ?? "";
-  const { label: statusLabel } = useStatusJoin();
-  const [kelolaStatus, setKelolaStatus] = useState(false);
   // Kategori jadi satu-satunya sumber kebenaran lewat URL, supaya pilihan select
   // tidak bisa beda dengan filter yang benar-benar dikirim ke API.
   const kodeKategori = (searchParams.get("kategori") ?? "").trim().toUpperCase();
@@ -283,7 +284,15 @@ function PendaftaranList() {
   const [totalSemua, setTotalSemua] = useState(0);
   const [totalMeeting, setTotalMeeting] = useState(0);
   const [totalBelumBayar, setTotalBelumBayar] = useState(0);
-  const [tab, setTab] = useState<Tab>("semua");
+  const [totalSudahBayar, setTotalSudahBayar] = useState(0);
+  // ?tab= dari shortcut halaman lain (mis. /admin/jadwal → ?tab=jadwal&waktu=lewat&slot=12).
+  const tabUrl = searchParams.get("tab");
+  const statusKustom = useStatusKustom();
+  const [tab, setTab] = useState<Tab>(
+    tabUrl && ["semua", "meeting", "waiting", "belum", "join", "jadwal"].includes(tabUrl) ? (tabUrl as Tab) : "semua",
+  );
+  const slotUrl = Number(searchParams.get("slot")) || null;
+  const waktuUrl = searchParams.get("waktu") === "lewat" ? "lewat" : "mendatang";
   const [waiting, setWaiting] = useState<WaitingRow[]>([]);
   const [loadingWaiting, setLoadingWaiting] = useState(false);
   const [page, setPage] = useState(1);
@@ -360,6 +369,7 @@ function PendaftaranList() {
     if (urlEvent) params.set("event", urlEvent);
     if (tab === "meeting") params.set("meeting", "1");
     if (tab === "belum") params.set("bayar", "belum");
+    if (tab === "join") params.set("bayar", "sudah");
 
     fetch(`/api/bdk/pendaftaran?${params}`)
       .then((r) => {
@@ -373,6 +383,7 @@ function PendaftaranList() {
         setTotalSemua(json.totalSemua ?? json.total);
         setTotalMeeting(json.totalMeeting ?? 0);
         setTotalBelumBayar(json.totalBelumBayar ?? 0);
+        setTotalSudahBayar(json.totalSudahBayar ?? 0);
         setTotalPages(json.totalPages);
       })
       .catch((e) => setError(e.message))
@@ -444,22 +455,6 @@ function PendaftaranList() {
     setSearch(searchInput.trim());
   }
 
-  async function changeEvent(id: number, next: string) {
-    const prev = data.find((r) => r.id === id)?.eventStatus ?? "";
-    setData((list) => list.map((r) => (r.id === id ? { ...r, eventStatus: next } : r)));
-    try {
-      const res = await fetch(`/api/bdk/pendaftaran/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventStatus: next }),
-      });
-      if (!res.ok) throw new Error();
-    } catch {
-      setData((list) => list.map((r) => (r.id === id ? { ...r, eventStatus: prev } : r)));
-      alert("Gagal menyimpan status event. Coba lagi.");
-    }
-  }
-
   function handleDelete(id: number, nama: string) {
     setKonfirmHapus({ id, nama });
   }
@@ -499,7 +494,7 @@ function PendaftaranList() {
       "Cerita Bisnis",
       "Sumber Informasi",
       "Tanggal Daftar",
-      "Status Join Program",
+      "Status Peserta",
       "Video Selesai",
       "Konsultasi Lanjutan",
       "Posisi Konsultasi",
@@ -540,7 +535,7 @@ function PendaftaranList() {
         r.cerita,
         r.sumber,
         tanggalText,
-        statusLabel(r.eventStatus),
+        r.statusInfo?.label ?? STATUS_PESERTA[r.statusPeserta ?? "leads"].label,
         formatWaktu(r.videoSelesaiAt) || "Belum",
         formatMeeting(r),
         formatPosisi(r.posisiKonsultasi) || "Belum",
@@ -571,7 +566,8 @@ function PendaftaranList() {
       if (kategoriFilter) params.set("kategori", kategoriFilter);
       if (urlEvent) params.set("event", urlEvent);
       if (tab === "meeting") params.set("meeting", "1");
-    if (tab === "belum") params.set("bayar", "belum");
+      if (tab === "belum") params.set("bayar", "belum");
+      if (tab === "join") params.set("bayar", "sudah");
 
       const res = await fetch(`/api/bdk/pendaftaran?${params}`);
       if (!res.ok) throw new Error("Gagal mengambil data");
@@ -617,7 +613,8 @@ function PendaftaranList() {
       if (kategoriFilter) params.set("kategori", kategoriFilter);
       if (urlEvent) params.set("event", urlEvent);
       if (tab === "meeting") params.set("meeting", "1");
-    if (tab === "belum") params.set("bayar", "belum");
+      if (tab === "belum") params.set("bayar", "belum");
+      if (tab === "join") params.set("bayar", "sudah");
 
       const res = await fetch(`/api/bdk/pendaftaran/export?${params}`);
       if (!res.ok) throw new Error("Gagal membuat file Excel");
@@ -728,7 +725,6 @@ function PendaftaranList() {
 
   return (
     <div className="flex h-[calc(100vh-6.5rem)] min-h-[520px] flex-col gap-4">
-      {kelolaStatus && <KelolaStatusJoin onClose={() => setKelolaStatus(false)} />}
       {/* Tab */}
       <div className="flex shrink-0 items-center gap-2 overflow-x-auto px-1 pb-1">
         <button
@@ -736,37 +732,16 @@ function PendaftaranList() {
             setTab("semua");
             setPage(1);
           }}
-          className={`flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm transition-colors ${
+          className={`flex shrink-0 items-center gap-2 rounded-t-xl px-3.5 py-2 text-sm transition-colors ${
             tab === "semua"
-              ? "bg-primary font-semibold text-white"
-              : "border border-slate-200/80 bg-white font-medium text-ink-700 hover:border-slate-300"
+              ? "bg-white font-semibold text-brand-600 shadow-sm"
+              : "bg-white/60 font-medium text-slate-500 hover:bg-white"
           }`}
         >
           <Users className="h-4 w-4" />
           Semua pendaftar
-          <span className="rounded-full bg-slate-500 px-2 py-0.5 text-[11px] font-semibold text-white">
+          <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white">
             {totalSemua}
-          </span>
-        </button>
-        <button
-          onClick={() => {
-            setTab("belum");
-            setPage(1);
-          }}
-          className={`flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm transition-colors ${
-            tab === "belum"
-              ? "bg-primary font-semibold text-white"
-              : "border border-slate-200/80 bg-white font-medium text-ink-700 hover:border-slate-300"
-          }`}
-        >
-          <CreditCard className="h-4 w-4" />
-          Belum bayar
-          <span
-            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold text-white ${
-              totalBelumBayar > 0 ? "bg-rose-500" : "bg-slate-400"
-            }`}
-          >
-            {totalBelumBayar}
           </span>
         </button>
         <button
@@ -774,10 +749,10 @@ function PendaftaranList() {
             setTab("meeting");
             setPage(1);
           }}
-          className={`flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm transition-colors ${
+          className={`flex shrink-0 items-center gap-2 rounded-t-xl px-3.5 py-2 text-sm transition-colors ${
             tab === "meeting" || tab === "jadwal"
-              ? "bg-primary font-semibold text-white"
-              : "border border-slate-200/80 bg-white font-medium text-ink-700 hover:border-slate-300"
+              ? "bg-white font-semibold text-brand-600 shadow-sm"
+              : "bg-white/60 font-medium text-slate-500 hover:bg-white"
           }`}
         >
           <MessagesSquare className="h-4 w-4" />
@@ -795,10 +770,10 @@ function PendaftaranList() {
             setTab("waiting");
             setPage(1);
           }}
-          className={`flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm transition-colors ${
+          className={`flex shrink-0 items-center gap-2 rounded-t-xl px-3.5 py-2 text-sm transition-colors ${
             tab === "waiting"
-              ? "bg-primary font-semibold text-white"
-              : "border border-slate-200/80 bg-white font-medium text-ink-700 hover:border-slate-300"
+              ? "bg-white font-semibold text-brand-600 shadow-sm"
+              : "bg-white/60 font-medium text-slate-500 hover:bg-white"
           }`}
         >
           <Clock className="h-4 w-4" />
@@ -811,8 +786,50 @@ function PendaftaranList() {
             {waiting.length}
           </span>
         </button>
+        <button
+          onClick={() => {
+            setTab("belum");
+            setPage(1);
+          }}
+          className={`flex shrink-0 items-center gap-2 rounded-t-xl px-3.5 py-2 text-sm transition-colors ${
+            tab === "belum"
+              ? "bg-white font-semibold text-brand-600 shadow-sm"
+              : "bg-white/60 font-medium text-slate-500 hover:bg-white"
+          }`}
+        >
+          <CreditCard className="h-4 w-4" />
+          Belum bayar
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold text-white ${
+              totalBelumBayar > 0 ? "bg-rose-500" : "bg-slate-400"
+            }`}
+          >
+            {totalBelumBayar}
+          </span>
+        </button>
+        <button
+          onClick={() => {
+            setTab("join");
+            setPage(1);
+          }}
+          className={`flex shrink-0 items-center gap-2 rounded-t-xl px-3.5 py-2 text-sm transition-colors ${
+            tab === "join"
+              ? "bg-white font-semibold text-brand-600 shadow-sm"
+              : "bg-white/60 font-medium text-slate-500 hover:bg-white"
+          }`}
+        >
+          <BadgeCheck className="h-4 w-4" />
+          Join Program
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold text-white ${
+              totalSudahBayar > 0 ? "bg-emerald-600" : "bg-slate-400"
+            }`}
+          >
+            {totalSudahBayar}
+          </span>
+        </button>
         {(tab === "meeting" || tab === "jadwal") && (
-          <div className="ml-auto inline-flex shrink-0 rounded-full bg-white p-1 text-sm border border-slate-200/80" role="group" aria-label="Tampilan Business Presentation">
+          <div className="ml-auto inline-flex shrink-0 rounded-full bg-white p-1 text-sm shadow-sm ring-1 ring-slate-200/60" role="group" aria-label="Tampilan Business Presentation">
             <button
               type="button"
               onClick={() => setTab("meeting")}
@@ -847,7 +864,7 @@ function PendaftaranList() {
         )}
       </div>
 
-      {tab === "jadwal" && <LihatJadwal kategoriAwal={kategoriFilter} />}
+      {tab === "jadwal" && <LihatJadwal kategoriAwal={kategoriFilter} waktuAwal={waktuUrl} slotAwal={slotUrl} />}
 
       {/* Tetap terpasang (disembunyikan) saat mode Lihat jadwal agar perhitungan tinggi tabel tidak hilang. */}
       <div
@@ -889,7 +906,7 @@ function PendaftaranList() {
             )}
             <button
               type="submit"
-              className="grid h-8 w-8 place-items-center rounded-full bg-brand-50 text-brand-600 transition-colors hover:bg-primary/20"
+              className="grid h-8 w-8 place-items-center rounded-full bg-brand-50 text-brand-600 transition-colors hover:bg-brand-100"
               aria-label="Cari"
             >
               <Search className="h-4 w-4" />
@@ -939,6 +956,7 @@ function PendaftaranList() {
                 Unduh PDF ({akunBaru.length})
               </button>
             )}
+            <KelolaStatusPeserta onBerubah={() => fetchData()} />
             <button
               onClick={handleGenerateAkun}
               disabled={generating}
@@ -950,12 +968,6 @@ function PendaftaranList() {
                 <KeyRound className="h-4 w-4" />
               )}
               {generating ? "Membuat akun..." : "Generate Akun"}
-            </button>
-            <button
-              onClick={() => setKelolaStatus(true)}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
-            >
-              Kelola Status
             </button>
             <button
               onClick={handleExportCsv}
@@ -989,7 +1001,7 @@ function PendaftaranList() {
         {tab === "waiting" ? (
           loadingWaiting ? (
             <div className="flex flex-1 items-center justify-center">
-              <div className="h-7 w-7 animate-spin rounded-full border-4 border-slate-200 border-t-ink" />
+              <div className="h-7 w-7 animate-spin rounded-full border-4 border-slate-200 border-t-[#0052A4]" />
             </div>
           ) : filteredWaiting.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center px-5 py-16 text-center">
@@ -1113,7 +1125,7 @@ function PendaftaranList() {
           )
         ) : loading ? (
           <div className="flex flex-1 items-center justify-center">
-            <div className="h-7 w-7 animate-spin rounded-full border-4 border-slate-200 border-t-ink" />
+            <div className="h-7 w-7 animate-spin rounded-full border-4 border-slate-200 border-t-[#0052A4]" />
           </div>
         ) : error ? (
           <div className="flex-1 px-5 py-16 text-center">
@@ -1201,10 +1213,21 @@ function PendaftaranList() {
                             </span>
                           );
                         } else if (c.key === "event") {
+                          // Status otomatis bisa ditimpa manual lewat dropdown.
+                          const otomatis = r.statusPeserta ?? "leads";
                           content = (
-                            <EventSelect
-                              value={r.eventStatus ?? ""}
-                              onChange={(v) => changeEvent(r.id, v)}
+                            <PilihStatusPeserta
+                              id={r.id}
+                              info={r.statusInfo ?? infoStatusPeserta(otomatis, null, [])}
+                              onUbah={(manual) =>
+                                setData((list) =>
+                                  list.map((x) =>
+                                    x.id === r.id
+                                      ? { ...x, statusManual: manual, statusInfo: infoStatusPeserta(otomatis, manual, statusKustom) }
+                                      : x,
+                                  ),
+                                )
+                              }
                             />
                           );
                         } else if (c.key === "status" && text) {
@@ -1261,7 +1284,7 @@ function PendaftaranList() {
                       })}
                       <td
                         className={`sticky right-0 z-10 whitespace-nowrap border-b border-l border-slate-200 px-3 py-3.5 ${
-                          isSel ? "bg-brand-50" : "bg-white group-hover:bg-slate-50"
+                          isSel ? "bg-[#f0f5fa]" : "bg-white group-hover:bg-slate-50"
                         }`}
                       >
                         <div className="flex items-center justify-end gap-1">
@@ -1400,7 +1423,7 @@ function PendaftaranList() {
 
       {/* Bar aksi melayang saat ada yang dipilih */}
       {selected.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-white shadow-2xl">
+        <div className="fixed bottom-6 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-slate-900 px-4 py-2.5 text-white shadow-2xl">
           <button
             onClick={() => setSelected(new Set())}
             className="grid h-8 w-8 place-items-center rounded-full text-slate-400 hover:bg-white/10 hover:text-white"
@@ -1471,7 +1494,7 @@ function Checkbox({
         if (el) el.indeterminate = !!indeterminate;
       }}
       onChange={onChange}
-      className="h-4 w-4 cursor-pointer rounded border-slate-300 accent-ink"
+      className="h-4 w-4 cursor-pointer rounded border-slate-300 accent-[#0052A4]"
     />
   );
 }
