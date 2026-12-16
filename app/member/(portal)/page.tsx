@@ -17,6 +17,8 @@ import { getBalances, totalOf } from "@/lib/services/wallet";
 import { ParticipantTracking } from "@/components/affiliate/ParticipantTracking";
 import { JoinProgramCard } from "@/components/affiliate/JoinProgramCard";
 import { joinProgramData } from "@/lib/services/join-program";
+import { FUNNEL_LANGKAH, FUNNEL_RENTANG, memberFunnel } from "@/lib/services/funnel";
+import { FunnelCard } from "@/components/affiliate/FunnelCard";
 import { EventThumb } from "@/components/affiliate/EventThumb";
 import { categoryLabels } from "@/lib/services/event-category";
 import { CopyLink } from "../CopyLink";
@@ -61,7 +63,7 @@ export default async function AffiliateHome() {
   // Video aktif = video pertama yang belum selesai.
   const currentIdx = ob.videos.findIndex((v) => !ob.doneIds.has(v.id));
 
-  const [upcoming, joinData, balances, eventSales, claimableIds, payout] = await Promise.all([
+  const [upcoming, joinData, balances, eventSales, claimableIds, payout, funnel] = await Promise.all([
     prisma.event.findMany({ where: { status: "PUBLISHED", startAt: { gte: new Date() } }, orderBy: { startAt: "asc" }, take: 6, select: { id: true, name: true, startAt: true, location: true, category: true, bannerUrl: true } }),
     joinProgramData(aff.id, aff.code),
     getBalances(aff.id),
@@ -69,6 +71,8 @@ export default async function AffiliateHome() {
     eventSaldo(aff.id),
     claimableEvents(aff.id),
     prisma.affiliate.findUnique({ where: { id: aff.id }, select: { payoutType: true, payoutProvider: true, payoutAccount: true, payoutName: true } }),
+    // Funnel link BDK: klik → lihat LP → klik Daftar → buka form → mulai isi → kirim → bayar
+    memberFunnel(aff.id, aff.code).catch((e) => { console.error("[member funnel]", e); return null; }),
   ]);
   const bal = totalOf(balances);
   const balanceData = {
@@ -195,6 +199,7 @@ export default async function AffiliateHome() {
         <div className="space-y-3">
           <PromoLinksCard affiliateId={aff.id} code={aff.code} />
           {joinData.bdkRows && <ParticipantTracking bdk={joinData.bdkRows} />}
+          {funnel && <FunnelCard data={funnel} langkah={FUNNEL_LANGKAH} rentang={FUNNEL_RENTANG} />}
           <CompactBalance data={balanceData} />
         </div>
       </div>
@@ -219,6 +224,7 @@ export default async function AffiliateHome() {
           <div className="min-w-0 space-y-7">
             <JoinProgramCard data={joinData} />
             {joinData.bdkRows && <ParticipantTracking bdk={joinData.bdkRows} />}
+            {funnel && <FunnelCard data={funnel} langkah={FUNNEL_LANGKAH} rentang={FUNNEL_RENTANG} />}
           </div>
           <aside className="min-w-0 space-y-7">
             <CompactBalance data={balanceData} />

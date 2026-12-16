@@ -9,6 +9,7 @@ import { Alert } from "@/components/ui";
 import { fieldsOf } from "@/lib/event-form";
 import { TicketCheckout } from "@/components/public/TicketCheckout";
 import { normalizeAffiliateCode } from "@/lib/affiliate-code";
+import { EventClickBeacon } from "@/components/public/EventClickBeacon";
 
 export const dynamic = "force-dynamic";
 
@@ -18,10 +19,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: ev ? `Tiket ${ev.name}` : "Tiket" };
 }
 
-export default async function TicketPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ ref?: string }> }) {
+export default async function TicketPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ ref?: string; utm_source?: string }> }) {
   const EVENT_CATEGORY_LABEL = await categoryLabels();
   const { slug } = await params;
-  const { ref } = await searchParams;
+  const { ref, utm_source } = await searchParams;
   const event = await prisma.event.findUnique({
     where: { slug },
     include: { ticketTypes: { where: { isActive: true }, orderBy: { normalPrice: "asc" } } },
@@ -57,6 +58,8 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
 
   return (
     <PublicShell hideHeader>
+      {/* Catat klik link promosi member (statistik klik di halaman event member) */}
+      {validAff?.code && <EventClickBeacon slug={event.slug} refCode={validAff.code} utm={typeof utm_source === "string" ? utm_source : null} />}
       <div className="space-y-5">
         {heroImage && (
           // Poster (atau banner bila poster belum diunggah) ditampilkan utuh (tidak di-crop), mengikuti rasio aslinya.

@@ -16,9 +16,16 @@ import { TicketCard } from "@/components/affiliate/TicketCard";
 import { EventLinkForm } from "@/components/affiliate/EventLinkForm";
 import { ActionButton } from "@/components/forms";
 import { deleteEventLink } from "@/app/member/link-actions";
+import { eventClickStats } from "@/lib/services/event-tracking";
+import { EventClickCard } from "@/components/affiliate/EventClickCard";
+import { EventPesertaList, type PesertaRow } from "@/components/affiliate/EventPesertaList";
+import { isianPeserta } from "@/lib/event-form";
 
 export const metadata = { title: "Detail Event" };
 export const dynamic = "force-dynamic";
+
+// Kartu "Data klik link" disembunyikan dulu. Pencatatan klik tetap berjalan di belakang layar.
+const TAMPILKAN_KARTU_KLIK = false;
 
 export default async function AffiliateEventDetail({ params }: { params: Promise<{ id: string }> }) {
   const EVENT_CATEGORY_LABEL = await categoryLabels();
@@ -33,7 +40,7 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
   if (!event) notFound();
 
   const typeIds = event.ticketTypes.map((t) => t.id);
-  const [saldo, claims, quotas, sales, participants, pendingOrders, eventLinks, waitOrders, promo, pool, bankSetting, payout] = await Promise.all([
+  const [saldo, claims, quotas, sales, participants, pendingOrders, eventLinks, waitOrders, promo, pool, bankSetting, payout, clicks] = await Promise.all([
     eventSaldo(aff.id, event.id),
     prisma.ticketClaim.findMany({ where: { affiliateId: aff.id, ticketQuota: { ticketType: { eventId: event.id } } }, orderBy: { createdAt: "desc" }, take: 10 }),
     prisma.ticketQuota.findMany({ where: { affiliateId: aff.id, ticketTypeId: { in: typeIds } }, orderBy: { createdAt: "desc" }, include: { ticketType: { select: { name: true } }, order: { select: { orderNo: true, status: true, createdAt: true, paidAt: true, totalAmount: true, payments: { where: { method: "MANUAL" }, orderBy: { createdAt: "desc" }, take: 1, select: { status: true, rejectReason: true, createdAt: true } } } } } }),
@@ -53,6 +60,8 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
     poolOverview(aff.id, event.id),
     prisma.setting.findUnique({ where: { key: "content_bank_telegram_url" } }),
     prisma.affiliate.findUnique({ where: { id: aff.id }, select: { payoutType: true, payoutProvider: true, payoutAccount: true, payoutName: true } }),
+    // Klik link promosi event milik member ini (dicatat dari halaman /tiket/{slug}?ref=)
+    eventClickStats(aff.id, event.id),
   ]);
   // Bank Konten: link Telegram dari Pengaturan (sama dengan tombol Bank Konten di Tools Marketing).
   const bankUrl = bankSetting?.value && /^https?:\/\//i.test(bankSetting.value) ? bankSetting.value : null;
@@ -91,17 +100,13 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
   });
   const priceLabel = needsPurchase ? `Mulai ${rupiah(Math.min(...event.ticketTypes.filter((t) => t.normalPrice > 0).map((t) => t.normalPrice).concat(event.isPaid && event.price > 0 ? [event.price] : [])))}` : "Gratis";
   const PSTAT: Record<string, [string, string]> = { REGISTERED: ["Terdaftar", "bg-emerald-50 text-emerald-700"], ATTENDED: ["Hadir", "bg-emerald-50 text-emerald-700"], CANCELLED: ["Batal", "bg-slate-100 text-slate-600"] };
-  const pRows = [
-    ...pendingOrders.map((o) => ({ key: `o${o.id}`, name: o.customerName, wa: o.customerWhatsapp, email: o.customerEmail, ticket: o.ticketType ? `${o.ticketType.name} × ${o.quantity}` : null, invoice: o.orderNo, status: o.status === "PENDING_VERIFICATION" ? "Menunggu verifikasi" : "Belum dibayar", tone: o.status === "PENDING_VERIFICATION" ? "bg-violet-50 text-violet-700" : "bg-amber-50 text-amber-700", at: o.createdAt })),
-    ...participants.map((p) => ({ key: `p${p.id}`, name: p.name, wa: p.whatsapp, email: p.email, ticket: p.ticketCode, invoice: null as string | null, status: (PSTAT[p.status] ?? [p.status, "bg-slate-100 text-slate-600"])[0], tone: (PSTAT[p.status] ?? [p.status, "bg-slate-100 text-slate-600"])[1], at: p.createdAt })),
+  // Isian lengkap peserta, disusun mengikuti form pendaftaran event ini.
+  const pRows: PesertaRow[] = [
+    ...pendingOrders.map((o) => ({ key: `o${o.id}`, name: o.customerName, wa: o.customerWhatsapp, ticket: o.ticketType ? `${o.ticketType.name} × ${o.quantity}` : null, invoice: o.orderNo, status: o.status === "PENDING_VERIFICATION" ? "Menunggu verifikasi" : "Belum dibayar", tone: o.status === "PENDING_VERIFICATION" ? "bg-violet-50 text-violet-700" : "bg-amber-50 text-amber-700", at: o.createdAt.toISOString(),
+      isian: isianPeserta(event.formConfig, { gender: o.customerGender, whatsapp: o.customerWhatsapp, email: o.customerEmail, province: o.customerProvince, regency: o.customerRegency, district: o.customerDistrict, address: o.customerAddress, motivation: o.customerMotivation, extra: o.customerExtra }) })),
+    ...participants.map((p) => ({ key: `p${p.id}`, name: p.name, wa: p.whatsapp, ticket: p.ticketCode, invoice: null, status: (PSTAT[p.status] ?? [p.status, "bg-slate-100 text-slate-600"])[0], tone: (PSTAT[p.status] ?? [p.status, "bg-slate-100 text-slate-600"])[1], at: p.createdAt.toISOString(),
+      isian: isianPeserta(event.formConfig, p) })),
   ];
-  const stat = (label: string, value: string, tone = "text-ink", hint?: string) => (
-    <div className="rounded-md border border-white/80 bg-white/85 px-3 py-2.5 shadow-card">
-      {label && <p className="text-[11px] text-ink-500">{label}</p>}
-      <p className={`${label ? "mt-0.5 " : "py-1.5 "}truncate text-lg font-bold tracking-tight ${tone}`}>{value}</p>
-      {hint && <p className="mt-0.5 truncate text-[10.5px] text-ink-400">{hint}</p>}
-    </div>
-  );
   const quotaTone = (st: string) => st === "ACTIVE" ? "bg-emerald-50 text-emerald-700" : st === "PENDING_PAYMENT" ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-600";
 
   return (
@@ -160,18 +165,45 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
         </Card>
       )}
 
-      {/* Statistik */}
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        {stat("Peserta dari Anda", number(participants.length))}
-        {stat(
-          "Saldo penjualan tiket",
-          rupiah(saldo.unclaimed),
-          "text-emerald-600",
-          saldo.pendingAmount > 0 ? `${rupiah(saldo.pendingAmount)} sedang diklaim` : ended ? (saldo.unclaimed > 0 ? "Siap diklaim" : "Belum ada saldo") : "Bisa diklaim setelah event selesai",
-        )}
-        {stat("Sisa kuota tiket", number(quotaLeft), "text-amber-600")}
-        {stat("Waiting list", `${number(waitPeople)} orang`, waitPeople > 0 ? "text-primary" : "text-ink")}
-      </div>
+      {/* Ringkasan: peserta dari Anda paling menonjol, angka lain satu baris, saldo di baris sendiri (rupiah butuh ruang) */}
+      {(() => {
+        const peserta = participants.length;
+        const konv = clicks.total > 0 ? Math.min(100, Math.round((peserta / clicks.total) * 100)) : null;
+        const sel = [
+          { label: "Klik link", v: clicks.total, hint: clicks.today > 0 ? `+${number(clicks.today)} hari ini` : null },
+          { label: "Sisa kuota", v: quotaLeft, hint: "tiket" },
+          { label: "Waiting list", v: waitPeople, hint: "orang" },
+        ];
+        const saldoHint = saldo.pendingAmount > 0 ? `${rupiah(saldo.pendingAmount)} sedang diklaim` : ended ? (saldo.unclaimed > 0 ? "Siap diklaim" : "Belum ada saldo") : "Bisa diklaim setelah event selesai";
+        return (
+          <div className="dcard dark-edge overflow-hidden rounded-xl border border-slate-200/70 bg-white shadow-card lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,3.7fr)]">
+            <div className="flex items-end justify-between gap-3 px-4 py-4 lg:flex-col lg:items-start lg:justify-center lg:border-r lg:border-slate-100">
+              <div>
+                <p className="flex items-center gap-1.5 text-xs font-medium text-ink-500"><Users className="h-3.5 w-3.5 text-primary" /> Peserta dari Anda</p>
+                <p className="mt-1 text-[32px] font-semibold leading-none tracking-tight tabular-nums text-ink">{number(peserta)}<span className="ml-1.5 text-sm font-normal text-ink-500">orang</span></p>
+              </div>
+              {konv !== null && <p className="text-right text-xs text-ink-500 lg:text-left"><b className="font-semibold text-ink">{konv}%</b> dari klik</p>}
+            </div>
+            <div className="grid grid-cols-3 border-t border-slate-100 lg:grid-cols-4 lg:border-t-0">
+              {sel.map((x, i) => (
+                <div key={x.label} className={`min-w-0 px-2 py-3 text-center lg:px-4 lg:py-4 lg:text-left ${i > 0 ? "border-l border-slate-100" : ""}`}>
+                  <p className="truncate text-[11px] leading-tight text-ink-500 lg:text-xs">{x.label}</p>
+                  <p className={`mt-1 text-lg font-semibold tabular-nums leading-none lg:text-xl ${x.v > 0 ? "text-ink" : "text-slate-300"}`}>{number(x.v)}</p>
+                  {x.hint && <p className={`mt-1 truncate text-[10.5px] ${x.label === "Klik link" ? "font-medium text-emerald-600" : "text-ink-500"}`}>{x.hint}</p>}
+                </div>
+              ))}
+              <div className="col-span-3 flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 lg:col-span-1 lg:block lg:border-l lg:border-t-0 lg:py-4">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-[11px] text-ink-500 lg:text-xs"><Wallet className="h-3.5 w-3.5 text-emerald-600" /> Saldo penjualan tiket</p>
+                  <p className="mt-0.5 truncate text-[10.5px] text-ink-500 lg:hidden">{saldoHint}</p>
+                </div>
+                <p className={`shrink-0 text-lg font-semibold tabular-nums leading-none lg:mt-1 lg:text-xl ${saldo.unclaimed > 0 ? "text-emerald-600" : "text-slate-300"}`}>{rupiah(saldo.unclaimed)}</p>
+                <p className="mt-1 hidden truncate text-[10.5px] text-ink-500 lg:block">{saldoHint}</p>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Link promosi */}
       {/* Link promosi: event berbayar baru terbuka setelah affiliate punya kuota tiket aktif */}
@@ -214,6 +246,15 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
           </div>
         </Card>
         )}
+
+      {/* Data klik link promosi: total, tren 7 hari, per platform, konversi.
+          Disembunyikan sementara — ubah TAMPILKAN_KARTU_KLIK jadi true untuk menampilkan lagi. */}
+      {TAMPILKAN_KARTU_KLIK && <EventClickCard
+        stats={{ ...clicks, lastAt: clicks.lastAt ? clicks.lastAt.toISOString() : null }}
+        participants={participants.length + pendingOrders.length}
+        labels={Object.fromEntries(eventLinks.map((l) => [l.source, l.label]))}
+        locked={needsPurchase && !hasQuota}
+      />}
 
       <EventTabs
         initial={pending.length > 0 ? "beli" : ended && saldo.unclaimed > 0 ? "saldo" : undefined}
@@ -368,23 +409,7 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
             <Card className="p-4">
               <h2 className="text-[15px] font-semibold text-slate-900">Peserta dari Anda</h2>
               <p className="mt-0.5 text-xs text-slate-500">{number(pRows.length)} peserta · termasuk pesanan yang masih menunggu pembayaran / verifikasi admin.</p>
-              <Table className="mt-3">
-                <THead><tr><Th>Nama</Th><Th>WhatsApp</Th><Th>Email</Th><Th>Tiket</Th><Th>Invoice</Th><Th>Status</Th><Th>Tanggal Daftar</Th></tr></THead>
-                <tbody>
-                  {pRows.length === 0 && <EmptyRow colSpan={7} text="Belum ada peserta." />}
-                  {pRows.map((r) => (
-                    <tr key={r.key}>
-                      <Td className="font-semibold text-ink">{r.name}</Td>
-                      <Td className="whitespace-nowrap font-mono text-xs"><a href={`https://wa.me/${r.wa.replace(/\D/g, "").replace(/^0/, "62")}`} target="_blank" rel="noreferrer" className="text-brand-600 hover:underline">{r.wa}</a></Td>
-                      <Td className="whitespace-nowrap">{r.email ?? "-"}</Td>
-                      <Td className="whitespace-nowrap">{r.ticket ?? "-"}</Td>
-                      <Td className="whitespace-nowrap font-mono text-xs">{r.invoice ?? "-"}</Td>
-                      <Td><span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${r.tone}`}>{r.status}</span></Td>
-                      <Td className="whitespace-nowrap">{fmtDateTime(r.at)}</Td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
+              <EventPesertaList rows={pRows} />
             </Card>
           ) },
           { key: "saldo", label: "Saldo & klaim", node: (

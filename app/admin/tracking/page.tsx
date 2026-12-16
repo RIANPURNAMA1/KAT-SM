@@ -7,6 +7,8 @@ import { inPeriod, resolvePeriod } from "@/lib/period";
 import { Card, CardHeader, EmptyRow, PageHeader, StatCard, StatusBadge, Table, Td, Th, THead } from "@/components/ui";
 import { PeriodFilter } from "@/components/PeriodFilter";
 import { FilterSelect, sp1, type SP } from "@/components/list";
+import { FunnelSection } from "@/components/admin/FunnelSection";
+import { adminFunnel } from "@/lib/services/funnel";
 
 export const metadata = { title: "Referral Tracking" };
 
@@ -50,6 +52,10 @@ export default async function TrackingPage({ searchParams }: { searchParams: Pro
       return { ...r, valid: vMap.get(k) ?? 0, leads: lMap.get(k) ?? 0, paid: pMap.get(k) ?? 0 };
     })
     .sort((a, b) => b.valid - a.valid);
+  // Funnel link BDK (klik → lihat LP → klik Daftar → buka form → mulai isi → kirim → bayar): tampil bila filter produk kosong / BDK.
+  const showFunnel = !productId || prodMap.get(productId) === "BDK";
+  const funnel = showFunnel ? await adminFunnel(period.from, new Date(period.to.getTime() - 1)).catch((e) => { console.error("[admin funnel]", e); return null; }) : null;
+  const lewat90 = period.from.getTime() < Date.now() - 90 * 86400_000;
   const sourceTotal = bySource.reduce((s, r) => s + r._count, 0);
   const deviceTotal = byDevice.reduce((s, r) => s + r._count, 0);
 
@@ -77,6 +83,8 @@ export default async function TrackingPage({ searchParams }: { searchParams: Pro
         <StatCard label="Leads Referral" value={number(leadsCount)} icon={<Contact className="h-5 w-5" />} tone="violet" />
         <StatCard label="Konversi Klik → Leads" value={pct(leadsCount, valid)} icon={<TrendingUp className="h-5 w-5" />} tone="amber" />
       </div>
+
+      {showFunnel && <FunnelSection data={funnel} periodLabel={period.label} lewat90={lewat90} />}
 
       <Card>
         <CardHeader title="Performa Referral per Member × Produk" subtitle={period.label} />

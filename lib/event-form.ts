@@ -77,3 +77,42 @@ export function sanitizeFields(input: unknown): FormField[] {
 
 /** Ambil konfigurasi tersimpan (Json) → daftar bidang yang siap dipakai. */
 export const fieldsOf = (stored: unknown): FormField[] => (stored ? sanitizeFields(stored) : DEFAULT_FIELDS.map((f) => ({ ...f })));
+
+export type IsianPeserta = { label: string; value: string; wide?: boolean };
+type SumberIsian = {
+  gender?: string | null; whatsapp?: string | null; email?: string | null;
+  province?: string | null; regency?: string | null; district?: string | null;
+  address?: string | null; motivation?: string | null; extra?: unknown;
+};
+
+/**
+ * Isian peserta disusun mengikuti form pendaftaran event (label & urutan sesuai setelan admin).
+ * Nama tidak ikut (sudah jadi judul). Jawaban custom lama yang bidangnya sudah dihapus tetap ditampilkan di akhir.
+ */
+export function isianPeserta(formConfig: unknown, s: SumberIsian): IsianPeserta[] {
+  const extra = (Array.isArray(s.extra) ? (s.extra as { label?: unknown; value?: unknown }[]) : [])
+    .filter((x) => typeof x?.label === "string" && x.label)
+    .map((x) => ({ label: String(x.label), value: x.value == null ? "" : String(x.value) }));
+  const dipakai = new Set<string>();
+  const out: IsianPeserta[] = [];
+  const push = (label: string, value: string | null | undefined, wide = false) => out.push({ label, value: value?.trim() || "", wide });
+  for (const f of fieldsOf(formConfig)) {
+    switch (f.key) {
+      case "name": break;
+      case "gender": push(f.label, s.gender === "L" ? "Laki-laki" : s.gender === "P" ? "Perempuan" : s.gender); break;
+      case "whatsapp": push(f.label, s.whatsapp); break;
+      case "email": push(f.label, s.email); break;
+      case "location": push(f.label, [s.district, s.regency, s.province].filter(Boolean).join(", "), true); break;
+      case "address": push(f.label, s.address, true); break;
+      case "motivation": push(f.label, s.motivation, true); break;
+      case "custom": {
+        const x = extra.find((e) => e.label === f.label);
+        if (x) dipakai.add(x.label);
+        push(f.label, x?.value, f.type === "textarea" || f.type === "checkbox");
+        break;
+      }
+    }
+  }
+  for (const x of extra) if (!dipakai.has(x.label)) push(x.label, x.value, x.value.length > 60);
+  return out;
+}

@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Clock, CreditCard, MousePointerClick, Users, CheckCircle2, Search, MessageCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Search, MessageCircle } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { normalizeWa } from "@/lib/utils";
 import { fmtDate, fmtDateTime, number, rupiah } from "@/lib/format";
 import { ParticipantTracking } from "@/components/affiliate/ParticipantTracking";
+import { FunnelCard } from "@/components/affiliate/FunnelCard";
+import { FUNNEL_LANGKAH, FUNNEL_RENTANG, memberFunnel } from "@/lib/services/funnel";
 import { bdkConfigured, bdkMatching, syncBdkPrice, BDK_BAYAR_LABEL, type BdkRow } from "@/lib/bdk";
 import { FOLLOW_UP_LABEL, LEAD_PAY_LABEL } from "@/lib/services/lead";
-import { Card, EmptyRow, StatCard, StatusBadge, Table, Td, Th, THead } from "@/components/ui";
+import { Card, EmptyRow, StatusBadge, Table, Td, Th, THead } from "@/components/ui";
 import { ActionButton } from "@/components/forms";
 import { CopyLink } from "../../../CopyLink";
 import { deletePromoLink } from "../../../link-actions";
@@ -59,6 +61,8 @@ export default async function ProgramDetail({ params, searchParams }: { params: 
   if (!product) notFound();
 
   const now = new Date();
+  // Funnel link BDK (klik → lihat LP → klik Daftar → buka form → mulai isi → kirim → bayar), hanya di tab Tracking peserta.
+  const funnel = isBdk && view === "video" ? await memberFunnel(aff.id, aff.code).catch((e) => { console.error("[program funnel]", e); return null; }) : null;
   const [joined, links, visits, leads, schedules, myBookings, videos] = await Promise.all([
     // Membuka program otomatis mengambilnya, sehingga affiliate langsung bisa membuat link.
     prisma.affiliateProduct.upsert({ where: { affiliateId_productId: { affiliateId: aff.id, productId: product.id } }, update: {}, create: { affiliateId: aff.id, productId: product.id } }),
@@ -111,15 +115,39 @@ export default async function ProgramDetail({ params, searchParams }: { params: 
         </div>
       </Card>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <StatCard label="Klik" value={number(clicks)} tone="blue" icon={<MousePointerClick className="h-5 w-5" />} />
-        {bdk
-          ? <StatCard label="Jadwal BP" value={number(bdk.filter((r) => r.jadwal).length)} tone="cyan" icon={<Users className="h-5 w-5" />} />
-          : <StatCard label="Pendaftar" value={number(leads.length)} tone="cyan" icon={<Users className="h-5 w-5" />} />}
-        <StatCard label="Belum bayar" value={number(bdk ? bdkCount("belum") : count("UNPAID"))} tone="amber" icon={<CreditCard className="h-5 w-5" />} />
-        <StatCard label={bdk ? "Waiting list BP" : "Waiting list"} value={number(bdk ? bdkCount("waiting") : count("PENDING"))} tone="violet" icon={<Clock className="h-5 w-5" />} />
-        <StatCard label={bdk ? "Join BDK" : "Lunas"} value={number(bdk ? bdkCount("aktif") : count("PAID"))} tone="green" icon={<CheckCircle2 className="h-5 w-5" />} />
-      </div>
+      {/* Ringkasan: angka utama (join/lunas) besar, sisanya satu baris rapi. Ketuk untuk membuka daftar terkait. */}
+      {(() => {
+        const utama = { label: bdk ? "Join BDK" : "Lunas", v: bdk ? bdkCount("aktif") : count("PAID"), href: "?view=pendaftar" };
+        const sel = [
+          { label: "Klik", v: clicks, href: "?view=link" },
+          { label: "Belum bayar", v: bdk ? bdkCount("belum") : count("UNPAID"), href: "?view=belum", warn: true },
+          bdk ? { label: "Jadwal BP", v: bdk.filter((r) => r.jadwal).length, href: "?view=video" } : { label: "Pendaftar", v: leads.length, href: "?view=pendaftar" },
+          { label: bdk ? "Waiting list" : "Waiting list", v: bdk ? bdkCount("waiting") : count("PENDING"), href: "?view=waiting" },
+        ];
+        const konv = clicks > 0 ? Math.min(100, Math.round((utama.v / clicks) * 100)) : null;
+        return (
+          <div className="dcard dark-edge overflow-hidden rounded-xl border border-slate-200/70 bg-white shadow-card lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,3fr)]">
+            <Link href={utama.href} scroll={false} className="flex items-end justify-between gap-3 px-4 py-4 transition-colors hover:bg-slate-50 lg:flex-col lg:items-start lg:justify-center lg:border-r lg:border-slate-100">
+              <div>
+                <p className="flex items-center gap-1.5 text-xs font-medium text-ink-500"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> {utama.label}</p>
+                <p className="mt-1 text-[32px] font-semibold leading-none tracking-tight tabular-nums text-ink">{number(utama.v)}<span className="ml-1.5 text-sm font-normal text-ink-500">orang</span></p>
+              </div>
+              {konv !== null && <p className="text-right text-xs text-ink-500 lg:text-left"><b className="font-semibold text-ink">{konv}%</b> dari klik</p>}
+            </Link>
+            <div className="grid grid-cols-4 border-t border-slate-100 lg:border-t-0">
+              {sel.map((x, i) => (
+                <Link key={x.label} href={x.href} scroll={false} className={`min-w-0 px-2 py-3 text-center transition-colors hover:bg-slate-50 lg:px-4 lg:py-4 lg:text-left ${i > 0 ? "border-l border-slate-100" : ""}`}>
+                  <p className="flex items-center justify-center gap-1 text-[11px] leading-tight text-ink-500 lg:justify-start lg:text-xs">
+                    {x.warn && x.v > 0 && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />}
+                    <span className="truncate">{x.label}</span>
+                  </p>
+                  <p className={`mt-1 text-lg font-semibold tabular-nums leading-none lg:text-xl ${x.v > 0 ? "text-ink" : "text-slate-300"}`}>{number(x.v)}</p>
+                </Link>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       <nav className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Tampilan program">
         {[
@@ -268,7 +296,12 @@ export default async function ProgramDetail({ params, searchParams }: { params: 
       ))}
 
       {/* Tracking perjalanan peserta BDK */}
-      {view === "video" && bdk && <ParticipantTracking bdk={bdk} />}
+      {view === "video" && (funnel || bdk) && (
+        <div className="space-y-4">
+          {funnel && <FunnelCard data={funnel} langkah={FUNNEL_LANGKAH} rentang={FUNNEL_RENTANG} />}
+          {bdk && <ParticipantTracking bdk={bdk} />}
+        </div>
+      )}
 
       {/* Business presentation */}
       {view === "jadwal" && (

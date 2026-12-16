@@ -221,7 +221,14 @@ di tracking peserta tambahkan detail nya dalam bentuk popup
 
 notifikasi wa peserta menjadwalkan BP ada notifikasi ke member 
 di web nya ada notifikasi dan segala perubahan dari admin masuk ke notifikasi 
+tambahkan kategory jadwal bp onlie apa offline
 di bisnis di korea tambahin link zoom dan si member juga bisa mengakses juga 
+
+absensi -> scand qr langsung muncul inputan cocokan email dan langsung muncul data dia klo email nya sama dan klik konfirmasi kehadirannya 
+
+tambah data klik di member 
+perlengkap data dari seminar di member 
+landing page tracking dari mulai klik link sampai melihat landing page sampai klik daftar program bisa ketracking di dashboard member 
 
 
 

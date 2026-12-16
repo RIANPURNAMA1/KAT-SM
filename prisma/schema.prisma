@@ -182,6 +182,7 @@ model Affiliate {
   lessonProgress LessonProgress[]
   promoLinks     AffiliateLink[]
   eventLinks     EventLink[]
+  eventVisits    EventVisit[]
 
   @@index([status])
   @@index([whatsapp])
@@ -587,11 +588,34 @@ model Event {
   participants  EventParticipant[]
   eventLinks    EventLink[]
   landingPages  LandingPage[]
+  visits        EventVisit[]
 
   @@index([status, startAt])
   @@map("events")
   promoMaterials PromoMaterial[]
 
+}
+
+// Klik link promosi event member (/tiket/{slug}?ref=KODE[&utm_source=...]).
+// Dicatat lewat beacon dari browser, jadi bot pratinjau link (WhatsApp/FB) tidak ikut terhitung.
+model EventVisit {
+  id             Int       @id @default(autoincrement())
+  eventId        Int
+  affiliateId    Int
+  visitorId      String    @db.VarChar(64) // pseudonim (cookie), bukan data personal
+  utmSource      String?   @db.VarChar(100) // platform link (sesuai link promosi member)
+  referer        String?   @db.VarChar(500)
+  deviceCategory String?   @db.VarChar(20)
+  ipHash         String?   @db.VarChar(64)
+  isCounted      Boolean   @default(true) // false = klik ulang < 30 menit / tidak wajar
+  createdAt      DateTime  @default(now())
+  event          Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  affiliate      Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, affiliateId, createdAt])
+  @@index([visitorId, eventId])
+  @@index([ipHash, createdAt])
+  @@map("event_visits")
 }
 
 model EventParticipant {

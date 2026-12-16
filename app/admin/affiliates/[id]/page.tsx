@@ -5,7 +5,7 @@ import { can, requirePage } from "@/lib/auth";
 import { fmtDate, fmtDateTime, number, rupiah } from "@/lib/format";
 import { referralLink } from "@/lib/services/tracking";
 import { getBalances, totalOf } from "@/lib/services/wallet";
-import { AFFILIATE_STATUS_LABEL } from "@/lib/services/affiliate";
+import { AFFILIATE_STATUS_LABEL, affiliateEventDetail, affiliateStats } from "@/lib/services/affiliate";
 import { ORDER_STATUS_LABEL } from "@/lib/services/order";
 import {
   Alert, Avatar, Card, CardBody, CardHeader, DescList, EmptyRow, PageHeader, Select, StatCard, StatusBadge, Table, Td, Th, THead,
@@ -13,6 +13,7 @@ import {
 import { ActionButton, ActionForm, CopyButton, SubmitButton } from "@/components/forms";
 import { AffiliatePasswordButton, EditAffiliateButton, ReviewButtons, StatusChangeButton } from "@/components/affiliate/AffiliateForms";
 import { assignProduct, deleteAffiliate, unassignProduct } from "../actions";
+import { EventPesertaButton } from "@/components/admin/EventPesertaButton";
 import { MousePointerClick, Contact, ShoppingBag, Percent, Wallet } from "lucide-react";
 
 export const metadata = { title: "Detail Member" };
@@ -30,12 +31,7 @@ export default async function AffiliateDetail({ params }: { params: Promise<{ id
   if (!a) notFound();
 
   const since = new Date(Date.now() - 180 * 86400_000);
-  const [clicks, validClicks, leads, paidOrders, commAgg, orders, commissions, allProducts, balances, reviewer, mClicks, mLeads, mPaid, mComm] = await Promise.all([
-    prisma.referralVisit.count({ where: { affiliateId: id } }),
-    prisma.referralVisit.count({ where: { affiliateId: id, isCounted: true } }),
-    prisma.lead.count({ where: { affiliateId: id } }),
-    prisma.order.count({ where: { affiliateId: id, status: "PAID" } }),
-    prisma.commission.aggregate({ where: { affiliateId: id, status: "CREDITED" }, _sum: { amount: true } }),
+  const [orders, commissions, allProducts, balances, reviewer, mClicks, mLeads, mPaid, mComm] = await Promise.all([
     prisma.order.findMany({ where: { affiliateId: id }, orderBy: { createdAt: "desc" }, take: 15, include: { product: { select: { code: true } }, ticketType: { select: { name: true } } } }),
     prisma.commission.findMany({ where: { affiliateId: id }, orderBy: { createdAt: "desc" }, take: 15, include: { order: { select: { orderNo: true } }, product: { select: { code: true } } } }),
     prisma.product.findMany({ orderBy: { code: "asc" } }),
@@ -46,6 +42,10 @@ export default async function AffiliateDetail({ params }: { params: Promise<{ id
     prisma.$queryRaw<MonthRow[]>`SELECT DATE_FORMAT(paidAt + INTERVAL 7 HOUR, '%Y-%m') ym, COUNT(*) n, SUM(totalAmount) amt FROM orders WHERE affiliateId = ${id} AND status = 'PAID' AND paidAt >= ${since} GROUP BY ym`,
     prisma.$queryRaw<MonthRow[]>`SELECT DATE_FORMAT(createdAt + INTERVAL 7 HOUR, '%Y-%m') ym, COUNT(*) n, SUM(amount) amt FROM commissions WHERE affiliateId = ${id} AND status = 'CREDITED' AND createdAt >= ${since} GROUP BY ym`,
   ]);
+  // Data event (klik link event, peserta, tiket lunas, margin) + rincian Program vs Event untuk kartu statistik.
+  const [statMap, ev] = await Promise.all([affiliateStats([id]), affiliateEventDetail(id)]);
+  const st = statMap.get(id)!;
+  const rinci = (k: "clicks" | "leads" | "paid") => `Program ${number(st.program[k])} · Event ${number(st.event[k])}`;
   const bal = totalOf(balances);
   const productName = new Map(allProducts.map((p) => [p.id, p.code]));
   const assignedIds = new Set(a.products.map((p) => p.productId));
@@ -97,10 +97,10 @@ export default async function AffiliateDetail({ params }: { params: Promise<{ id
       )}
 
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-5">
-        <StatCard label="Total Klik (valid)" value={number(validClicks)} hint={`${number(clicks)} klik tercatat`} icon={<MousePointerClick className="h-5 w-5" />} />
-        <StatCard label="Total Leads" value={number(leads)} icon={<Contact className="h-5 w-5" />} tone="cyan" href={`/admin/leads?affiliateId=${a.id}`} />
-        <StatCard label="Total Transaksi" value={number(paidOrders)} hint="Order lunas" icon={<ShoppingBag className="h-5 w-5" />} tone="green" />
-        <StatCard label="Total Komisi" value={rupiah(commAgg._sum.amount ?? 0)} icon={<Percent className="h-5 w-5" />} tone="violet" />
+        <StatCard label="Total Klik (valid)" value={number(st.clicks)} hint={rinci("clicks")} icon={<MousePointerClick className="h-5 w-5" />} />
+        <StatCard label="Leads & Pendaftar Event" value={number(st.leads)} hint={rinci("leads")} icon={<Contact className="h-5 w-5" />} tone="cyan" />
+        <StatCard label="Total Transaksi" value={number(st.paid)} hint={rinci("paid")} icon={<ShoppingBag className="h-5 w-5" />} tone="green" />
+        <StatCard label="Komisi + Margin Tiket" value={rupiah(st.commission)} hint={`Komisi ${rupiah(st.program.commission)} · Tiket ${rupiah(st.event.commission)}`} icon={<Percent className="h-5 w-5" />} tone="violet" />
         <StatCard label="Saldo Iklan" value={rupiah(bal.available)} hint={`Dialokasikan ${rupiah(bal.allocated)}`} icon={<Wallet className="h-5 w-5" />} tone="amber" href={`/admin/wallets/${a.id}`} />
       </div>
 
@@ -188,6 +188,56 @@ export default async function AffiliateDetail({ params }: { params: Promise<{ id
             </ActionForm>
           )}
         </CardBody>
+      </Card>
+
+      {/* Event yang dipromosikan member: dari link event, peserta, dan penjualan tiket */}
+      <Card className="mt-5">
+        <CardHeader title="Event yang Dipromosikan" subtitle="Peserta yang mendaftar atau membeli tiket lewat link member ini" />
+        <Table className="mt-3">
+          <THead>
+            <tr><Th>Event</Th><Th>Tanggal</Th><Th className="text-right">Klik link</Th><Th className="text-right">Peserta</Th><Th className="text-right">Hadir</Th><Th className="text-right">Tiket lunas</Th><Th className="text-right">Margin tiket</Th><Th className="text-right">Aksi</Th></tr>
+          </THead>
+          <tbody>
+            {ev.events.length === 0 && <EmptyRow colSpan={8} text="Member ini belum mempromosikan event." />}
+            {ev.events.map((e) => (
+              <tr key={e.id} className="hover:bg-slate-50/60">
+                <Td>
+                  <Link href={`/admin/events/${e.id}/peserta`} className="font-semibold text-slate-900 hover:text-brand-600">{e.name}</Link>
+                  <span className="block text-[11px] text-slate-400">{e.isPaid ? "Berbayar" : "Gratis"}</span>
+                </Td>
+                <Td className="whitespace-nowrap text-xs">{fmtDate(e.startAt)}</Td>
+                <Td className="text-right">{number(e.clicks)}</Td>
+                <Td className="text-right font-semibold">{number(e.peserta)}</Td>
+                <Td className="text-right">{number(e.hadir)}</Td>
+                <Td className="text-right">{e.isPaid || e.lunas ? number(e.lunas) : "-"}</Td>
+                <Td className="text-right">{e.isPaid || e.margin ? rupiah(e.margin) : "-"}</Td>
+                <Td className="text-right"><EventPesertaButton eventId={e.id} eventName={e.name} memberName={a.name} peserta={ev.lengkap[e.id] ?? []} /></Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </Card>
+
+      <Card className="mt-5">
+        <CardHeader title="Peserta Event dari Member" subtitle="15 pendaftar event terakhir" />
+        <Table className="mt-3">
+          <THead>
+            <tr><Th>Nama</Th><Th>WhatsApp</Th><Th>Event</Th><Th>Kode tiket</Th><Th>Terdaftar</Th><Th>Status</Th></tr>
+          </THead>
+          <tbody>
+            {ev.peserta.length === 0 && <EmptyRow colSpan={6} text="Belum ada peserta event dari member ini." />}
+            {ev.peserta.map((p) => (
+              <tr key={p.id}>
+                <Td className="font-medium text-slate-900">{p.name}</Td>
+                <Td className="text-xs">{p.whatsapp}</Td>
+                <Td className="text-xs"><Link href={`/admin/events/${p.eventId}/peserta`} className="hover:text-brand-600">{p.event.name}</Link></Td>
+                <Td className="font-mono text-[11px] text-slate-500">{p.ticketCode ?? "-"}</Td>
+                <Td className="whitespace-nowrap text-xs">{fmtDateTime(p.createdAt)}</Td>
+                <Td><StatusBadge status={p.status === "ATTENDED" ? "ACTIVE" : p.status === "CANCELLED" ? "REJECTED" : "PENDING"} label={p.status === "ATTENDED" ? "Hadir" : p.status === "CANCELLED" ? "Batal" : "Terdaftar"} /></Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
       </Card>
 
       <Card className="mt-5">

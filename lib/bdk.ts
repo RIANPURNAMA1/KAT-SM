@@ -42,6 +42,9 @@ export type BdkSesi = {
   tanggal: string; jam: string; status: string; dibuat: string | null; slotKey: string | null;
   kehadiran: "" | "hadir" | "tidak_hadir"; absenAt: string | null; alasan: string | null;
   suhu: string | null; tags: string[]; catatan: string | null;
+  /** Metode BP slot yang dipilih peserta (null = data lama / kolom belum ada). */
+  metode: "online" | "offline" | null;
+  zoomLink: string | null; lokasiNama: string | null; lokasiAlamat: string | null; mapsLink: string | null;
 };
 
 const AKTIF = "p.akses_aktif_at IS NOT NULL";
@@ -73,13 +76,32 @@ async function adaKolomHasilBp() {
   return hasilBpCache.ada;
 }
 
-/** COLS + jadwal BP terakhir (aktif/selesai/tidak hadir) sebagai JSON, termasuk absensi & hasil BP bila kolomnya ada. */
+// Kolom metode & lokasi BP di jadwal_slot (online/Zoom atau offline/tempat) — dicek dulu agar aman bila BDK belum migrasi.
+let metodeCache: { ada: boolean; at: number } | null = null;
+async function adaKolomMetode() {
+  if (metodeCache && Date.now() - metodeCache.at < 10 * 60_000) return metodeCache.ada;
+  const [r] = await select<RowDataPacket>(
+    "SELECT COUNT(*) AS n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'jadwal_slot' AND COLUMN_NAME IN ('metode','zoom_link','lokasi_nama','lokasi_alamat','maps_link')",
+  ).catch(() => [{ n: 0 } as RowDataPacket]);
+  metodeCache = { ada: Number(r?.n) === 5, at: Date.now() };
+  return metodeCache.ada;
+}
+
+/** COLS + jadwal BP terakhir (aktif/selesai/tidak hadir) sebagai JSON, termasuk absensi, hasil BP, dan metode/lokasi slot bila kolomnya ada. */
 async function colsLengkap() {
-  const hasil = (await adaKolomHasilBp()) ? ", 'suhu', js.suhu_minat, 'tags', js.hasil_tags, 'catatan', js.hasil_catatan" : "";
+  const [adaHasil, adaMetode] = await Promise.all([adaKolomHasilBp(), adaKolomMetode()]);
+  const hasil = adaHasil ? ", 'suhu', js.suhu_minat, 'tags', js.hasil_tags, 'catatan', js.hasil_catatan" : "";
+  const metode = adaMetode
+    ? ", 'metode', sl.metode, 'zoomLink', sl.zoom_link, 'lokasiNama', sl.lokasi_nama, 'lokasiAlamat', sl.lokasi_alamat, 'mapsLink', sl.maps_link"
+    : "";
+  // Slot peserta: tanggal + jam sama, dan kategori = awalan slot_key ("A_2026-12-18_09:00_1").
+  const joinSlot = adaMetode
+    ? " LEFT JOIN jadwal_slot sl ON sl.tanggal = js.tanggal AND sl.jam = js.jam AND (js.slot_key IS NULL OR js.slot_key LIKE CONCAT(sl.kategori, '\\_%'))"
+    : "";
   return `${COLS},
   (SELECT JSON_OBJECT('tanggal', js.tanggal, 'jam', js.jam, 'status', js.status, 'dibuat', js.created_at, 'slotKey', js.slot_key,
-      'kehadiran', js.kehadiran, 'absenAt', js.absen_at, 'alasan', js.alasan_tidak_hadir${hasil})
-    FROM jadwal_sesi js WHERE js.pendaftaran_id = p.id AND js.status IN ('menunggu','dikonfirmasi','selesai','tidak_hadir')
+      'kehadiran', js.kehadiran, 'absenAt', js.absen_at, 'alasan', js.alasan_tidak_hadir${hasil}${metode})
+    FROM jadwal_sesi js${joinSlot} WHERE js.pendaftaran_id = p.id AND js.status IN ('menunggu','dikonfirmasi','selesai','tidak_hadir')
     ORDER BY js.id DESC LIMIT 1) AS sesi_json`;
 }
 
@@ -98,8 +120,14 @@ function parseSesi(v: unknown): BdkSesi | null {
     slotKey: o.slotKey ? String(o.slotKey) : null,
     kehadiran: k === "hadir" || k === "tidak_hadir" ? k : "", absenAt: isoUtc(o.absenAt), alasan: o.alasan ? String(o.alasan) : null,
     suhu: o.suhu ? String(o.suhu) : null, tags: Array.isArray(tags) ? tags.map(String) : [], catatan: o.catatan ? String(o.catatan) : null,
+    metode: o.metode === "offline" ? "offline" : o.metode === "online" ? "online" : null,
+    zoomLink: linkAman(o.zoomLink), lokasiNama: o.lokasiNama ? String(o.lokasiNama) : null,
+    lokasiAlamat: o.lokasiAlamat ? String(o.lokasiAlamat) : null, mapsLink: linkAman(o.mapsLink),
   };
 }
+
+/** Hanya terima link https (mencegah javascript: dsb. saat dirender sebagai href). */
+const linkAman = (v: unknown) => (typeof v === "string" && /^https:\/\/\S+$/i.test(v) ? v : null);
 
 /** Kolom tujuan berisi JSON array (atau teks biasa) → "a, b, c". */
 function parseTujuan(v: unknown): string {
@@ -490,4 +518,75 @@ export async function bdkDashboard() {
       recent: recent.map((r) => ({ id: r.id as number, nama: r.nama as string, email: r.email as string, provinsi: r.provinsi as string, kabupaten: r.kabupaten as string, status: r.status as string, createdAt: new Date(r.created_at).toISOString() })),
     },
   };
+}
+
+// ---------------------------------------------------------------- Funnel link member (tahap di situs BDK)
+/** Tahap yang dicatat situs BDK (tabel funnel_event) untuk pengunjung dari link member KAT SM. */
+export const BDK_FUNNEL_TAHAP = ["lihat_lp", "klik_daftar", "buka_form", "mulai_isi"] as const;
+export type BdkFunnelTahap = (typeof BDK_FUNNEL_TAHAP)[number];
+/** Jumlah per kode member dalam beberapa rentang waktu: tahap = pengunjung unik, kirim/bayar = pendaftar. */
+export type BdkFunnelAngka = Record<BdkFunnelTahap | "kirim" | "bayar", number>;
+export const funnelKosong = (): BdkFunnelAngka => ({ lihat_lp: 0, klik_daftar: 0, buka_form: 0, mulai_isi: 0, kirim: 0, bayar: 0 });
+
+let funnelTabelCache: { ada: boolean; at: number } | null = null;
+async function adaTabelFunnel() {
+  if (funnelTabelCache && Date.now() - funnelTabelCache.at < 10 * 60_000) return funnelTabelCache.ada;
+  const [r] = await select<RowDataPacket>(
+    "SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'funnel_event'",
+  ).catch(() => [{ n: 0 } as RowDataPacket]);
+  funnelTabelCache = { ada: Number(r?.n) === 1, at: Date.now() };
+  return funnelTabelCache.ada;
+}
+
+/**
+ * Funnel per kode member untuk beberapa rentang sekaligus (mis. 7/30/90 hari).
+ * `ranges` = daftar { key, from, to? }. `affiliateCode` diisi → hanya member itu (semua variasi kodenya).
+ * Hasil: Map<kode ternormalisasi, Record<rangeKey, BdkFunnelAngka>>.
+ */
+export async function bdkFunnel(ranges: { key: string; from: Date; to?: Date }[], affiliateCode?: string | null) {
+  const out = new Map<string, Record<string, BdkFunnelAngka>>();
+  if (!bdkConfigured() || !ranges.length) return out;
+  const row = (ref: string) => {
+    const k = normalizeAffiliateCode(ref);
+    let r = out.get(k);
+    if (!r) { r = Object.fromEntries(ranges.map((x) => [x.key, funnelKosong()])); out.set(k, r); }
+    return r;
+  };
+  // Tanpa batas akhir: pakai besok, supaya beda zona waktu jam server tidak memotong data hari ini.
+  const sampai = new Date(Date.now() + 86400_000);
+  const minFrom = new Date(Math.min(...ranges.map((r) => r.from.getTime())));
+  const kode = affiliateCode ? varianKode(affiliateCode) : null;
+  const dalam = (col: string) => ranges.map(() => `${col} >= ? AND ${col} <= ?`);
+  const batas = ranges.flatMap((r) => [r.from, r.to ?? sampai]);
+
+  const sqlP = `SELECT UPPER(TRIM(p.katsm_ref)) AS ref,
+      ${dalam("p.created_at").map((c, i) => `COALESCE(SUM(${c}),0) AS k${i}, COALESCE(SUM(${c} AND p.akses_aktif_at IS NOT NULL),0) AS b${i}`).join(", ")}
+    FROM pendaftaran p
+    WHERE p.katsm_ref IS NOT NULL AND TRIM(p.katsm_ref) <> '' AND p.created_at >= ? ${kode ? "AND UPPER(TRIM(p.katsm_ref)) IN (?)" : ""}
+    GROUP BY ref`;
+  const paramsP = [...ranges.flatMap((r) => [r.from, r.to ?? sampai, r.from, r.to ?? sampai]), minFrom, ...(kode ? [kode] : [])];
+
+  const adaTabel = await adaTabelFunnel();
+  const sqlF = `SELECT UPPER(TRIM(katsm_ref)) AS ref, tahap,
+      ${dalam("created_at").map((c, i) => `COUNT(DISTINCT CASE WHEN ${c} THEN vid END) AS n${i}`).join(", ")}
+    FROM funnel_event
+    WHERE created_at >= ? ${kode ? "AND UPPER(TRIM(katsm_ref)) IN (?)" : ""}
+    GROUP BY ref, tahap`;
+  const paramsF = [...batas, minFrom, ...(kode ? [kode] : [])];
+
+  const [pRows, fRows] = await Promise.all([
+    select<RowDataPacket>(sqlP, paramsP),
+    adaTabel ? select<RowDataPacket>(sqlF, paramsF) : Promise.resolve([] as RowDataPacket[]),
+  ]);
+  for (const r of pRows) {
+    const x = row(String(r.ref));
+    ranges.forEach((g, i) => { x[g.key].kirim += Number(r[`k${i}`]) || 0; x[g.key].bayar += Number(r[`b${i}`]) || 0; });
+  }
+  for (const r of fRows) {
+    const t = String(r.tahap) as BdkFunnelTahap;
+    if (!(BDK_FUNNEL_TAHAP as readonly string[]).includes(t)) continue;
+    const x = row(String(r.ref));
+    ranges.forEach((g, i) => { x[g.key][t] += Number(r[`n${i}`]) || 0; });
+  }
+  return out;
 }

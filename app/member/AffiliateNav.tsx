@@ -8,6 +8,7 @@ import { BarChart3, Briefcase, MessageCircle, CalendarDays, ChevronDown, FileTex
 import { BrandLogo } from "@/components/shell/BrandLogo";
 import { cn } from "@/lib/utils";
 import { ComingSoonDialog } from "@/components/affiliate/ComingSoonDialog";
+import { NotificationBell } from "@/components/affiliate/NotificationBell";
 
 type Item = { href: string; label: string; icon: LucideIcon; exact?: boolean; soon?: boolean; children?: Item[] };
 
@@ -230,6 +231,7 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
   const [drawer, setDrawer] = useState(false);
   const path = usePathname();
   const initials = name.split(/\s+/).slice(0, 2).map((s) => s[0]?.toUpperCase()).join("");
+  const notifKey = code || name;
   const enagic = enagicId?.trim() ? `ID Enagic: ${enagicId.trim()}` : "ID Enagic: belum diisi";
   const pills = [
     { href: "/member", label: "Dashboard", on: path === "/member" },
@@ -257,6 +259,7 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
           <p className="mt-0.5 truncate font-mono text-[10.5px] text-white/75">{enagic}</p>
         </Link>
         <ThemeToggle className="!h-10 !w-10 !border !border-white/25 !bg-white/10 !text-white hover:!bg-white/20" />
+        <NotificationBell storageKey={notifKey} />
         <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/25 bg-white/10 text-white active:scale-95" onClick={() => setDrawer(true)} aria-label="Menu">
           <Menu className="h-[18px] w-[18px]" />
         </button>
@@ -271,6 +274,7 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
         </div>
         {code && <span className="hidden rounded-full border border-white/25 bg-white/15 px-2.5 py-1 font-mono text-[11px] text-white min-[380px]:block">{code}</span>}
         <ThemeToggle className="!h-10 !w-10 !border !border-white/25 !bg-white/10 !text-white hover:!bg-white/20" />
+        <NotificationBell storageKey={notifKey} />
         <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/25 bg-white/10 text-white active:scale-95" onClick={() => setDrawer(true)} aria-label="Menu">
           <Menu className="h-[18px] w-[18px]" />
         </button>
@@ -285,6 +289,7 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
             <Link key={p.href} href={p.href} className={cn("rounded-full border px-4 py-2 text-[13px] font-medium transition", p.on ? "border-transparent logo-grad-bar text-white" : "border-slate-200/80 bg-white/70 text-ink-700 hover:bg-white")}>{p.label}</Link>
           ))}
         </nav>
+        <NotificationBell storageKey={notifKey} variant="plain" />
         <ThemeToggle />
         <Link href="/member/profil" title="Profil saya" className="flex items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-2 hover:bg-white/60">
           <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-xs font-bold text-white ring-2 ring-white">{photoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : initials}</span>

@@ -6,7 +6,7 @@ import { fmtDate, number, rupiah } from "@/lib/format";
 import { Avatar, Card, EmptyRow, LinkButton, PageHeader, StatusBadge, Table, Td, Th, THead } from "@/components/ui";
 import { FilterBar, FilterSelect, Pagination, Tabs, pageOf, sp1, type SP } from "@/components/list";
 import { CreateAffiliateButton, EditAffiliateButton, ReviewButtons } from "@/components/affiliate/AffiliateForms";
-import { AFFILIATE_STATUS_LABEL, affiliateStats } from "@/lib/services/affiliate";
+import { AFFILIATE_STATUS_LABEL, affiliateEvents, affiliateStats, type AffiliateStat, type StatPart } from "@/lib/services/affiliate";
 import { getBalancesByAffiliate } from "@/lib/services/wallet";
 import { affiliateWhere } from "./filters";
 import { CopyLink } from "@/app/member/CopyLink";
@@ -19,6 +19,8 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
   const { skip, take } = pageOf(sp);
   const where = affiliateWhere(sp);
   const status = sp1(sp, "status");
+  // Sumber angka Klik/Leads/Transaksi/Komisi: semua (total), program saja, atau event saja.
+  const sumber = ["program", "event"].includes(sp1(sp, "sumber")) ? (sp1(sp, "sumber") as "program" | "event") : "";
 
   const [rows, total, counts, provinces, balances] = await Promise.all([
     prisma.affiliate.findMany({
@@ -30,7 +32,7 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
     prisma.affiliate.findMany({ where: { province: { not: null } }, distinct: ["province"], select: { province: true }, orderBy: { province: "asc" } }),
     getBalancesByAffiliate(),
   ]);
-  const stats = await affiliateStats(rows.map((r) => r.id));
+  const [stats, events] = await Promise.all([affiliateStats(rows.map((r) => r.id)), affiliateEvents(rows.map((r) => r.id))]);
   const countOf = (s: string) => counts.find((c) => c.status === s)?._count ?? 0;
   const canApprove = can(admin, "affiliate", "approve");
   const canReject = can(admin, "affiliate", "reject");
@@ -86,13 +88,14 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
         <FilterBar sp={sp} placeholder="Cari nama, kode, email, WA, kota...">
           {status && <input type="hidden" name="status" value={status} />}
           <FilterSelect name="province" sp={sp} all="Semua provinsi" options={provinces.map((p) => [p.province!, p.province!])} />
+          <FilterSelect name="sumber" sp={sp} all="Program + Event" options={[["program", "Program saja"], ["event", "Event saja"]]} />
         </FilterBar>
         <Table>
           <THead>
             <tr>
-              <Th>Member</Th><Th>Kode</Th><Th>Kontak</Th><Th>Produk</Th><Th>Status</Th>
-              <Th className="text-right">Klik</Th><Th className="text-right">Leads</Th><Th className="text-right">Transaksi</Th>
-              <Th className="text-right">Komisi</Th><Th className="text-right">Saldo Iklan</Th><Th>Daftar</Th><Th className="text-right">Aksi</Th>
+              <Th>Member</Th><Th>Kode</Th><Th>Kontak</Th><Th>{sumber === "event" ? "Event" : sumber === "program" ? "Program" : "Produk"}</Th><Th>Status</Th>
+              <Th className="text-right">Klik</Th><Th className="text-right">{sumber === "event" ? "Pendaftar" : "Leads"}</Th><Th className="text-right">Transaksi</Th>
+              <Th className="text-right">{sumber === "event" ? "Margin tiket" : "Komisi"}</Th><Th className="text-right">Saldo Iklan</Th><Th>Daftar</Th><Th className="text-right">Aksi</Th>
             </tr>
           </THead>
           <tbody>
@@ -112,12 +115,15 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
                   </Td>
                   <Td className="font-mono text-xs">{a.code ?? "-"}</Td>
                   <Td><span className="block text-xs">{a.whatsapp}</span><span className="block text-xs text-slate-400">{a.email}</span></Td>
-                  <Td className="text-xs">{a.products.map((p) => p.product.code).join(", ") || "-"}</Td>
+                  <Td className="max-w-[14rem] text-xs">
+                    {sumber !== "event" && a.products.length > 0 && <span className="block font-medium text-slate-700">{a.products.map((p) => p.product.code).join(", ")}</span>}
+                    {sumber !== "program" && <DaftarEvent list={events.get(a.id) ?? []} />}
+                  </Td>
                   <Td><StatusBadge status={a.status} label={AFFILIATE_STATUS_LABEL[a.status]} /></Td>
-                  <Td className="text-right">{number(s.clicks)}</Td>
-                  <Td className="text-right">{number(s.leads)}</Td>
-                  <Td className="text-right">{number(s.paid)}</Td>
-                  <Td className="text-right">{rupiah(s.commission)}</Td>
+                  <Td className="text-right">{number(nilai(s, sumber, "clicks"))}</Td>
+                  <Td className="text-right">{number(nilai(s, sumber, "leads"))}</Td>
+                  <Td className="text-right">{number(nilai(s, sumber, "paid"))}</Td>
+                  <Td className="text-right">{rupiah(nilai(s, sumber, "commission"))}</Td>
                   <Td className="text-right">{rupiah(balances.get(a.id)?.available ?? 0)}</Td>
                   <Td className="whitespace-nowrap text-xs">{fmtDate(a.createdAt)}</Td>
                   <Td>
@@ -141,5 +147,20 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
         <Pagination sp={sp} total={total} basePath="/admin/affiliates" />
       </Card>
     </>
+  );
+}
+
+/** Angka sesuai filter sumber: total, program saja, atau event saja. */
+const nilai = (s: AffiliateStat, sumber: "" | "program" | "event", k: keyof StatPart) => (sumber ? s[sumber][k] : s[k]);
+
+/** Nama event yang dipromosikan member (maks. 2, sisanya "+N event"). Kosong bila tidak ada. */
+function DaftarEvent({ list }: { list: { id: number; name: string }[] }) {
+  if (list.length === 0) return null;
+  const tampil = list.slice(0, 2);
+  return (
+    <span className="mt-0.5 block text-slate-500" title={list.map((e) => e.name).join(", ")}>
+      {tampil.map((e) => <span key={e.id} className="block truncate">{e.name}</span>)}
+      {list.length > 2 && <span className="block text-slate-400">+{list.length - 2} event lain</span>}
+    </span>
   );
 }
