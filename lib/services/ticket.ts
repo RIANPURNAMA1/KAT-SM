@@ -117,7 +117,14 @@ export async function createTicketOrder(input: PublicTicketInput) {
       if (!quota) { redirectedToCentral = true; waitlistAffiliateId = aff.id; }
     }
   }
-  if (!quota && centralAvailable(tt) < qty) throw new Error("Maaf, tiket sudah habis.");
+  if (!quota) {
+    if (waitlistAffiliateId) {
+      // Lewat link member yang kuotanya habis: masuk waiting list member itu selama masih ada slot
+      // (stok pusat + sisa tiket member lain − antrian waiting list).
+      const slot = await waitlistSlot(tt.id, waitlistAffiliateId);
+      if (slot < qty) throw new Error(slot > 0 ? `Slot kuota tinggal ${slot} tiket pada event ini.` : "Slot kuota sudah penuh pada event ini.");
+    } else if (centralAvailable(tt) < qty) throw new Error("Maaf, tiket sudah habis.");
+  }
 
   const unitPrice = quota ? quota.unitSellPrice : tt.normalPrice;
   const total = unitPrice * qty;
@@ -377,4 +384,23 @@ export async function poolOverview(affiliateId: number, eventId: number) {
     return { id: t.id, name: t.name, price: t.affiliatePrice, normalPrice: t.normalPrice, pool, backlog, max: Math.max(0, Math.min(pool, backlog)) };
   }));
   return rows;
+}
+
+/**
+ * Slot untuk pembeli lewat link member yang kuotanya habis (masuk waiting list member itu).
+ * = sisa stok pusat + sisa tiket member LAIN yang belum terjual − antrian waiting list yang belum dapat tiket.
+ * Contoh: sisa tiket member lain 1 → hanya 1 orang lagi yang bisa daftar; orang berikutnya "slot penuh".
+ */
+export async function waitlistSlot(ticketTypeId: number, affiliateId: number, db: Db = prisma) {
+  const [tt, pool, antre] = await Promise.all([
+    db.ticketType.findUnique({ where: { id: ticketTypeId }, select: { stock: true, allocated: true, soldCentral: true } }),
+    poolAvailable(ticketTypeId, affiliateId, db),
+    // Pesanan waiting list (semua member) yang belum punya tiket: sudah "memesan" slot yang sama.
+    db.order.aggregate({
+      where: { type: "TICKET", ticketTypeId, waitlistAffiliateId: { not: null }, ticketQuotaId: null, status: { notIn: [...NOT_ACTIVE_ORDER] }, ticketSales: { none: {} } },
+      _sum: { quantity: true },
+    }),
+  ]);
+  if (!tt) return 0;
+  return Math.max(0, centralAvailable(tt) + pool - (antre._sum.quantity ?? 0));
 }

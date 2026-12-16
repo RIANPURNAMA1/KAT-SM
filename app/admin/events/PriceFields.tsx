@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { UNLIMITED_STOCK, isUnlimitedStock } from "@/lib/ticket-stock";
 import { Plus, Trash2 } from "lucide-react";
 import { Field, Input } from "@/components/ui";
 
@@ -14,7 +15,32 @@ export function PriceFields({ isPaid, tickets, capacity, freeStrikePrice = null 
   // Event gratis: harga coret opsional (dicentang bila dipakai).
   const [useStrike, setUseStrike] = useState(!!freeStrikePrice);
   const [strike, setStrike] = useState<number>(freeStrikePrice ?? 0);
-  const [rows, setRows] = useState<TicketDraft[]>(tickets.length ? tickets : [{ name: "Reguler", normalPrice: 150000, affiliatePrice: 100000, stock: capacity || 100 }]);
+  const [rows, setRows] = useState<TicketDraft[]>(tickets.length ? tickets : [{ name: "Reguler", normalPrice: 150000, affiliatePrice: 100000, stock: capacity || UNLIMITED_STOCK }]);
+  // Kapasitas event dibaca langsung dari kolom "Kapasitas" di form: 0 = tiket tanpa batas, >0 = total stok tiket mengikuti kapasitas.
+  const [cap, setCap] = useState(capacity);
+  const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const input = wrap.current?.closest("form")?.querySelector<HTMLInputElement>("input[name=capacity]");
+    if (!input) return;
+    const baca = () => setCap(Math.max(0, Math.floor(Number(input.value) || 0)));
+    baca();
+    input.addEventListener("input", baca);
+    return () => input.removeEventListener("input", baca);
+  }, [paid]);
+  const unlimited = cap === 0;
+  // Sesuaikan stok saat kapasitas berubah: satu tiket = kapasitas; beberapa tiket dibagi rata bila melebihi kapasitas.
+  useEffect(() => {
+    setRows((r) => {
+      if (unlimited) return r.map((x) => ({ ...x, stock: UNLIMITED_STOCK }));
+      if (r.length === 1) return [{ ...r[0], stock: Math.max(cap, r[0].locked ?? 0) }];
+      const total = r.reduce((a, x) => a + (isUnlimitedStock(x.stock) ? Infinity : x.stock), 0);
+      if (total <= cap) return r;
+      const bagi = Math.floor(cap / r.length), lebih = cap % r.length;
+      return r.map((x, i) => ({ ...x, stock: Math.max(1, bagi + (i < lebih ? 1 : 0), x.locked ?? 0) }));
+    });
+  }, [cap, unlimited, rows.length]);
+  const totalStok = rows.reduce((a, x) => a + (isUnlimitedStock(x.stock) ? 0 : x.stock || 0), 0);
+  const lewat = !unlimited && totalStok > cap;
   const set = (i: number, patch: Partial<TicketDraft>) => setRows((r) => r.map((x, k) => (k === i ? { ...x, ...patch } : x)));
   const normalLow = rows.length ? Math.min(...rows.map((r) => r.normalPrice || 0)) : 0;
   const cell = "h-10 w-full rounded-full border border-slate-200 bg-white px-3.5 text-sm outline-none focus:border-brand-500";
@@ -51,14 +77,14 @@ export function PriceFields({ isPaid, tickets, capacity, freeStrikePrice = null 
       )}
 
       {paid && (
-        <div className="md:col-span-2">
-          <input type="hidden" name="tickets" value={JSON.stringify(rows)} />
+        <div className="md:col-span-2" ref={wrap}>
+          <input type="hidden" name="tickets" value={JSON.stringify(rows.map((r) => ({ ...r, stock: unlimited ? UNLIMITED_STOCK : r.stock })))} />
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-sm font-semibold text-slate-900">Jenis tiket</p>
               <p className="text-xs text-slate-500">Harga event mengikuti tiket. Member membeli tiket dengan harga member lebih dulu, lalu menjualnya dengan harga normal.</p>
             </div>
-            <button type="button" onClick={() => setRows((r) => [...r, { name: "", normalPrice: 0, affiliatePrice: 0, stock: 0 }])} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:border-slate-300"><Plus className="h-3.5 w-3.5" /> Tambah tiket</button>
+            <button type="button" onClick={() => setRows((r) => [...r, { name: "", normalPrice: 0, affiliatePrice: 0, stock: unlimited ? UNLIMITED_STOCK : Math.max(1, cap - totalStok) }])} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:border-slate-300"><Plus className="h-3.5 w-3.5" /> Tambah tiket</button>
           </div>
 
           <div className="mt-3 space-y-3">
@@ -78,7 +104,13 @@ export function PriceFields({ isPaid, tickets, capacity, freeStrikePrice = null 
                     <input type="number" min={0} step={1000} value={r.affiliatePrice || ""} onChange={(e) => set(i, { affiliatePrice: Number(e.target.value) })} required className={`${cell} mt-1`} />
                   </label>
                   <label className="text-xs font-semibold text-slate-600">Stok tiket
-                    <input type="number" min={r.locked ?? 0} value={r.stock || ""} onChange={(e) => set(i, { stock: Number(e.target.value) })} required className={`${cell} mt-1`} />
+                    {unlimited ? (
+                      <span className={`${cell} mt-1 flex items-center bg-slate-100 text-slate-500`}>Tanpa batas</span>
+                    ) : rows.length === 1 ? (
+                      <span className={`${cell} mt-1 flex items-center bg-slate-100 font-semibold text-slate-700`} title="Mengikuti kapasitas event">{r.stock} <span className="ml-1 font-normal text-slate-400">= kapasitas</span></span>
+                    ) : (
+                      <input type="number" min={Math.max(1, r.locked ?? 0)} max={cap} value={isUnlimitedStock(r.stock) ? "" : r.stock || ""} onChange={(e) => set(i, { stock: Number(e.target.value) })} required className={`${cell} mt-1 ${lewat ? "border-rose-400" : ""}`} />
+                    )}
                   </label>
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500">
@@ -91,6 +123,13 @@ export function PriceFields({ isPaid, tickets, capacity, freeStrikePrice = null 
               </div>
             ))}
           </div>
+          <p className={`mt-3 rounded-md px-3 py-2 text-xs ${lewat ? "bg-rose-50 text-rose-700" : "bg-slate-50 text-slate-600"}`}>
+            {unlimited
+              ? <>Kapasitas <b>0</b> = tidak dibatasi, jadi stok tiket <b>tanpa batas</b>. Isi Kapasitas untuk membatasi jumlah tiket.</>
+              : rows.length === 1
+                ? <>Stok tiket otomatis mengikuti kapasitas: <b>{cap} tiket</b>.</>
+                : <>Total stok semua tiket <b>{totalStok}</b> dari kapasitas <b>{cap}</b>{lewat ? " — melebihi kapasitas, kurangi stok salah satu tiket." : totalStok < cap ? ` · sisa ${cap - totalStok} kursi belum dibagi ke tiket.` : " · pas dengan kapasitas."}</>}
+          </p>
           <p className="mt-2 text-xs text-slate-500">Harga event yang ditampilkan: mulai <b>{rp(normalLow)}</b> per tiket.</p>
         </div>
       )}

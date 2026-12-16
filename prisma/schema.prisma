@@ -590,6 +590,10 @@ model Event {
   landingPages  LandingPage[]
   visits        EventVisit[]
 
+  // Absensi QR: kode rahasia di URL /absen/{token}; mode auto (2 jam sebelum mulai s.d. selesai) | open | closed
+  checkinToken  String?       @unique @db.VarChar(40)
+  checkinMode   String        @default("auto") @db.VarChar(10)
+
   @@index([status, startAt])
   @@map("events")
   promoMaterials PromoMaterial[]
@@ -634,6 +638,8 @@ model EventParticipant {
   affiliateId Int?
   ticketCode  String?   @db.VarChar(30)
   status      String    @default("REGISTERED") @db.VarChar(20) // REGISTERED|ATTENDED|CANCELLED
+  attendedAt  DateTime? // jam hadir (absensi QR / manual admin)
+  attendedVia String?   @db.VarChar(10) // QR | ADMIN
   createdAt   DateTime  @default(now())
   event       Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
 

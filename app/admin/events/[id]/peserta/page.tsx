@@ -9,6 +9,7 @@ import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
 import { FilterBar, FilterSelect, Pagination, pageOf, sp1, type SP } from "@/components/list";
 import { Users, CalendarCheck, Ticket, Trash2 } from "lucide-react";
 import { addParticipant, deleteParticipant, setParticipantStatus } from "../../actions";
+import { kehadiranPeserta } from "@/lib/services/checkin";
 
 export const metadata = { title: "Data Pendaftar Event" };
 export const dynamic = "force-dynamic";
@@ -46,7 +47,9 @@ export default async function EventParticipantsPage({ params, searchParams }: { 
   const canUpdate = can(admin, "event", "update");
   const canDelete = can(admin, "event", "delete");
   const GENDER: Record<string, string> = { L: "Laki-laki", P: "Perempuan" };
-  const colSpan = 13 + customLabels.length;
+  const colSpan = 14 + customLabels.length;
+  // Jam hadir (absensi QR / tombol Hadir admin)
+  const hadirMap = await kehadiranPeserta(id);
 
   return (
     <>
@@ -75,7 +78,7 @@ export default async function EventParticipantsPage({ params, searchParams }: { 
             <tr>
               <Th>Nama</Th><Th>Jenis kelamin</Th><Th>WhatsApp</Th><Th>Email</Th><Th>Provinsi</Th><Th>Kab/Kota</Th><Th>Alamat</Th><Th>Motivasi</Th>
               {customLabels.map((l) => <Th key={l}>{l}</Th>)}
-              <Th>Kode tiket</Th><Th>Dibeli lewat</Th><Th>Terdaftar</Th><Th>Status</Th><Th className="text-right">Aksi</Th>
+              <Th>Kode tiket</Th><Th>Dibeli lewat</Th><Th>Terdaftar</Th><Th>Status</Th><Th>Hadir pukul</Th><Th className="text-right">Aksi</Th>
             </tr>
           </THead>
           <tbody>
@@ -97,6 +100,9 @@ export default async function EventParticipantsPage({ params, searchParams }: { 
                   <Td className="whitespace-nowrap text-xs">{p.affiliateId ? affName.get(p.affiliateId) ?? `Member #${p.affiliateId}` : "Pusat"}</Td>
                   <Td className="whitespace-nowrap text-xs">{fmtDateTime(p.createdAt)}</Td>
                   <Td><StatusBadge status={p.status === "REGISTERED" ? "BOOKED" : p.status} label={PARTICIPANT_STATUS_LABEL[p.status]} /></Td>
+                  <Td className="whitespace-nowrap text-xs">
+                    {(() => { const h = p.status === "ATTENDED" ? hadirMap.get(p.id) : undefined; return h ? (<>{fmtDateTime(h.at)}<span className="block text-[11px] text-slate-400">{h.via === "QR" ? "via scan QR" : "manual admin"}</span></>) : "-"; })()}
+                  </Td>
                   <Td className="text-right">
                     {(canUpdate || canDelete) && (
                       <div className="flex justify-end gap-1.5">

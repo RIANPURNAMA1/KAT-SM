@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { Loader2, Minus, Plus, Ticket } from "lucide-react";
 import { buyPoolTickets, buyTicketQuota } from "@/app/member/event-actions";
+import { isUnlimitedStock, stokLabel } from "@/lib/ticket-stock";
 
 const rp = (n: number) => "Rp" + new Intl.NumberFormat("id-ID").format(n);
 
@@ -55,7 +56,7 @@ export function TicketCard({ id, name, normalPrice, affiliatePrice, stock, activ
           <div className="relative mt-3 grid grid-cols-2 gap-2">
             <div className="rounded-xl bg-white/15 px-3 py-2.5">
               <p className="text-[12px] font-medium leading-tight text-white/85">Sisa tiket member lain</p>
-              <p className="mt-1 text-[22px] font-extrabold leading-none">{new Intl.NumberFormat("id-ID").format(stock)}<span className="ml-1 text-[12px] font-semibold text-white/80">tiket</span></p>
+              <p className="mt-1 text-[22px] font-extrabold leading-none">{stokLabel(stock)}{!isUnlimitedStock(stock) && <span className="ml-1 text-[12px] font-semibold text-white/80">tiket</span>}</p>
             </div>
             <div className="rounded-xl bg-white/15 px-3 py-2.5">
               <p className="text-[12px] font-medium leading-tight text-white/85">Waiting list Anda</p>
@@ -63,7 +64,7 @@ export function TicketCard({ id, name, normalPrice, affiliatePrice, stock, activ
             </div>
           </div>
         ) : (
-          <p className="relative mt-2.5 inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold text-white">{`Stok tersedia ${new Intl.NumberFormat("id-ID").format(stock)}${activeQuota > 0 ? ` · kuota aktif Anda ${activeQuota}` : ""}`}</p>
+          <p className="relative mt-2.5 inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold text-white">{`Stok tersedia ${stokLabel(stock)}${activeQuota > 0 ? ` · kuota aktif Anda ${activeQuota}` : ""}`}</p>
         )}
       </div>
 

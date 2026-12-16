@@ -15,7 +15,9 @@ import { saveUpload } from "@/lib/upload";
 import { fromLocalInput } from "@/lib/format";
 import { normalizeWa, optStr, str, toInt } from "@/lib/utils";
 import { sanitizeFields } from "@/lib/event-form";
+import { UNLIMITED_STOCK } from "@/lib/ticket-stock";
 import { uniqueSlug } from "@/lib/services/event";
+import { catatHadirManual, gantiTokenCheckin, setModeCheckin, type CheckinMode } from "@/lib/services/checkin";
 
 
 /** EVENT-001/002/005/006/007 */
@@ -47,6 +49,13 @@ export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionSta
         if (!(t.affiliatePrice >= 0) || t.affiliatePrice > t.normalPrice) throw new Error(`Harga member tiket "${t.name}" tidak boleh melebihi harga normal.`);
         if (!(t.stock >= 1)) throw new Error(`Stok tiket "${t.name}" minimal 1.`);
         if (t.strikePrice != null && !(t.strikePrice > t.normalPrice && t.strikePrice <= 100_000_000)) throw new Error(`Harga coret tiket "${t.name}" harus lebih besar dari harga normal.`);
+      }
+      // Stok mengikuti kapasitas: 0 = tanpa batas; satu tiket = kapasitas; beberapa tiket total stok ≤ kapasitas.
+      if (capacity === 0) tickets = tickets.map((t) => ({ ...t, stock: UNLIMITED_STOCK }));
+      else if (tickets.length === 1) tickets = [{ ...tickets[0], stock: capacity }];
+      else {
+        const total = tickets.reduce((a, t) => a + t.stock, 0);
+        if (total > capacity) throw new Error(`Total stok tiket (${total}) melebihi kapasitas event (${capacity}). Kurangi stok atau naikkan kapasitas.`);
       }
     }
     const price = isPaid ? Math.min(...tickets.map((t) => t.normalPrice)) : 0;
@@ -255,6 +264,7 @@ export async function setParticipantStatus(_: ActionState, fd: FormData): Promis
     if (!["REGISTERED", "ATTENDED", "CANCELLED"].includes(status)) throw new Error("Status tidak valid.");
     const before = await prisma.eventParticipant.findUniqueOrThrow({ where: { id } });
     await prisma.eventParticipant.update({ where: { id }, data: { status } });
+    await catatHadirManual(id, status); // jam hadir: diisi saat Hadir manual, dikosongkan bila dibatalkan
     await audit(admin, "PARTICIPANT_STATUS", "event", before.eventId, { participant: id, status: before.status }, { participant: id, status });
     return { ok: true };
   } catch (e) {
@@ -298,26 +308,106 @@ export async function addParticipant(_: ActionState, fd: FormData): Promise<Acti
   }
 }
 
-/** Notifikasi event yang akan berlangsung ≤ 3 hari (dedupe 24 jam). */
-export async function checkUpcomingEvents(_: ActionState, __: FormData): Promise<ActionState> {
+/** Event yang dicek: sedang berlangsung atau mulai dalam 7 hari ke depan. */
+export type UpcomingCheck = { name: string; ok: boolean; warn?: boolean; text: string };
+export type UpcomingEvent = {
+  id: number; name: string; startAt: string; location: string | null; isPaid: boolean;
+  sisa: string; berlangsung: boolean; peserta: number; capacity: number; hadir: number; menungguBayar: number;
+  checks: UpcomingCheck[];
+};
+export type UpcomingReport = { ok: true; events: UpcomingEvent[]; notified: number } | { ok: false; error: string };
+
+/**
+ * Cek event mendekati tanggal: daftar event ≤ 7 hari (atau sedang berlangsung) beserta cek kesiapan,
+ * sekaligus membuat notifikasi admin untuk event ≤ 3 hari (dedupe 24 jam).
+ */
+export async function upcomingEventsReport(): Promise<UpcomingReport> {
   try {
     await requireAction("event", "view");
     const now = new Date();
     const events = await prisma.event.findMany({
-      where: { status: "PUBLISHED", startAt: { gte: now, lte: new Date(now.getTime() + 3 * 86400_000) } },
+      where: {
+        status: "PUBLISHED",
+        OR: [
+          { startAt: { gte: now, lte: new Date(now.getTime() + 7 * 86400_000) } },
+          { startAt: { lte: now }, endAt: { gte: now } }, // sedang berlangsung
+        ],
+      },
+      orderBy: { startAt: "asc" },
+      include: { _count: { select: { participants: { where: { status: { not: "CANCELLED" } } } } } },
     });
-    let created = 0;
+    const ids = events.map((e) => e.id);
+    const [hadir, pending, checkin] = await Promise.all([
+      prisma.eventParticipant.groupBy({ by: ["eventId"], where: { eventId: { in: ids }, status: "ATTENDED" }, _count: true }),
+      prisma.order.findMany({ where: { type: "TICKET", status: { in: ["PENDING_PAYMENT", "PENDING_VERIFICATION"] }, ticketType: { eventId: { in: ids } } }, select: { ticketType: { select: { eventId: true } } } }),
+      ids.length ? prisma.$queryRawUnsafe<{ id: number; checkinToken: string | null; checkinMode: string | null }[]>(`SELECT id, checkinToken, checkinMode FROM events WHERE id IN (${ids.map(() => "?").join(",")})`, ...ids) : Promise.resolve([]),
+    ]);
+
+    const hariWib = (d: Date) => Math.floor((d.getTime() + 7 * 3600_000) / 86400_000);
+    let notified = 0;
+    const out: UpcomingEvent[] = [];
     for (const ev of events) {
-      const link = `/admin/events/${ev.id}`;
-      const exists = await prisma.notification.findFirst({
-        where: { type: "EVENT_SOON", link, createdAt: { gte: new Date(now.getTime() - 86400_000) } },
+      const berlangsung = ev.startAt <= now;
+      const selisih = hariWib(ev.startAt) - hariWib(now);
+      const sisa = berlangsung ? "Sedang berlangsung" : selisih <= 0 ? "Hari ini" : selisih === 1 ? "Besok" : `${selisih} hari lagi`;
+      const peserta = ev._count.participants;
+      const ci = checkin.find((c) => c.id === ev.id);
+      const menungguBayar = pending.filter((o) => o.ticketType?.eventId === ev.id).length;
+      const penuh = ev.capacity > 0 ? peserta / ev.capacity : 0;
+      const checks: UpcomingCheck[] = [
+        { name: "Peserta", ok: peserta > 0, text: peserta > 0 ? `${peserta}${ev.capacity ? ` dari ${ev.capacity}` : ""} peserta terdaftar` : "Belum ada peserta terdaftar" },
+        ...(ev.capacity > 0 ? [{ name: "Kapasitas", ok: penuh < 1, warn: penuh >= 0.9, text: penuh >= 1 ? "Kuota penuh" : penuh >= 0.9 ? `Hampir penuh (${Math.round(penuh * 100)}%)` : `Sisa ${ev.capacity - peserta} kursi` }] : []),
+        { name: "Lokasi", ok: Boolean(ev.location?.trim()), text: ev.location?.trim() ? ev.location : "Lokasi belum diisi" },
+        { name: "Grup WhatsApp", ok: Boolean(ev.groupUrl?.trim()), text: ev.groupUrl?.trim() ? "Link grup peserta sudah diisi" : "Link grup WhatsApp peserta belum diisi" },
+        { name: "Absensi QR", ok: Boolean(ci?.checkinToken) && ci?.checkinMode !== "closed", text: !ci?.checkinToken ? "QR absensi belum dibuat (buka detail event)" : ci.checkinMode === "closed" ? "Absensi sedang ditutup" : ci.checkinMode === "open" ? "Absensi dibuka" : "Absensi otomatis dibuka 2 jam sebelum mulai" },
+        ...(ev.isPaid ? [{ name: "Pembayaran", ok: menungguBayar === 0, warn: menungguBayar > 0, text: menungguBayar ? `${menungguBayar} pesanan menunggu pembayaran / verifikasi` : "Tidak ada pembayaran tertunda" }] : []),
+      ];
+      out.push({
+        id: ev.id, name: ev.name, startAt: ev.startAt.toISOString(), location: ev.location, isPaid: ev.isPaid,
+        sisa, berlangsung, peserta, capacity: ev.capacity, hadir: hadir.find((h) => h.eventId === ev.id)?._count ?? 0, menungguBayar, checks,
       });
-      if (exists) continue;
-      const days = Math.max(0, Math.ceil((ev.startAt.getTime() - now.getTime()) / 86400_000));
-      await notify("EVENT_SOON", "Event segera berlangsung", `${ev.name} akan berlangsung ${days === 0 ? "hari ini" : `dalam ${days} hari`}.`, link);
-      created++;
+
+      // Notifikasi admin untuk event ≤ 3 hari (sekali per 24 jam per event).
+      if (!berlangsung && ev.startAt.getTime() - now.getTime() <= 3 * 86400_000) {
+        const link = `/admin/events/${ev.id}`;
+        const exists = await prisma.notification.findFirst({ where: { type: "EVENT_SOON", link, createdAt: { gte: new Date(now.getTime() - 86400_000) } } });
+        if (!exists) {
+          await notify("EVENT_SOON", "Event segera berlangsung", `${ev.name} akan berlangsung ${sisa.toLowerCase()}.`, link);
+          notified++;
+        }
+      }
     }
-    return { ok: true, message: created ? `${created} notifikasi event dibuat.` : "Tidak ada event baru yang mendekati tanggal pelaksanaan." };
+    return { ok: true, events: out, notified };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Gagal memeriksa event." };
+  }
+}
+
+/** Absensi QR: ubah mode (otomatis / buka / tutup). */
+export async function setCheckinModeAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const admin = await requireAction("event", "update");
+    const id = toInt(fd.get("id"));
+    const mode = str(fd.get("mode")) as CheckinMode;
+    if (!["auto", "open", "closed"].includes(mode)) throw new Error("Mode tidak valid.");
+    await setModeCheckin(id, mode);
+    await audit(admin, "CHECKIN_MODE", "event", id, null, { mode });
+    revalidatePath(`/admin/events/${id}`);
+    return { ok: true, message: "Pengaturan absensi disimpan." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Absensi QR: buat kode baru, QR lama langsung tidak berlaku. */
+export async function regenerateCheckinAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const admin = await requireAction("event", "update");
+    const id = toInt(fd.get("id"));
+    await gantiTokenCheckin(id);
+    await audit(admin, "CHECKIN_TOKEN_RESET", "event", id, null, null);
+    revalidatePath(`/admin/events/${id}`);
+    return { ok: true, message: "QR absensi baru dibuat. Cetak ulang QR-nya." };
   } catch (e) {
     return fail(e);
   }

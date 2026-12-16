@@ -10,7 +10,8 @@ import { Card, EmptyRow, LinkButton, PageHeader, StatCard, StatusBadge, Table, T
 import { FilterBar, FilterSelect, Pagination, pageOf, sp1, type SP } from "@/components/list";
 import { ActionButton, CopyButton } from "@/components/forms";
 import { centralRegistrationUrl, registrationLinkState } from "@/components/admin/EventRegistrationLink";
-import { checkUpcomingEvents, setEventStatus } from "./actions";
+import { setEventStatus } from "./actions";
+import { UpcomingEventsCheck } from "@/components/admin/UpcomingEventsCheck";
 import { requestBaseUrl } from "@/lib/app-url";
 
 export const metadata = { title: "Event" };
@@ -46,7 +47,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         subtitle="Kelola seminar, webinar, workshop, dan event lainnya."
         actions={
           <>
-            <ActionButton action={checkUpcomingEvents} label="Cek event mendekati tanggal" size="md" />
+            <UpcomingEventsCheck />
             <LinkButton href="/admin/events/kategori" variant="secondary">Kategori</LinkButton>
             {can(admin, "event", "create") && <LinkButton href="/admin/events/new"><Plus className="h-4 w-4" /> Buat Event</LinkButton>}
           </>

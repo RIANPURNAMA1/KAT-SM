@@ -3,7 +3,7 @@ import { CalendarDays, MapPin, Ticket } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { fmtDateTime, rupiah } from "@/lib/format";
 import { categoryLabels } from "@/lib/services/event-category";
-import { centralAvailable } from "@/lib/services/ticket";
+import { centralAvailable, waitlistSlot } from "@/lib/services/ticket";
 import { PublicShell } from "@/components/public/PublicShell";
 import { Alert } from "@/components/ui";
 import { fieldsOf } from "@/lib/event-form";
@@ -36,12 +36,14 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
   const quotas = validAff
     ? await prisma.ticketQuota.findMany({ where: { affiliateId: validAff.id, status: "ACTIVE", remaining: { gt: 0 }, ticketType: { eventId: event.id } } })
     : [];
-  const options = event.ticketTypes.map((t) => {
+  // Tiket member habis → tetap bisa daftar lewat link member (masuk waiting list member itu) selama masih ada slot:
+  // sisa stok pusat + sisa tiket member lain yang belum terjual − antrian waiting list.
+  const options = await Promise.all(event.ticketTypes.map(async (t) => {
     const q = quotas.find((x) => x.ticketTypeId === t.id);
     const viaAffiliate = !!q;
-    const available = viaAffiliate ? q!.remaining : centralAvailable(t);
+    const available = viaAffiliate ? q!.remaining : validAff ? await waitlistSlot(t.id, validAff.id) : centralAvailable(t);
     return { t, viaAffiliate, available, price: viaAffiliate ? q!.unitSellPrice : t.normalPrice };
-  });
+  }));
   const redirectedToCentral = !!validAff && options.some((o) => !o.viaAffiliate);
   const anyAvailable = options.some((o) => o.available > 0);
 
@@ -100,7 +102,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
             />
           )
         ) : !anyAvailable || options.length === 0 ? (
-          <Alert tone="red">Tiket belum tersedia atau sudah habis.</Alert>
+          <Alert tone="red">{validAff && options.length > 0 ? "Slot kuota sudah penuh pada event ini." : "Tiket belum tersedia atau sudah habis."}</Alert>
         ) : (
           <TicketCheckout
             options={options.map((o) => ({ id: o.t.id, name: o.t.name, price: o.price, strikePrice: o.t.strikePrice, available: o.available }))}
@@ -108,7 +110,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
             refCode={validAff?.code ?? ""}
             eventName={event.name}
             via={validAff && !redirectedToCentral ? validAff.name : undefined}
-            notice={redirectedToCentral ? "Kuota member habis, pembelian dialihkan ke pusat." : undefined}
+            notice={redirectedToCentral ? `Tiket ${validAff!.name} sedang habis. Pendaftaran Anda masuk waiting list dan tiket diterbitkan begitu tersedia.` : undefined}
           />
         )}
       </div>

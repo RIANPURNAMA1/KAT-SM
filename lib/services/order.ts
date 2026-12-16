@@ -141,7 +141,17 @@ async function activatePoolQuota(
     if (o.quantity > room) continue;
     if (o.status === "PAID") {
       const sale = await tx.ticketSale.findFirst({ where: { orderId: o.id, channel: "CENTRAL" } });
-      if (!sale) continue;
+      if (!sale) {
+        // Sudah bayar tapi belum dapat tiket (stok pusat habis saat disetujui): terbitkan dari kuota baru.
+        const ada = await tx.ticketSale.count({ where: { orderId: o.id } });
+        if (ada > 0) continue;
+        const full = await tx.order.update({
+          where: { id: o.id }, data: { affiliateId: quota.affiliateId, ticketQuotaId: quota.id, quotaReserved: true }, include: { ticketType: true },
+        });
+        await buatTiket(tx, full, "AFFILIATE", quota.id, quota.unitCost);
+        room -= o.quantity;
+        continue;
+      }
       await tx.ticketSale.update({
         where: { id: sale.id },
         data: { channel: "AFFILIATE", affiliateId: quota.affiliateId, ticketQuotaId: quota.id, costPrice: quota.unitCost, margin: (o.unitPrice - quota.unitCost) * o.quantity },
@@ -194,13 +204,37 @@ async function issueTickets(tx: Tx, orderId: number) {
     const n = await tx.$executeRaw`
       UPDATE ticket_types SET soldCentral = soldCentral + ${qty}
       WHERE id = ${order.ticketTypeId} AND stock - allocated - soldCentral >= ${qty}`;
-    if (n === 0) throw new Error("Stok tiket habis.");
+    if (n === 0) {
+      // Pembeli lewat link member: pembayaran tetap disetujui, pesanan masuk WAITING LIST member itu.
+      // Tiket terbit otomatis saat member membeli sisa tiket (lihat activatePoolQuota).
+      const waitAff = order.waitlistAffiliateId ?? (order.ticketQuotaId ? order.affiliateId : null);
+      if (waitAff) {
+        await tx.order.update({ where: { id: order.id }, data: { waitlistAffiliateId: waitAff, ticketQuotaId: null, quotaReserved: false } });
+        const aff = await tx.affiliate.findUnique({ where: { id: waitAff }, select: { name: true } });
+        await notify("TICKET_SOLD_OUT", "Pembeli masuk waiting list", `Stok tiket ${order.ticketType.name} habis. ${order.customerName} (${order.orderNo}) sudah bayar dan masuk waiting list ${aff?.name ?? "member"}.`, `/admin/tickets`, tx);
+        return;
+      }
+      throw new Error("Stok tiket pusat habis. Tambah stok tiket di menu Tiket, lalu setujui lagi.");
+    }
     const tt = await tx.ticketType.findUniqueOrThrow({ where: { id: order.ticketTypeId! } });
     if (tt.stock - tt.allocated - tt.soldCentral === 0) {
       await notify("TICKET_SOLD_OUT", "Stok tiket pusat habis", `Stok tiket ${tt.name} telah habis.`, `/admin/tickets`, tx);
     }
   }
 
+  await buatTiket(tx, order, channel, quotaId, costPrice);
+}
+
+/** Buat penjualan tiket + data peserta untuk order yang sudah lunas. */
+async function buatTiket(
+  tx: Tx,
+  order: Prisma.OrderGetPayload<{ include: { ticketType: true } }>,
+  channel: "AFFILIATE" | "CENTRAL",
+  quotaId: number | null,
+  costPrice: number,
+) {
+  if (!order.ticketType) return;
+  const qty = order.quantity;
   const margin = channel === "AFFILIATE" ? (order.unitPrice - costPrice) * qty : 0;
   const sale = await tx.ticketSale.create({
     data: {

@@ -77,9 +77,9 @@ export default async function InvoicePage({ params, searchParams }: {
         </div>
       </header>
 
-      <div className="mx-auto max-w-5xl px-4 py-8">
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
         {!dead && (
-          <ol className="mb-8 flex items-center justify-center gap-2 text-xs sm:gap-3 sm:text-sm">
+          <ol className="mb-6 flex items-center justify-center gap-2 text-xs sm:mb-8 sm:gap-3 sm:text-sm">
             {steps.map((t, i) => (
               <li key={t} className="flex items-center gap-2 sm:gap-3">
                 <span className={`grid h-7 w-7 place-items-center rounded-full text-xs font-bold ${i < stepIdx ? "bg-emerald-500 text-white" : i === stepIdx ? "bg-primary text-white" : "bg-slate-200 text-slate-500"}`}>
@@ -95,9 +95,9 @@ export default async function InvoicePage({ params, searchParams }: {
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           {/* Kiri: pembayaran */}
           <div className="space-y-5">
-            <div className={`flex items-start gap-3 rounded-lg px-5 py-4 ${view.cls}`}>
+            <div className={`flex items-start gap-3 rounded-lg px-4 py-4 sm:px-5 ${view.cls}`}>
               <Icon className="mt-0.5 h-5 w-5 shrink-0" />
-              <div>
+              <div className="min-w-0">
                 <p className="font-semibold">{view.title}</p>
                 <p className="text-sm opacity-90">{view.text}</p>
               </div>
@@ -152,20 +152,22 @@ export default async function InvoicePage({ params, searchParams }: {
                   <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-800"><Landmark className="h-4 w-4 text-primary" /> Transfer bank manual</div>
                   <ul className="mt-3 space-y-3">
                     {banks.map((b, i) => (
-                      <li key={i} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-slate-200 p-4">
-                        <BankLogo bank={b.bank} />
-                        <div className="min-w-0 flex-1">
-                          <p className="font-mono text-lg font-bold tracking-wide text-slate-900">{b.number || "-"}</p>
-                          {b.holder && <p className="text-xs text-slate-500">a.n. {b.holder}</p>}
+                      <li key={i} className="rounded-lg border border-slate-200 p-4 sm:flex sm:items-center sm:gap-4">
+                        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+                          <BankLogo bank={b.bank} />
+                          <div className="min-w-0 flex-1">
+                            <p className="break-all font-mono text-lg font-bold tracking-wide text-slate-900">{b.number || "-"}</p>
+                            {b.holder && <p className="truncate text-xs text-slate-500">a.n. {b.holder}</p>}
+                          </div>
                         </div>
-                        {b.number && <CopyChip text={b.number.replace(/\D/g, "")} label="Salin no. rek" />}
+                        {b.number && <div className="mt-3 sm:mt-0"><CopyChip text={b.number.replace(/\D/g, "")} label="Salin no. rek" /></div>}
                       </li>
                     ))}
                     {banks.length === 0 && <li className="rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-500">Rekening belum diatur. Hubungi admin.</li>}
                   </ul>
 
-                  <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-4 py-3">
-                    <div>
+                  <div className="mt-4 flex flex-col gap-3 rounded-lg bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
                       <p className="text-xs text-slate-500">Nominal transfer{order.kodeUnik > 0 ? " (wajib persis, termasuk kode unik)" : ""}</p>
                       <p className="text-lg font-bold text-primary">
                         {order.kodeUnik > 0 && order.totalAmount % 1000 === 0

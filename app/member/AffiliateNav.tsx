@@ -272,7 +272,6 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
           <p className="truncate text-[15px] font-semibold text-white">{name}</p>
           <p className="truncate font-mono text-[10.5px] text-white/75">{enagic}</p>
         </div>
-        {code && <span className="hidden rounded-full border border-white/25 bg-white/15 px-2.5 py-1 font-mono text-[11px] text-white min-[380px]:block">{code}</span>}
         <ThemeToggle className="!h-10 !w-10 !border !border-white/25 !bg-white/10 !text-white hover:!bg-white/20" />
         <NotificationBell storageKey={notifKey} />
         <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/25 bg-white/10 text-white active:scale-95" onClick={() => setDrawer(true)} aria-label="Menu">

@@ -9,6 +9,7 @@ import { Pagination, Tabs, pageOf, sp1, type SP } from "@/components/list";
 import { ActionButton, ActionForm, CopyButton, SubmitButton } from "@/components/forms";
 import { approveClaim, rejectClaim, requestQuota, runExpireQuotas, saveTicketType, submitClaim, toggleTicketType } from "./actions";
 import { TicketTypeModal } from "./TicketTypeModal";
+import { stokLabel } from "@/lib/ticket-stock";
 
 export const metadata = { title: "Tiket" };
 
@@ -95,10 +96,10 @@ async function TypesTab({ admin, eventId, events }: { admin: CurrentAdmin; event
               <Td><p className="font-semibold text-slate-800">{t.name}</p><Link href={`/admin/events/${t.eventId}`} className="text-xs text-slate-400 hover:text-brand-600">{t.event.name}</Link></Td>
               <Td>{rupiah(t.normalPrice)}</Td>
               <Td>{rupiah(t.affiliatePrice)}</Td>
-              <Td>{number(t.stock)}</Td>
+              <Td>{stokLabel(t.stock)}</Td>
               <Td>{number(t.allocated)}</Td>
               <Td>{number(t.soldCentral)}</Td>
-              <Td className="font-semibold">{number(centralAvailable(t))}</Td>
+              <Td className="font-semibold">{stokLabel(centralAvailable(t))}</Td>
               <Td><StatusBadge status={t.isActive ? "ACTIVE" : "INACTIVE"} label={t.isActive ? "Aktif" : "Nonaktif"} /></Td>
               <Td className="text-right">
                 {can(admin, "ticket", "update") && (
@@ -341,7 +342,7 @@ async function ReportTab({ eventId }: { eventId?: number }) {
           {rows.map((r) => (
             <tr key={r.type.id}>
               <Td><p className="font-medium text-slate-800">{r.type.name}</p><p className="text-xs text-slate-400">{r.type.event.name}</p></Td>
-              <Td>{number(r.type.stock)}</Td>
+              <Td>{stokLabel(r.type.stock)}</Td>
               <Td>{number(r.type.allocated)}</Td>
               <Td>{number(r.soldCentral)}</Td>
               <Td>{number(r.soldAffiliate)}</Td>
@@ -353,7 +354,7 @@ async function ReportTab({ eventId }: { eventId?: number }) {
           ))}
           {rows.length > 0 && (
             <tr className="bg-slate-50 font-semibold">
-              <Td>Total</Td><Td>{number(sum.stock)}</Td><Td /><Td>{number(sum.cen)}</Td><Td>{number(sum.aff)}</Td><Td /><Td /><Td>{rupiah(sum.rev)}</Td><Td>{rupiah(sum.margin)}</Td>
+              <Td>Total</Td><Td>{stokLabel(sum.stock)}</Td><Td /><Td>{number(sum.cen)}</Td><Td>{number(sum.aff)}</Td><Td /><Td /><Td>{rupiah(sum.rev)}</Td><Td>{rupiah(sum.margin)}</Td>
             </tr>
           )}
         </tbody>

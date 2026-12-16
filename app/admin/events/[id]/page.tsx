@@ -10,6 +10,8 @@ import { Card, CardHeader, DescList, EmptyRow, Field, Input, LinkButton, PageHea
 import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
 import { deleteEvent, setEventStatus } from "../actions";
 import { EventRegistrationLink } from "@/components/admin/EventRegistrationLink";
+import { EventCheckinCard } from "@/components/admin/EventCheckinCard";
+import { stokLabel } from "@/lib/ticket-stock";
 
 export const metadata = { title: "Detail Event" };
 
@@ -89,6 +91,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
 
         <div className="space-y-5">
           <EventRegistrationLink event={event} />
+          <EventCheckinCard eventId={event.id} canUpdate={canUpdate} />
           <Card>
             <CardHeader title="Jenis Tiket" action={<Link href={`/admin/tickets?event=${event.id}`} className="text-xs font-semibold text-brand-600">Kelola →</Link>} />
             <div className="space-y-2 p-5">
@@ -97,7 +100,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                 <div key={t.id} className="rounded-md border border-slate-100 p-3 text-sm">
                   <div className="flex justify-between font-semibold text-slate-800"><span>{t.name}</span><span>{rupiah(t.normalPrice)}</span></div>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    Harga affiliate {rupiah(t.affiliatePrice)} · Stok {number(t.stock)} · Dialokasikan {number(t.allocated)} · Terjual pusat {number(t.soldCentral)}
+                    Harga affiliate {rupiah(t.affiliatePrice)} · Stok {stokLabel(t.stock)} · Dialokasikan {number(t.allocated)} · Terjual pusat {number(t.soldCentral)}
                   </p>
                 </div>
               ))}

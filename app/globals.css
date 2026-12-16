@@ -492,3 +492,10 @@ html.app-dark .logo-grad-card .bg-emerald-200 { background-color: #a7f3d0 !impor
 /* Halaman tiket: setelah pendaftaran berhasil, kartu info event (gambar, judul, jadwal) disembunyikan —
    yang tampil hanya kartu "Pendaftaran berhasil!". */
 :has(> [data-event-head]):has([data-ticket-done]) > [data-event-head] { display: none; }
+
+/* Absensi event (/absen/[token]) */
+@keyframes absen-pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes absen-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.absen-pop { animation: absen-pop .5s cubic-bezier(.22, 1, .36, 1) both; }
+.absen-in { animation: absen-in .35s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .absen-pop, .absen-in { animation: none; } }
