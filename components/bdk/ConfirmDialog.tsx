@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AlertTriangle, Loader2, ShieldCheck, ShieldOff, Trash2, type LucideIcon } from "lucide-react";
 
 type Tone = "danger" | "success" | "warn";
@@ -70,9 +71,10 @@ export default function ConfirmDialog({
     return () => document.removeEventListener("keydown", onKey);
   }, [open, loading, onCancel]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  // Dirender ke <body> lewat portal agar overlay selalu menutup penuh layar (tidak terjebak transform/filter pembungkus).
+  return createPortal(
     <div
       role="alertdialog"
       aria-modal="true"
@@ -118,6 +120,7 @@ export default function ConfirmDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
