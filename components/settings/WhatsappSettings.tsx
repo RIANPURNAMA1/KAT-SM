@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Send, Smartphone } from "lucide-react";
 import { Card, CardBody, CardHeader, Field, Textarea } from "@/components/ui";
-import { AFF_EVENT_INFO, WA_DEFAULTS, type AffEvent } from "@/lib/notif-template";
+import { AFF_EVENT_INFO, MEMBER_EVENT_INFO, MEMBER_WA_DEFAULTS, WA_DEFAULTS, type AffEvent, type MemberLeadEvent } from "@/lib/notif-template";
 import { cn } from "@/lib/utils";
 
 type WaStatus = "disconnected" | "connecting" | "qr" | "connected";
-type Msgs = Record<AffEvent | "adminNew", string>;
+type Msgs = Record<AffEvent | "adminNew" | MemberLeadEvent, string>;
+const DEFAULTS: Msgs = { ...WA_DEFAULTS, ...MEMBER_WA_DEFAULTS };
 type Resp = {
   status: WaStatus; qr: string | null; number: string | null; connectedAt: string | null; lastError: string | null; hasSession: boolean;
-  settings: { enabled: boolean; numbers: string[]; messages: Msgs };
+  settings: { enabled: boolean; numbers: string[]; memberNotif: boolean; messages: Msgs };
 };
 type Msg = { type: "success" | "error"; text: string };
 
@@ -26,7 +27,8 @@ export function WhatsappSettings({ editable }: { editable: boolean }) {
   const [message, setMessage] = useState<Msg | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [numbersText, setNumbersText] = useState("");
-  const [msgs, setMsgs] = useState<Msgs>({ ...WA_DEFAULTS });
+  const [msgs, setMsgs] = useState<Msgs>({ ...DEFAULTS });
+  const [memberNotif, setMemberNotif] = useState(true);
   const [testNumber, setTestNumber] = useState("");
   const init = useRef(false);
 
@@ -38,7 +40,7 @@ export function WhatsappSettings({ editable }: { editable: boolean }) {
       setWa(json); setLoadError("");
       if (!init.current) { // isi form dari server sekali saja agar ketikan tidak tertimpa polling
         init.current = true;
-        setEnabled(json.settings.enabled); setNumbersText(json.settings.numbers.join("\n")); setMsgs(json.settings.messages);
+        setEnabled(json.settings.enabled); setNumbersText(json.settings.numbers.join("\n")); setMsgs(json.settings.messages); setMemberNotif(json.settings.memberNotif);
       }
     } catch (e) { setLoadError(e instanceof Error ? e.message : "Gagal memuat status."); }
   }, []);
@@ -70,7 +72,7 @@ export function WhatsappSettings({ editable }: { editable: boolean }) {
   }
   async function save() {
     setMessage(null); setBusy("save");
-    try { await call("PUT", { enabled, numbers: numbers(), messages: msgs }); setMessage({ type: "success", text: "Pengaturan notifikasi disimpan." }); await refresh(); }
+    try { await call("PUT", { enabled, numbers: numbers(), memberNotif, messages: msgs }); setMessage({ type: "success", text: "Pengaturan notifikasi disimpan." }); await refresh(); }
     catch (e) { setMessage({ type: "error", text: e instanceof Error ? e.message : "Gagal menyimpan." }); }
     finally { setBusy(null); }
   }
@@ -82,6 +84,7 @@ export function WhatsappSettings({ editable }: { editable: boolean }) {
   }
 
   const events = Object.keys(AFF_EVENT_INFO) as AffEvent[];
+  const memberEvents = Object.keys(MEMBER_EVENT_INFO) as MemberLeadEvent[];
   return (
     <div className="space-y-5">
       {loadError && <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{loadError}</div>}
@@ -156,6 +159,34 @@ export function WhatsappSettings({ editable }: { editable: boolean }) {
                   {["{nama}", "{whatsapp}", "{email}", "{link_admin}"].map((v) => <code key={v} className="rounded bg-white px-1 text-primary">{v}</code>)}
                   <button type="button" onClick={() => setMsgs((m) => ({ ...m, adminNew: WA_DEFAULTS.adminNew }))} className="ml-auto font-medium text-primary hover:underline">Pakai bawaan</button>
                 </div>
+              </div>
+            </div>
+
+            {/* Notifikasi pendaftar ke member pemilik link */}
+            <div className="space-y-4 border-t border-slate-100 pt-4">
+              <div>
+                <p className="text-sm font-semibold text-slate-900">Notifikasi pendaftar ke member</p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Member dikabari lewat WhatsApp setiap ada yang mendaftar program, event, atau memesan tiket lewat link promosinya.
+                  Member bisa mematikannya sendiri di halaman Profil.
+                </p>
+              </div>
+              <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                <input type="checkbox" checked={memberNotif} onChange={(e) => setMemberNotif(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />
+                Kirim notifikasi pendaftar ke member
+              </label>
+              <div className={cn("space-y-4", !memberNotif && "pointer-events-none opacity-50")}>
+                {memberEvents.map((e) => (
+                  <div key={e} className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3.5">
+                    <p className="text-sm font-semibold text-ink">{MEMBER_EVENT_INFO[e].judul} <span className="font-normal text-slate-400">· ke member</span></p>
+                    <p className="mb-2 text-xs text-slate-500">{MEMBER_EVENT_INFO[e].kapan}</p>
+                    <Textarea value={msgs[e]} onChange={(ev) => setMsgs((m) => ({ ...m, [e]: ev.target.value }))} maxLength={2000} className="min-h-[150px]" />
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                      {MEMBER_EVENT_INFO[e].vars.map((v) => <span key={v.kode}><code className="rounded bg-white px-1 text-primary">{v.kode}</code> {v.arti}</span>)}
+                      <button type="button" onClick={() => setMsgs((m) => ({ ...m, [e]: MEMBER_WA_DEFAULTS[e] }))} className="ml-auto font-medium text-primary hover:underline">Pakai bawaan</button>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </fieldset>

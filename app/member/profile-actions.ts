@@ -83,3 +83,22 @@ export async function removeAffiliatePhoto(_: ActionState): Promise<ActionState>
     return { ok: true, message: "Foto profil dihapus." };
   } catch (e) { return fail(e); }
 }
+
+const JENIS_NOTIF = ["memberLead", "memberEvent", "memberTiketOrder", "memberTiketLunas"] as const;
+
+/**
+ * Pengaturan notifikasi WhatsApp pendaftar milik member:
+ * `aktif` = saklar utama, `nonaktif` = jenis yang dimatikan (program / event / tiket dipesan / tiket lunas).
+ */
+export async function simpanNotifPendaftar(input: { aktif: boolean; nonaktif: string[] }): Promise<ActionState> {
+  try {
+    const aff = await me();
+    const nonaktif = JENIS_NOTIF.filter((j) => Array.isArray(input.nonaktif) && input.nonaktif.includes(j));
+    await prisma.affiliate.update({
+      where: { id: aff.id },
+      data: { waNotifPendaftar: input.aktif === true, waNotifNonaktif: nonaktif.length ? nonaktif.join(",") : null },
+    });
+    revalidatePath("/member/pengaturan");
+    return { ok: true, message: "Pengaturan notifikasi disimpan." };
+  } catch (e) { return fail(e); }
+}

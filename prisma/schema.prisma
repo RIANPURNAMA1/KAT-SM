@@ -158,6 +158,10 @@ model Affiliate {
   payoutAccount  String?         @db.VarChar(50) // nomor rekening / nomor e-wallet
   payoutName     String?         @db.VarChar(120) // nama pemilik rekening
   agreedTerms    Boolean         @default(false)
+  // Kabari member lewat WhatsApp tiap ada pendaftar dari link-nya (program, event, tiket). Bisa dimatikan member.
+  waNotifPendaftar Boolean       @default(true)
+  // Jenis notifikasi pendaftar yang dimatikan member (dipisah koma, mis. "memberTiketOrder"). Kosong = semua aktif.
+  waNotifNonaktif  String?       @db.VarChar(120)
   status         AffiliateStatus @default(PENDING)
   statusReason   String?         @db.VarChar(500)
   reviewedById   Int?

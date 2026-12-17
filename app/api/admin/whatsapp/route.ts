@@ -3,7 +3,7 @@ import { can, getCurrentAdmin } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { disconnectWhatsApp, getWaSnapshot, hasSavedSession, sendWaText, startWhatsApp } from "@/lib/whatsapp";
 import { MAKS_PESAN_WA, TEST_MESSAGE, getWaSettings, parseNumbers, saveWaSettings } from "@/lib/wa-notif";
-import { AFF_EVENT_INFO } from "@/lib/notif-template";
+import { AFF_EVENT_INFO, MEMBER_EVENT_INFO } from "@/lib/notif-template";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -75,14 +75,19 @@ export async function PUT(req: NextRequest) {
     const enabled = Boolean(body.enabled);
     const cur = await getWaSettings();
     const messages = { ...cur.messages };
-    for (const k of [...(Object.keys(AFF_EVENT_INFO) as (keyof typeof messages)[]), "adminNew" as const]) {
+    const memberNotif = body.memberNotif === undefined ? cur.memberNotif : Boolean(body.memberNotif);
+    for (const k of [
+      ...(Object.keys(AFF_EVENT_INFO) as (keyof typeof messages)[]),
+      "adminNew" as const,
+      ...(Object.keys(MEMBER_EVENT_INFO) as (keyof typeof messages)[]),
+    ]) {
       if (typeof body.messages?.[k] === "string") messages[k] = body.messages[k].trim();
       if (messages[k].length > MAKS_PESAN_WA) return fail(`Setiap pesan maksimal ${MAKS_PESAN_WA} karakter.`);
     }
     if (numbers.length > 5) return fail("Maksimal 5 nomor admin.");
     if (enabled && getWaSnapshot().status !== "connected") return fail("Hubungkan WhatsApp terlebih dahulu sebelum mengaktifkan notifikasi.");
-    await saveWaSettings({ enabled, numbers, messages });
-    await audit(g.admin!, "SETTING_CHANGED", "setting", "wa_notif", { enabled: cur.enabled, numbers: cur.numbers }, { enabled, numbers });
+    await saveWaSettings({ enabled, numbers, memberNotif, messages });
+    await audit(g.admin!, "SETTING_CHANGED", "setting", "wa_notif", { enabled: cur.enabled, numbers: cur.numbers, memberNotif: cur.memberNotif }, { enabled, numbers, memberNotif });
     return NextResponse.json({ success: true, settings: await getWaSettings() });
   } catch (e) {
     console.error("PUT /api/admin/whatsapp:", e);

@@ -151,6 +151,10 @@ export async function createTicketOrder(input: PublicTicketInput) {
       customerExtra: input.extra?.length ? input.extra : undefined,
     },
   });
+  // Kabari member pemilik link: ada pesanan tiket baru (menunggu pembayaran).
+  if (order.affiliateId ?? order.waitlistAffiliateId) {
+    void import("../member-wa").then((m) => m.kabariTiketOrder(order.id)).catch(() => {});
+  }
   return { order, redirectedToCentral };
 }
 

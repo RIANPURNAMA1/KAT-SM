@@ -37,6 +37,10 @@ export async function markOrderPaid(tx: Tx, orderId: number, actor: Actor) {
   const paid = await tx.order.update({ where: { id: orderId }, data: { status: "PAID", paidAt: now } });
   // Kabari admin setelah transaksi selesai; fungsi memastikan order memang PAID dan hanya mengirim sekali.
   setTimeout(() => { void import("../order-notif").then((m) => m.notifyAdminPaid(orderId)).catch(() => {}); }, 4000);
+  // Tiket lunas: kabari member pemilik link (dibaca ulang setelah transaksi; pemilik bisa berubah dari waiting list).
+  if (order.type === "TICKET") {
+    setTimeout(() => { void import("../member-wa").then((m) => m.kabariTiketLunas(orderId)).catch(() => {}); }, 5000);
+  }
 
   if (order.type === "PRODUCT") {
     await tx.order.update({ where: { id: orderId }, data: { joinedProgramAt: now } });

@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/db";
 import { getWaSnapshot, normalizeNumber, sendWaText } from "@/lib/whatsapp";
-import { AFF_EVENT_INFO, MAKS_PESAN, WA_DEFAULTS, isiTemplate, type AffEvent } from "@/lib/notif-template";
+import {
+  AFF_EVENT_INFO, MAKS_PESAN, MEMBER_WA_DEFAULTS, WA_DEFAULTS, isiTemplate, type AffEvent, type MemberLeadEvent,
+} from "@/lib/notif-template";
 
 /** Notifikasi WhatsApp platform KAT SM; pengaturan disimpan di tabel `settings`. */
 
@@ -8,7 +10,12 @@ const KEY = {
   enabled: "wa_notif_enabled",
   numbers: "wa_notif_numbers", // nomor admin yang dikabari tiap ada pendaftar affiliate baru
   registered: "wa_msg_registered", approved: "wa_msg_approved", rejected: "wa_msg_rejected", adminNew: "wa_msg_admin_new",
+  // Kabar ke member saat ada pendaftar lewat link-nya (saklar global; member juga bisa mematikan sendiri).
+  memberNotif: "wa_member_notif_enabled",
+  memberLead: "wa_msg_member_lead", memberEvent: "wa_msg_member_event",
+  memberTiketOrder: "wa_msg_member_tiket_order", memberTiketLunas: "wa_msg_member_tiket_lunas",
 } as const;
+const MEMBER_KEYS = Object.keys(MEMBER_WA_DEFAULTS) as MemberLeadEvent[];
 const ALL = Object.values(KEY);
 export const TEST_MESSAGE = "Ini pesan uji dari KAT SM. Jika Anda menerima pesan ini, notifikasi WhatsApp sudah terhubung dengan benar. ✅";
 export const MAKS_PESAN_WA = MAKS_PESAN;
@@ -16,7 +23,9 @@ export const MAKS_PESAN_WA = MAKS_PESAN;
 export type WaSettings = {
   enabled: boolean;
   numbers: string[];
-  messages: Record<AffEvent | "adminNew", string>;
+  /** Notifikasi pendaftar ke member (bawaan aktif). */
+  memberNotif: boolean;
+  messages: Record<AffEvent | "adminNew" | MemberLeadEvent, string>;
 };
 
 const appUrl = () => (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3100").replace(/\/+$/, "");
@@ -37,7 +46,9 @@ export async function getWaSettings(): Promise<WaSettings> {
   return {
     enabled: m.get(KEY.enabled) === "1",
     numbers: parseNumbers(m.get(KEY.numbers) ?? ""),
+    memberNotif: m.get(KEY.memberNotif) !== "0",
     messages: {
+      ...(Object.fromEntries(MEMBER_KEYS.map((k) => [k, m.get(KEY[k]) || MEMBER_WA_DEFAULTS[k]])) as Record<MemberLeadEvent, string>),
       registered: m.get(KEY.registered) || WA_DEFAULTS.registered,
       approved: m.get(KEY.approved) || WA_DEFAULTS.approved,
       rejected: m.get(KEY.rejected) || WA_DEFAULTS.rejected,
@@ -51,6 +62,8 @@ export async function saveWaSettings(s: WaSettings) {
     [KEY.enabled, s.enabled ? "1" : "0"], [KEY.numbers, s.numbers.join("\n")],
     [KEY.registered, s.messages.registered.trim().slice(0, MAKS_PESAN)], [KEY.approved, s.messages.approved.trim().slice(0, MAKS_PESAN)],
     [KEY.rejected, s.messages.rejected.trim().slice(0, MAKS_PESAN)], [KEY.adminNew, s.messages.adminNew.trim().slice(0, MAKS_PESAN)],
+    [KEY.memberNotif, s.memberNotif ? "1" : "0"],
+    ...MEMBER_KEYS.map((k): [string, string] => [KEY[k], s.messages[k].trim().slice(0, MAKS_PESAN)]),
   ];
   await prisma.$transaction(entries.map(([key, value]) => prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } })));
 }

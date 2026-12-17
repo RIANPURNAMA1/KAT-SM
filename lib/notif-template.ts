@@ -42,6 +42,53 @@ export const WA_DEFAULTS: Record<AffEvent | "adminNew", string> = {
   adminNew: "*Pendaftaran affiliate baru*\n\nNama: {nama}\nWhatsApp: {whatsapp}\nEmail: {email}\n\nVerifikasi di: {link_admin}",
 };
 
+/** Notifikasi WhatsApp ke member saat ada pendaftar lewat link promosinya. */
+export type MemberLeadEvent = "memberLead" | "memberEvent" | "memberTiketOrder" | "memberTiketLunas";
+
+const V_PENDAFTAR = [
+  { kode: "{nama_member}", arti: "Nama member" },
+  { kode: "{nama}", arti: "Nama pendaftar" },
+  { kode: "{whatsapp}", arti: "WhatsApp pendaftar" },
+  { kode: "{email}", arti: "Email pendaftar" },
+];
+const V_EVENT = [{ kode: "{event}", arti: "Nama event" }, { kode: "{jadwal}", arti: "Tanggal & jam event" }];
+const V_TIKET = [{ kode: "{tiket}", arti: "Jenis tiket" }, { kode: "{invoice}", arti: "Nomor invoice" }, { kode: "{total}", arti: "Total bayar" }];
+const V_LINK = { kode: "{link_portal}", arti: "Link portal member" };
+
+export const MEMBER_EVENT_INFO: Record<MemberLeadEvent, { judul: string; kapan: string; vars: { kode: string; arti: string }[] }> = {
+  memberLead: {
+    judul: "Pendaftar program baru",
+    kapan: "Dikirim ke member saat ada yang mendaftar program (mis. Bisnis di Korea) lewat link-nya.",
+    vars: [...V_PENDAFTAR, { kode: "{kota}", arti: "Kota pendaftar" }, { kode: "{program}", arti: "Nama program" }, V_LINK],
+  },
+  memberEvent: {
+    judul: "Pendaftar event gratis",
+    kapan: "Dikirim ke member saat ada yang mendaftar event gratis lewat link-nya.",
+    vars: [...V_PENDAFTAR, ...V_EVENT, V_LINK],
+  },
+  memberTiketOrder: {
+    judul: "Pesanan tiket baru (belum bayar)",
+    kapan: "Dikirim ke member saat ada yang memesan tiket event berbayar lewat link-nya.",
+    vars: [...V_PENDAFTAR, ...V_EVENT, ...V_TIKET, V_LINK],
+  },
+  memberTiketLunas: {
+    judul: "Tiket lunas",
+    kapan: "Dikirim ke member saat pesanan tiket dari link-nya sudah dibayar lunas.",
+    vars: [...V_PENDAFTAR, ...V_EVENT, ...V_TIKET, V_LINK],
+  },
+};
+
+export const MEMBER_WA_DEFAULTS: Record<MemberLeadEvent, string> = {
+  memberLead:
+    "*Pendaftar baru lewat link Anda* 🎉\n\nHalo {nama_member}, ada yang baru mendaftar program *{program}*.\n\nNama: {nama}\nWhatsApp: {whatsapp}\nEmail: {email}\nKota: {kota}\n\nSegera follow up ya. Detail di portal:\n{link_portal}",
+  memberEvent:
+    "*Pendaftar event baru* 🎉\n\nHalo {nama_member}, ada yang mendaftar *{event}* ({jadwal}) lewat link Anda.\n\nNama: {nama}\nWhatsApp: {whatsapp}\nEmail: {email}\n\nDetail peserta:\n{link_portal}",
+  memberTiketOrder:
+    "*Pesanan tiket baru* 🎟️\n\nHalo {nama_member}, ada yang memesan tiket *{event}* ({jadwal}) lewat link Anda. Status: *menunggu pembayaran*.\n\nNama: {nama}\nWhatsApp: {whatsapp}\nEmail: {email}\nTiket: {tiket}\nInvoice: {invoice}\nTotal: {total}\n\nBantu ingatkan pembayarannya ya. Detail:\n{link_portal}",
+  memberTiketLunas:
+    "*Tiket lunas* ✅\n\nHalo {nama_member}, pesanan tiket *{event}* ({jadwal}) dari link Anda sudah dibayar.\n\nNama: {nama}\nWhatsApp: {whatsapp}\nTiket: {tiket}\nInvoice: {invoice}\nTotal: {total}\n\nDetail:\n{link_portal}",
+};
+
 export const MAKS_PESAN = 2000;
 
 /** Ganti {variabel} pada template; variabel tak dikenal dibiarkan kosong. */

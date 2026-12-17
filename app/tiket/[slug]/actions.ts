@@ -91,13 +91,13 @@ export async function registerFreeEvent(_: ActionState, fd: FormData): Promise<A
     const aff = ref ? await prisma.affiliate.findUnique({ where: { code: normalizeAffiliateCode(ref) }, select: { id: true, status: true } }) : null;
 
     // Kunci baris event agar cek duplikat & kapasitas + insert atomik (aman dari pendaftaran bersamaan).
-    await prisma.$transaction(async (tx) => {
+    const peserta = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM events WHERE id = ${ev.id} FOR UPDATE`;
       const active = { eventId: ev.id, status: { not: "CANCELLED" } };
       if (await tx.eventParticipant.findFirst({ where: { ...active, whatsapp: d.whatsapp }, select: { id: true } })) throw bad("Nomor WhatsApp ini sudah terdaftar di event ini.");
       if (d.email && (await tx.eventParticipant.findFirst({ where: { ...active, email: d.email }, select: { id: true } }))) throw bad("Email ini sudah terdaftar di event ini.");
       if (ev.capacity > 0 && (await tx.eventParticipant.count({ where: active })) >= ev.capacity) throw bad("Maaf, kuota peserta event sudah penuh.");
-      await tx.eventParticipant.create({
+      return tx.eventParticipant.create({
         data: {
           eventId: ev.id,
           name: d.name,
@@ -114,6 +114,10 @@ export async function registerFreeEvent(_: ActionState, fd: FormData): Promise<A
         },
       });
     });
+    // Kabari member pemilik link lewat WhatsApp (tidak menahan respons).
+    if (peserta.affiliateId) {
+      void import("@/lib/member-wa").then((m) => m.kabariPesertaEvent(peserta.id)).catch(() => {});
+    }
     return { ok: true, message: "Pendaftaran berhasil." };
   } catch (e) {
     return publicFail(e);

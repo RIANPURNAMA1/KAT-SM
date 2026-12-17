@@ -19,6 +19,7 @@ export const FEATURES: F[] = [
   { label: "Link Promosi Saya", href: "/member/program", hint: "Salin link per program/event", keys: "link referral salin utm" },
   { label: "Saldo", href: "/member", hint: "Saldo iklan & event", keys: "komisi margin uang" },
   { label: "Profil Saya", href: "/member/profil", hint: "Foto, data, ganti password", keys: "akun password foto" },
+  { label: "Pengaturan", href: "/member/pengaturan", hint: "Notifikasi WhatsApp pendaftar", keys: "setting setelan notifikasi whatsapp wa pemberitahuan" },
   { label: "Bantuan", href: "/member/bantuan", hint: "Penjelasan semua fitur", keys: "help panduan faq tanya" },
 ];
 

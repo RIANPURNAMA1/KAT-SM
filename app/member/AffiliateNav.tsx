@@ -4,7 +4,7 @@ import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Briefcase, MessageCircle, CalendarDays, ChevronDown, FileText, FolderOpen, HelpCircle, Home, LayoutGrid, LogOut, Menu, Sparkles, Trophy, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Briefcase, MessageCircle, CalendarDays, ChevronDown, FileText, FolderOpen, HelpCircle, Home, LayoutGrid, LogOut, Menu, Settings, Sparkles, Trophy, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/shell/BrandLogo";
 import { cn } from "@/lib/utils";
 import { ComingSoonDialog } from "@/components/affiliate/ComingSoonDialog";
@@ -25,6 +25,7 @@ const ITEMS: Item[] = [
   { href: "/member/laporan-iklan", label: "Ads Report", icon: BarChart3, soon: true },
   { href: "/member/program", label: "Program", icon: Briefcase },
   { href: "/member/profil", label: "Profil Saya", icon: UserRound },
+  { href: "/member/pengaturan", label: "Pengaturan", icon: Settings },
   { href: "/member/bantuan", label: "Bantuan", icon: HelpCircle },
 ];
 

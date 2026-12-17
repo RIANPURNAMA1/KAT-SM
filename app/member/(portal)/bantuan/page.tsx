@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, Briefcase, CalendarDays, ChevronDown, GraduationCap, LayoutGrid, Link2, UserRound, Wallet, Wrench, type LucideIcon } from "lucide-react";
+import { BarChart3, Briefcase, CalendarDays, ChevronDown, GraduationCap, LayoutGrid, Link2, Settings, UserRound, Wallet, Wrench, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui";
 
 export const metadata = { title: "Bantuan" };
@@ -82,6 +82,15 @@ const GUIDES: { icon: LucideIcon; tone: string; title: string; href: string; int
     steps: [
       "Unggah foto profil, perbarui data pribadi, dan ganti password.",
       "Foto profil tampil di pojok atas dan menjadi tombol cepat menuju halaman ini.",
+    ],
+  },
+  {
+    icon: Settings, tone: "bg-slate-100 text-slate-600", title: "Pengaturan", href: "/member/pengaturan",
+    intro: "Atur notifikasi WhatsApp pendaftar.",
+    steps: [
+      "Secara bawaan Anda dikabari lewat WhatsApp setiap ada yang mendaftar program, event, atau memesan tiket lewat link Anda.",
+      "Matikan saklar utama untuk berhenti menerima semua notifikasi, atau matikan per jenis (program, event gratis, pesanan tiket, tiket lunas).",
+      "Notifikasi dikirim ke nomor WhatsApp di Profil Saya.",
     ],
   },
 ];

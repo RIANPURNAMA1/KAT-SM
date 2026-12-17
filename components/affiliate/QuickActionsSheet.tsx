@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronRight, Copy, HelpCircle, Link2, MoreVertical, Share2, UserRound, X, type LucideIcon } from "lucide-react";
+import { Check, ChevronRight, Copy, HelpCircle, Link2, MoreVertical, Settings, Share2, UserRound, X, type LucideIcon } from "lucide-react";
 
 /** Tombol ⋮ di hero dashboard mobile: membuka lembar aksi cepat dari bawah (bagikan link, salin kode, profil, bantuan). */
 export function QuickActionsSheet({ code, sharePath, shareLabel }: { code: string | null; sharePath: string | null; shareLabel?: string }) {
@@ -88,6 +88,11 @@ export function QuickActionsSheet({ code, sharePath, shareLabel }: { code: strin
               <Link href="/member/profil" onClick={() => setOpen(false)} className={row}>
                 <Icon icon={UserRound} tone="bg-emerald-50 text-emerald-600" />
                 <Text title="Profil saya" sub="Foto, data diri, ganti password" />
+                <ChevronRight className="h-4 w-4 text-slate-300" />
+              </Link>
+              <Link href="/member/pengaturan" onClick={() => setOpen(false)} className={row}>
+                <Icon icon={Settings} tone="bg-slate-100 text-slate-600" />
+                <Text title="Pengaturan" sub="Notifikasi WhatsApp pendaftar" />
                 <ChevronRight className="h-4 w-4 text-slate-300" />
               </Link>
               <Link href="/member/bantuan" onClick={() => setOpen(false)} className={row}>

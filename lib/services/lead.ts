@@ -34,7 +34,7 @@ export async function registerLead(input: RegistrationInput) {
   const byLink = input.attributionMode === "REGISTRATION_LINK";
   const attribution = await resolveAttribution(product.id, input.visitorId ?? null, input.referralCode, input.attributionMode);
 
-  return prisma.$transaction(async (tx) => {
+  const hasil = await prisma.$transaction(async (tx) => {
     let lead = await tx.lead.findUnique({ where: { productId_whatsapp: { productId: product.id, whatsapp: wa } } });
     let isNew = false;
     if (!lead) {
@@ -76,6 +76,7 @@ export async function registerLead(input: RegistrationInput) {
     }
 
     let order = null;
+    let orderBaru = false;
     if (input.createOrder !== false) {
       // Jangan buat order ganda bila masih ada order aktif yang belum lunas.
       order = input.externalRef
@@ -104,11 +105,20 @@ export async function registerLead(input: RegistrationInput) {
             externalRef: input.externalRef ?? null,
           },
         });
+        orderBaru = true;
         await tx.leadActivity.create({ data: { leadId: lead.id, type: "ORDER", note: `Order ${order.orderNo} dibuat (Rp${order.totalAmount.toLocaleString("id-ID")}).`, actorName: "SYSTEM" } });
       }
     }
-    return { lead, order, isNew };
+    return { lead, order, isNew, orderBaru };
   });
+
+  // Kabari member pemilik link lewat WhatsApp (setelah transaksi selesai; tidak menahan respons).
+  // Penerima = pemilik order (mode link pendaftaran bisa berbeda dari pemilik lead), selain itu pemilik lead.
+  const penerima = hasil.order?.affiliateId ?? hasil.lead.affiliateId;
+  if (penerima && (hasil.isNew || hasil.orderBaru)) {
+    void import("../member-wa").then((m) => m.kabariLeadBaru(hasil.lead.id, penerima)).catch(() => {});
+  }
+  return { lead: hasil.lead, order: hasil.order, isNew: hasil.isNew };
 }
 
 export const FOLLOW_UP_LABEL: Record<string, string> = {
