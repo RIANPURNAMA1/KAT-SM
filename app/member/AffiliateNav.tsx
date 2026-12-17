@@ -9,7 +9,6 @@ import { BrandLogo } from "@/components/shell/BrandLogo";
 import { cn } from "@/lib/utils";
 import { ComingSoonDialog } from "@/components/affiliate/ComingSoonDialog";
 import { NotificationBell } from "@/components/affiliate/NotificationBell";
-import { LanguageToggle } from "@/components/i18n/LanguageSwitcher";
 import { useTranslations } from "next-intl";
 
 /** `label` = kunci terjemahan di nav.menu. */
@@ -270,7 +269,6 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
           <p className="mt-0.5 truncate font-mono text-[10.5px] text-white/75">{enagic}</p>
         </Link>
         <ThemeToggle className="!h-10 !w-10 !border !border-white/25 !bg-white/10 !text-white hover:!bg-white/20" />
-        <LanguageToggle tone="dark" className="shrink-0 [&>button]:px-2 [&>svg]:hidden" />
         <NotificationBell storageKey={notifKey} />
         <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/25 bg-white/10 text-white active:scale-95" onClick={() => setDrawer(true)} aria-label={t("menu")}>
           <Menu className="h-[18px] w-[18px]" />
@@ -285,7 +283,6 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
           <p className="truncate font-mono text-[10.5px] text-white/75">{enagic}</p>
         </div>
         <ThemeToggle className="!h-10 !w-10 !border !border-white/25 !bg-white/10 !text-white hover:!bg-white/20" />
-        <LanguageToggle tone="dark" className="shrink-0 [&>button]:px-2 [&>svg]:hidden" />
         <NotificationBell storageKey={notifKey} />
         <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/25 bg-white/10 text-white active:scale-95" onClick={() => setDrawer(true)} aria-label={t("menu")}>
           <Menu className="h-[18px] w-[18px]" />
@@ -301,7 +298,6 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
             <Link key={p.href} href={p.href} className={cn("rounded-full border px-4 py-2 text-[13px] font-medium transition", p.on ? "border-transparent logo-grad-bar text-white" : "border-slate-200/80 bg-white/70 text-ink-700 hover:bg-white")}>{p.label}</Link>
           ))}
         </nav>
-        <LanguageToggle tone="light" className="shrink-0" />
         <NotificationBell storageKey={notifKey} variant="plain" />
         <ThemeToggle />
         <Link href="/member/profil" title={t("profileAria")} className="flex items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-2 hover:bg-white/60">
