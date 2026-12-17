@@ -1,0 +1,18 @@
+{
+  "lead": { "title": "Pendaftar baru 🎉", "message": "{name} mendaftar {program} lewat link Anda." },
+  "bdkProgram": "Bisnis di Korea",
+  "bpSchedule": { "title": "Jadwal BP dipilih", "message": "{name} memilih jadwal Business Presentation {date} pukul {time} WIB." },
+  "bpPresent": { "title": "Peserta hadir BP ✅", "message": "{name} hadir di Business Presentation.", "messageWithResult": "{name} hadir di Business Presentation. Hasil BP sudah diisi admin." },
+  "bpAbsent": { "title": "Peserta tidak hadir BP", "message": "{name} tidak hadir di Business Presentation. Yuk follow up.", "messageReason": "{name} tidak hadir di Business Presentation ({reason}). Yuk follow up." },
+  "commission": { "title": "Komisi masuk 💰", "message": "{amount} dari {customer} ({program})." },
+  "commissionReversed": { "title": "Komisi dibatalkan", "message": "{amount} ({program}).", "messageReason": "{amount} ({program}): {reason}" },
+  "ticket": { "title": "Tiket terjual 🎟️", "message": "{buyer} membeli {qty} tiket {event}.", "messageMargin": "{buyer} membeli {qty} tiket {event} · margin {margin}." },
+  "claim": {
+    "approvedTitle": "Klaim saldo disetujui",
+    "rejectedTitle": "Klaim saldo ditolak",
+    "approved": "Klaim {amount} sudah disetujui dan diproses transfer.",
+    "rejected": "Klaim {amount} ditolak",
+    "noteSuffix": " · {note}"
+  },
+  "event": { "title": "Event baru dibuka", "message": "{name} · {date}. Ajak calon peserta Anda!" }
+}

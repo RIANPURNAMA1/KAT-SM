@@ -162,6 +162,8 @@ model Affiliate {
   waNotifPendaftar Boolean       @default(true)
   // Jenis notifikasi pendaftar yang dimatikan member (dipisah koma, mis. "memberTiketOrder"). Kosong = semua aktif.
   waNotifNonaktif  String?       @db.VarChar(120)
+  // Bahasa portal member: id | en (disalin ke cookie katsm_locale saat login)
+  locale           String        @default("id") @db.VarChar(5)
   status         AffiliateStatus @default(PENDING)
   statusReason   String?         @db.VarChar(500)
   reviewedById   Int?

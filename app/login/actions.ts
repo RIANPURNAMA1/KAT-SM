@@ -8,6 +8,7 @@ import { SESSION_COOKIE, SESSION_TTL_SEC, signSession } from "@/lib/session";
 import { startAffiliateSession } from "@/lib/affiliate-auth";
 import { audit } from "@/lib/audit";
 import type { ActionState } from "@/lib/action";
+import { getTranslations } from "next-intl/server";
 
 const MAX_FAIL_PER_EMAIL = 5; // dalam 15 menit
 const MAX_FAIL_PER_IP = 20; // dalam 15 menit
@@ -21,7 +22,8 @@ export async function loginAction(_: unknown, fd: FormData): Promise<{ ok: boole
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || null;
   const ua = h.get("user-agent")?.slice(0, 255) ?? null;
-  if (!email || !password) return { ok: false, error: "Email dan password wajib diisi." };
+  const t = await getTranslations("auth.login.errors");
+  if (!email || !password) return { ok: false, error: t("required") };
 
   const since = new Date(Date.now() - WINDOW_MS);
   const [failEmail, failIp] = await Promise.all([
@@ -30,7 +32,7 @@ export async function loginAction(_: unknown, fd: FormData): Promise<{ ok: boole
   ]);
   if (failEmail >= MAX_FAIL_PER_EMAIL || failIp >= MAX_FAIL_PER_IP) {
     await prisma.loginLog.create({ data: { email, success: false, reason: "RATE_LIMITED", ip, userAgent: ua } });
-    return { ok: false, error: "Terlalu banyak percobaan login gagal. Coba lagi dalam 15 menit." };
+    return { ok: false, error: t("rateLimited") };
   }
 
   const [admin, aff] = await Promise.all([
@@ -62,7 +64,7 @@ export async function loginAction(_: unknown, fd: FormData): Promise<{ ok: boole
         reason: !admin ? (aff ? "AFF_BAD_PASSWORD" : "UNKNOWN_EMAIL") : !admin.isActive ? "INACTIVE" : "BAD_PASSWORD",
       },
     });
-    return { ok: false, error: "Email atau password salah." };
+    return { ok: false, error: t("invalid") };
   }
 
   await prisma.$transaction([

@@ -3,6 +3,7 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { startAffiliateSession } from "@/lib/affiliate-auth";
+import { getLocale, getTranslations } from "next-intl/server";
 import { notify } from "@/lib/notify";
 import { audit } from "@/lib/audit";
 import { sendAffiliateEmail } from "@/lib/mail";
@@ -15,6 +16,7 @@ export type RegisterState = { ok?: boolean; error?: string; errors?: Record<stri
 export async function registerAffiliate(_: RegisterState, fd: FormData): Promise<RegisterState> {
   let affiliateId: number | undefined;
   let regName = "";
+  const t = await getTranslations("auth.register.errors");
   try {
     if (str(fd.get("website"))) return { ok: true, name: "" }; // honeypot anti-bot
     const name = str(fd.get("name"));
@@ -37,21 +39,21 @@ export async function registerAffiliate(_: RegisterState, fd: FormData): Promise
 
     // Kumpulkan semua kesalahan per kolom agar hanya kolom yang salah yang ditandai.
     const errors: Record<string, string> = {};
-    if (name.length < 3) errors.name = "Nama minimal 3 karakter.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Email tidak valid.";
-    if (whatsapp.length < 10 || whatsapp.length > 15) errors.whatsapp = "Nomor WhatsApp tidak valid.";
-    if (gender !== "L" && gender !== "P") errors.gender = "Pilih jenis kelamin.";
+    if (name.length < 3) errors.name = t("name");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = t("email");
+    if (whatsapp.length < 10 || whatsapp.length > 15) errors.whatsapp = t("whatsapp");
+    if (gender !== "L" && gender !== "P") errors.gender = t("gender");
     const birthDate = /^\d{4}-\d{2}-\d{2}$/.test(birthRaw) ? new Date(`${birthRaw}T00:00:00Z`) : null;
-    if (!birthDate || Number.isNaN(birthDate.getTime()) || birthDate > new Date() || birthDate.getUTCFullYear() < 1900) errors.birthDate = "Tanggal lahir tidak valid.";
-    if (overseas && country.length < 2) errors.country = "Negara wajib diisi.";
-    if (!province) errors.province = overseas ? "Provinsi/State wajib diisi." : "Pilih provinsi.";
-    if (!city) errors.city = overseas ? "Kota wajib diisi." : "Pilih kabupaten / kota.";
-    if (overseas && address.length < 5) errors.address = "Alamat di Indonesia wajib diisi.";
-    if (!["Suami", "Istri", "Kerabat"].includes(emergencyRelation)) errors.emergencyRelation = "Pilih hubungan (Suami/Istri/Kerabat).";
-    if (emergencyPhone.length < 10 || emergencyPhone.length > 15) errors.emergencyPhone = "Nomor kontak emergency tidak valid.";
-    if (password.length < 8) errors.password = "Password minimal 8 karakter.";
-    if (password !== String(fd.get("password2") ?? "")) errors.password2 = "Konfirmasi password tidak sama.";
-    if (fd.get("agree") !== "on") errors.agree = "Anda harus menyetujui syarat dan ketentuan.";
+    if (!birthDate || Number.isNaN(birthDate.getTime()) || birthDate > new Date() || birthDate.getUTCFullYear() < 1900) errors.birthDate = t("birthDate");
+    if (overseas && country.length < 2) errors.country = t("country");
+    if (!province) errors.province = overseas ? t("provinceOverseas") : t("province");
+    if (!city) errors.city = overseas ? t("cityOverseas") : t("city");
+    if (overseas && address.length < 5) errors.address = t("address");
+    if (!["Suami", "Istri", "Kerabat"].includes(emergencyRelation)) errors.emergencyRelation = t("emergencyRelation");
+    if (emergencyPhone.length < 10 || emergencyPhone.length > 15) errors.emergencyPhone = t("emergencyPhone");
+    if (password.length < 8) errors.password = t("password");
+    if (password !== String(fd.get("password2") ?? "")) errors.password2 = t("password2");
+    if (fd.get("agree") !== "on") errors.agree = t("agree");
     if (Object.keys(errors).length) return { errors };
 
     const dups = await prisma.affiliate.findMany({
@@ -70,11 +72,11 @@ export async function registerAffiliate(_: RegisterState, fd: FormData): Promise
         const emailDup = dups.some((d) => d.email === email);
         const waDup = dups.some((d) => d.whatsapp === whatsapp);
         const hasAccount = dups.some((d) => d.passwordHash);
-        const msg = hasAccount ? "sudah memiliki akun. Silakan masuk di halaman login." : "sudah terdaftar sebagai member.";
+        const sfx = hasAccount ? "HasAccount" : "Registered";
         const e2: Record<string, string> = {};
-        if (emailDup) e2.email = `Email ini ${msg}`;
-        if (waDup) e2.whatsapp = `Nomor WhatsApp ini ${msg}`;
-        if (!emailDup && !waDup) e2.email = `Email / nomor WhatsApp ini ${msg}`;
+        if (emailDup) e2.email = t(`email${sfx}`);
+        if (waDup) e2.whatsapp = t(`wa${sfx}`);
+        if (!emailDup && !waDup) e2.email = t(`both${sfx}`);
         return { errors: e2 };
       }
     }
@@ -82,6 +84,7 @@ export async function registerAffiliate(_: RegisterState, fd: FormData): Promise
     if (affiliateId === undefined) {
       const a = await prisma.affiliate.create({
         data: {
+          locale: await getLocale(), // bahasa yang dipakai saat mendaftar jadi bahasa awal portal
           name, whatsapp, email, passwordHash: await bcrypt.hash(password, 10), address: address.slice(0, 500), province, city, country,
           gender, birthDate, addressKorea: addressKorea?.slice(0, 500) ?? null, emergencyRelation, emergencyPhone,
           enagicId: optStr(fd.get("enagicId"))?.slice(0, 50) ?? null, sponsor: optStr(fd.get("sponsor"))?.slice(0, 150) ?? null,
@@ -99,9 +102,9 @@ export async function registerAffiliate(_: RegisterState, fd: FormData): Promise
     }
   } catch (e) {
     console.error(e);
-    return { error: "Terjadi kesalahan. Silakan coba lagi." };
+    return { error: t("generic") };
   }
-  if (affiliateId === undefined) return { error: "Terjadi kesalahan. Silakan coba lagi." };
+  if (affiliateId === undefined) return { error: t("generic") };
   await startAffiliateSession(affiliateId); // login otomatis
   return { ok: true, name: regName };
 }

@@ -1,0 +1,29 @@
+{
+  "title": "Pengaturan",
+  "subtitle": "Atur bahasa, notifikasi, dan preferensi akun member Anda.",
+  "languageSection": "Bahasa",
+  "languageHint": "Bahasa menu dan keterangan di portal member. Konten dari admin (nama event, deskripsi program) tetap dalam bahasa aslinya.",
+  "notifSection": "Notifikasi",
+  "waTargetNote": "Nomor WhatsApp tujuan mengikuti data di <link>Profil Saya</link>.",
+  "accountSection": "Akun",
+  "personalData": "Data diri & foto",
+  "personalDataHint": "Nama, WhatsApp, alamat, foto profil",
+  "changePassword": "Ubah password",
+  "changePasswordHint": "Ganti password login member",
+  "notif": {
+    "mainTitle": "Notifikasi WhatsApp pendaftar",
+    "mainHint": "Dikirim ke <b>+{whatsapp}</b> setiap ada pendaftar dari link promosi Anda, lengkap dengan nama dan nomor WhatsApp-nya agar bisa langsung di-follow up.",
+    "sendFor": "Kirim notifikasi untuk",
+    "leadTitle": "Pendaftar program",
+    "leadHint": "Ada yang mendaftar program (mis. Bisnis di Korea) lewat link Anda.",
+    "eventTitle": "Pendaftar event gratis",
+    "eventHint": "Ada yang mendaftar event gratis lewat link Anda.",
+    "orderTitle": "Pesanan tiket baru",
+    "orderHint": "Ada yang memesan tiket event berbayar, status masih menunggu pembayaran.",
+    "paidTitle": "Tiket lunas",
+    "paidHint": "Pesanan tiket dari link Anda sudah dibayar.",
+    "autoSaved": "Perubahan tersimpan otomatis.",
+    "savedOk": "Pengaturan notifikasi disimpan.",
+    "saveFailed": "Gagal menyimpan."
+  }
+}

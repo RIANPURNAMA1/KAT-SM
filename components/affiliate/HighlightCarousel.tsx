@@ -1,9 +1,11 @@
 "use client";
 
 import { Children, useEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 
 /** Carousel geser (scroll-snap) dengan titik indikator, ala kartu "Special Offers". */
 export function HighlightCarousel({ children }: { children: ReactNode }) {
+  const t = useTranslations("dashboard.misc");
   const slides = Children.toArray(children);
   const ref = useRef<HTMLDivElement>(null);
   const [idx, setIdx] = useState(0);
@@ -39,7 +41,7 @@ export function HighlightCarousel({ children }: { children: ReactNode }) {
       {slides.length > 1 && (
         <div className="mt-3 flex justify-center gap-1.5">
           {slides.map((_, i) => (
-            <button key={i} type="button" onClick={() => go(i)} aria-label={`Slide ${i + 1}`}
+            <button key={i} type="button" onClick={() => go(i)} aria-label={t("slide", { n: i + 1 })}
               className={`h-2 rounded-full transition-all duration-300 ${i === idx ? "w-5 bg-primary" : "w-2 bg-slate-200"}`} />
           ))}
         </div>

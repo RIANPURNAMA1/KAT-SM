@@ -1,0 +1,69 @@
+{
+  "metaTitle": "My Profile",
+  "title": "My Profile",
+  "subtitle": "Manage your photo, personal details and member account security.",
+  "summary": {
+    "name": "Name",
+    "code": "Member code",
+    "email": "Email (login)",
+    "whatsapp": "WhatsApp",
+    "joinedSince": "Member since {date}."
+  },
+  "personal": {
+    "title": "Personal details",
+    "desc": "Your email and member code can't be changed here. Contact an admin if needed.",
+    "fullName": "Full name",
+    "email": "Email (login)",
+    "whatsapp": "WhatsApp number",
+    "gender": "Gender",
+    "pick": "Select",
+    "male": "Male",
+    "female": "Female",
+    "birthDate": "Date of birth",
+    "addressId": "Address in Indonesia",
+    "city": "City / Regency",
+    "province": "Province",
+    "addressKorea": "Address in Korea",
+    "addressKoreaHint": "Fill in if you live in Korea.",
+    "emergencyRelation": "Emergency contact relationship",
+    "relations": { "Suami": "Husband", "Istri": "Wife", "Kerabat": "Relative" },
+    "emergencyPhone": "Emergency contact number",
+    "enagicId": "Enagic ID no.",
+    "sponsor": "Direct sponsor",
+    "optional": "Optional",
+    "submit": "Save changes"
+  },
+  "password": {
+    "title": "Change password",
+    "desc": "Use a strong password and never share it with anyone.",
+    "current": "Current password",
+    "new": "New password",
+    "newHint": "At least 8 characters.",
+    "repeat": "Repeat new password",
+    "submit": "Change password"
+  },
+  "photo": {
+    "alt": "Profile photo",
+    "hint": "JPG, PNG or WEBP — max 4MB. A square photo works best.",
+    "save": "Save photo",
+    "change": "Change photo",
+    "upload": "Upload photo",
+    "remove": "Remove photo"
+  },
+  "messages": {
+    "nameRequired": "Name is required.",
+    "whatsappInvalid": "Invalid WhatsApp number.",
+    "emergencyInvalid": "Invalid emergency contact number.",
+    "profileSaved": "Profile updated successfully.",
+    "passwordTooShort": "New password must be at least 8 characters.",
+    "passwordMismatch": "Passwords don't match.",
+    "passwordWrong": "Current password is incorrect.",
+    "passwordSame": "New password must be different from the old one.",
+    "passwordChanged": "Password changed successfully.",
+    "photoRequired": "Please choose a photo first.",
+    "photoFormat": "Photo must be JPG, PNG or WEBP.",
+    "photoTooLarge": "Maximum file size is 4MB.",
+    "photoUpdated": "Profile photo updated.",
+    "photoRemoved": "Profile photo removed."
+  }
+}

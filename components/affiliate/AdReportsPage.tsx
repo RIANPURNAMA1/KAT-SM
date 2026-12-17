@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { fmtDate, metric, number, rupiah } from "@/lib/format";
 import { adMetrics, CAMPAIGN_STATUS_LABEL, PLATFORM_LABEL, sumReports } from "@/app/admin/ads/metrics";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Card, EmptyRow, StatCard, StatusBadge, Table, Td, Th, THead } from "@/components/ui";
 
 
@@ -12,6 +13,10 @@ import { Card, EmptyRow, StatCard, StatusBadge, Table, Td, Th, THead } from "@/c
 export default async function AffiliateAdReports() {
   const aff = await getCurrentAffiliate();
   if (!aff || aff.status !== "APPROVED") redirect("/member");
+  const tr = await getTranslations("tools");
+  const locale = await getLocale();
+  const platform = (p: string) => (tr.has(`ads.platform.${p}`) ? tr(`ads.platform.${p}`) : PLATFORM_LABEL[p]);
+  const status = (s: string) => (tr.has(`ads.status.${s}`) ? tr(`ads.status.${s}`) : CAMPAIGN_STATUS_LABEL[s]);
 
   const campaigns = await prisma.adCampaign.findMany({
     where: { affiliateId: aff.id },
@@ -28,15 +33,15 @@ export default async function AffiliateAdReports() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">Ads Report</h1>
-        <p className="text-sm text-slate-500">Performa kampanye iklan Anda, dicatat oleh tim KAT SM.</p>
+        <h1 className="text-xl font-bold tracking-tight text-slate-900">{tr("ads.title")}</h1>
+        <p className="text-sm text-slate-500">{tr("ads.subtitle")}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Impression" value={number(all.impressions)} tone="blue" icon={<Eye className="h-5 w-5" />} />
-        <StatCard label="Klik" value={number(all.clicks)} tone="cyan" icon={<MousePointerClick className="h-5 w-5" />} />
-        <StatCard label="Leads" value={number(all.leads)} tone="green" icon={<Users className="h-5 w-5" />} />
-        <StatCard label="Biaya iklan" value={rupiah(all.spend)} tone="amber" icon={<Wallet className="h-5 w-5" />} />
+        <StatCard label={tr("ads.impressions")} value={number(all.impressions, locale)} tone="blue" icon={<Eye className="h-5 w-5" />} />
+        <StatCard label={tr("ads.clicks")} value={number(all.clicks, locale)} tone="cyan" icon={<MousePointerClick className="h-5 w-5" />} />
+        <StatCard label={tr("ads.leads")} value={number(all.leads, locale)} tone="green" icon={<Users className="h-5 w-5" />} />
+        <StatCard label={tr("ads.adSpend")} value={rupiah(all.spend)} tone="amber" icon={<Wallet className="h-5 w-5" />} />
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="CPL" value={metric(m.cpl)} />
@@ -46,23 +51,23 @@ export default async function AffiliateAdReports() {
       </div>
 
       <Card className="p-4">
-        <h2 className="text-[15px] font-semibold text-slate-900">Kampanye</h2>
+        <h2 className="text-[15px] font-semibold text-slate-900">{tr("ads.campaigns")}</h2>
         <Table className="mt-3">
-          <THead><tr><Th>Kampanye</Th><Th>Platform</Th><Th>Status</Th><Th className="text-right">Budget</Th><Th className="text-right">Biaya</Th><Th className="text-right">Klik</Th><Th className="text-right">Leads</Th><Th className="text-right">CPL</Th><Th className="text-right">ROAS</Th></tr></THead>
+          <THead><tr><Th>{tr("ads.colCampaign")}</Th><Th>{tr("ads.colPlatform")}</Th><Th>{tr("ads.colStatus")}</Th><Th className="text-right">{tr("ads.colBudget")}</Th><Th className="text-right">{tr("ads.colSpend")}</Th><Th className="text-right">{tr("ads.clicks")}</Th><Th className="text-right">{tr("ads.leads")}</Th><Th className="text-right">CPL</Th><Th className="text-right">ROAS</Th></tr></THead>
           <tbody>
-            {campaigns.length === 0 && <EmptyRow colSpan={9} text="Belum ada kampanye iklan atas nama Anda." />}
+            {campaigns.length === 0 && <EmptyRow colSpan={9} text={tr("ads.noCampaigns")} />}
             {campaigns.map((c) => {
               const t = sumReports(c.reports);
               const cm = adMetrics(t);
               return (
                 <tr key={c.id}>
-                  <Td><span className="block font-medium text-slate-900">{c.name}</span><span className="font-mono text-xs text-slate-400">{c.product.code} · {fmtDate(c.startDate)}</span></Td>
-                  <Td className="text-xs">{PLATFORM_LABEL[c.platform]}</Td>
-                  <Td><StatusBadge status={c.status} label={CAMPAIGN_STATUS_LABEL[c.status]} /></Td>
+                  <Td><span className="block font-medium text-slate-900">{c.name}</span><span className="font-mono text-xs text-slate-400">{c.product.code} · {fmtDate(c.startDate, locale)}</span></Td>
+                  <Td className="text-xs">{platform(c.platform)}</Td>
+                  <Td><StatusBadge status={c.status} label={status(c.status)} /></Td>
                   <Td className="text-right">{rupiah(c.budget)}</Td>
                   <Td className="text-right">{rupiah(t.spend)}</Td>
-                  <Td className="text-right">{number(t.clicks)}</Td>
-                  <Td className="text-right">{number(t.leads)}</Td>
+                  <Td className="text-right">{number(t.clicks, locale)}</Td>
+                  <Td className="text-right">{number(t.leads, locale)}</Td>
                   <Td className="text-right">{metric(cm.cpl)}</Td>
                   <Td className="text-right">{metric(cm.roas, "x")}</Td>
                 </tr>
@@ -73,20 +78,20 @@ export default async function AffiliateAdReports() {
       </Card>
 
       <Card className="p-4">
-        <h2 className="text-[15px] font-semibold text-slate-900">Laporan harian terbaru</h2>
+        <h2 className="text-[15px] font-semibold text-slate-900">{tr("ads.dailyReports")}</h2>
         <Table className="mt-3">
-          <THead><tr><Th>Tanggal</Th><Th>Kampanye</Th><Th className="text-right">Impression</Th><Th className="text-right">Klik</Th><Th className="text-right">Biaya</Th><Th className="text-right">Leads</Th><Th className="text-right">Konversi</Th><Th>Catatan</Th></tr></THead>
+          <THead><tr><Th>{tr("ads.colDate")}</Th><Th>{tr("ads.colCampaign")}</Th><Th className="text-right">{tr("ads.impressions")}</Th><Th className="text-right">{tr("ads.clicks")}</Th><Th className="text-right">{tr("ads.colSpend")}</Th><Th className="text-right">{tr("ads.leads")}</Th><Th className="text-right">{tr("ads.colConversions")}</Th><Th>{tr("ads.colNote")}</Th></tr></THead>
           <tbody>
-            {recent.length === 0 && <EmptyRow colSpan={8} text="Belum ada laporan harian." />}
+            {recent.length === 0 && <EmptyRow colSpan={8} text={tr("ads.noReports")} />}
             {recent.map((r) => (
               <tr key={r.id}>
-                <Td className="whitespace-nowrap text-xs">{fmtDate(r.reportDate)}</Td>
+                <Td className="whitespace-nowrap text-xs">{fmtDate(r.reportDate, locale)}</Td>
                 <Td className="text-xs">{r.campaign}</Td>
-                <Td className="text-right">{number(r.impressions)}</Td>
-                <Td className="text-right">{number(r.clicks)}</Td>
+                <Td className="text-right">{number(r.impressions, locale)}</Td>
+                <Td className="text-right">{number(r.clicks, locale)}</Td>
                 <Td className="text-right">{rupiah(r.spend)}</Td>
-                <Td className="text-right">{number(r.leads)}</Td>
-                <Td className="text-right">{number(r.conversions)}</Td>
+                <Td className="text-right">{number(r.leads, locale)}</Td>
+                <Td className="text-right">{number(r.conversions, locale)}</Td>
                 <Td className="max-w-[200px] truncate text-xs text-slate-500">{r.note ?? "-"}</Td>
               </tr>
             ))}

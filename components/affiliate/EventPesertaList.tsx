@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { EmptyRow, Table, Td, Th, THead } from "@/components/ui";
 import type { IsianPeserta } from "@/lib/event-form";
+import { intlLocale } from "@/i18n/config";
 
 export type PesertaRow = {
   key: string; name: string; wa: string; ticket: string | null; invoice: string | null;
@@ -11,13 +13,15 @@ export type PesertaRow = {
 };
 
 const waLink = (no: string) => `https://wa.me/${no.replace(/\D/g, "").replace(/^0/, "62")}`;
-const waktu = (iso: string) => new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const waktu = (iso: string, loc: string) => new Date(iso).toLocaleString(intlLocale(loc), { timeZone: "Asia/Jakarta", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /**
  * Tabel peserta event dari member. Kolom isian mengikuti form pendaftaran event
  * (label & urutan sesuai setelan admin, termasuk pertanyaan tambahan).
  */
 export function EventPesertaList({ rows }: { rows: PesertaRow[] }) {
+  const t = useTranslations("events");
+  const loc = useLocale();
   const [q, setQ] = useState("");
 
   // Kolom isian: gabungan label dari semua peserta, urutan sesuai form.
@@ -41,20 +45,20 @@ export function EventPesertaList({ rows }: { rows: PesertaRow[] }) {
       {rows.length > 5 && (
         <div className="relative mb-3 max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama, WhatsApp, kode tiket, kota..." className="h-9 w-full rounded-full border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-primary" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("pesertaList.searchPlaceholder")} className="h-9 w-full rounded-full border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-primary" />
         </div>
       )}
       <Table className="px-0">
         <THead>
           <tr>
-            <Th>Nama</Th>
+            <Th>{t("cols.name")}</Th>
             {kolom.map((k) => <Th key={k.label}>{k.label}</Th>)}
-            <Th>Tiket</Th><Th>Invoice</Th><Th>Status</Th><Th>Tanggal Daftar</Th>
+            <Th>{t("cols.ticket")}</Th><Th>{t("cols.invoice")}</Th><Th>{t("cols.status")}</Th><Th>{t("cols.registeredAt")}</Th>
           </tr>
         </THead>
         <tbody>
-          {rows.length === 0 && <EmptyRow colSpan={total} text="Belum ada peserta." />}
-          {rows.length > 0 && list.length === 0 && <EmptyRow colSpan={total} text="Tidak ada peserta yang cocok." />}
+          {rows.length === 0 && <EmptyRow colSpan={total} text={t("pesertaList.empty")} />}
+          {rows.length > 0 && list.length === 0 && <EmptyRow colSpan={total} text={t("pesertaList.noMatch")} />}
           {list.map((r) => (
             <tr key={r.key}>
               <Td className="whitespace-nowrap font-semibold text-ink">{r.name}</Td>
@@ -71,7 +75,7 @@ export function EventPesertaList({ rows }: { rows: PesertaRow[] }) {
               <Td className="whitespace-nowrap font-mono text-xs">{r.ticket ?? "-"}</Td>
               <Td className="whitespace-nowrap font-mono text-xs">{r.invoice ?? "-"}</Td>
               <Td><span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${r.tone}`}>{r.status}</span></Td>
-              <Td className="whitespace-nowrap">{waktu(r.at)}</Td>
+              <Td className="whitespace-nowrap">{waktu(r.at, loc)}</Td>
             </tr>
           ))}
         </tbody>

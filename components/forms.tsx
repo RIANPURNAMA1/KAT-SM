@@ -3,10 +3,32 @@
 import { createContext, startTransition, useActionState, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal, useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { AlertTriangle, CheckCircle2, HelpCircle, Loader2, XCircle } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { btnClass } from "./ui";
 import { cn } from "@/lib/utils";
+
+// Teks bawaan komponen form. Di portal member (ada NextIntlClientProvider) ikut bahasa member lewat `common.ui`;
+// di admin (tanpa provider) tetap Bahasa Indonesia.
+const UI_ID = {
+  processing: "Memproses...", ok: "Oke", understood: "Mengerti", yesContinue: "Ya, lanjutkan", yesApprove: "Ya, setujui",
+  sendRejection: "Kirim penolakan", cancel: "Batal", reason: "Alasan", reasonPlaceholder: "Tulis alasan singkat...",
+  reasonRequired: "Alasan wajib diisi.", checkInput: "Periksa kembali isian Anda", confirm: "Konfirmasi",
+  confirmApprove: "Konfirmasi persetujuan", confirmAction: "Konfirmasi tindakan", rejectWithReason: "Tolak dengan alasan",
+  actionFailed: "Tindakan gagal", done: "Selesai", copy: "Salin", copiedCheck: "Tersalin ✓",
+} as const;
+type UiKey = keyof typeof UI_ID;
+function useUi(): (k: UiKey) => string {
+  let t: ((k: UiKey) => string) | null = null;
+  try {
+    const tr = useTranslations("common.ui");
+    t = (k) => tr(k);
+  } catch {
+    t = null; // tidak ada provider (halaman admin)
+  }
+  return (k) => (t ? t(k) : UI_ID[k]);
+}
 
 export function SubmitButton({ children, variant = "primary", size = "md", className, pendingText, disabled }: {
   children: ReactNode; variant?: "primary" | "secondary" | "danger" | "success" | "ghost"; size?: "sm" | "md" | "lg";
@@ -15,10 +37,11 @@ export function SubmitButton({ children, variant = "primary", size = "md", class
   const { pending: formPending } = useFormStatus();
   const actionPending = useContext(ActionPendingContext);
   const pending = formPending || actionPending;
+  const ui = useUi();
   return (
     <button type="submit" disabled={pending || disabled} className={btnClass(variant, size, className)}>
       {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-      {pending ? pendingText ?? "Memproses..." : children}
+      {pending ? pendingText ?? ui("processing") : children}
     </button>
   );
 }
@@ -41,6 +64,7 @@ export function ActionForm({ action, children, className, resetOnSuccess, redire
   successModal?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
+  const ui = useUi();
   const ref = useRef<HTMLFormElement>(null);
   const errRef = useRef<HTMLDivElement>(null);
   const approved = useRef(false);
@@ -87,10 +111,10 @@ export function ActionForm({ action, children, className, resetOnSuccess, redire
           tidak ikut menempati kolom sehingga susunan isian tidak bergeser. */}
       {state?.error && !errorModal && <div ref={errRef} className="col-span-full"><FormMessage ok={false} text={state.error} /></div>}
       {state?.ok && state.message && !successModal && <div className="col-span-full"><FormMessage ok text={state.message} /></div>}
-      {successModal && <ConfirmDialog open={okOpen} tone="success" title={successModal} message={state?.message} infoOnly confirmLabel="Oke" onClose={() => { setOkOpen(false); lanjut(); }} />}
+      {successModal && <ConfirmDialog open={okOpen} tone="success" title={successModal} message={state?.message} infoOnly confirmLabel={ui("ok")} onClose={() => { setOkOpen(false); lanjut(); }} />}
       <ActionPendingContext.Provider value={pending}>{children}</ActionPendingContext.Provider>
-      {errorModal && <ConfirmDialog open={errOpen && !!state?.error} tone="danger" title="Periksa kembali isian Anda" message={state?.error} infoOnly onClose={() => setErrOpen(false)} />}
-      {confirm && <ConfirmDialog open={ask} title="Konfirmasi" message={confirm} onClose={() => setAsk(false)} onConfirm={() => { approved.current = true; setAsk(false); ref.current?.requestSubmit(); }} />}
+      {errorModal && <ConfirmDialog open={errOpen && !!state?.error} tone="danger" title={ui("checkInput")} message={state?.error} infoOnly onClose={() => setErrOpen(false)} />}
+      {confirm && <ConfirmDialog open={ask} title={ui("confirm")} message={confirm} onClose={() => setAsk(false)} onConfirm={() => { approved.current = true; setAsk(false); ref.current?.requestSubmit(); }} />}
     </form>
   );
 }
@@ -112,12 +136,13 @@ const TONE_UI: Record<string, { ring: string; icon: ReactNode; btn: Tone }> = {
 };
 
 /** Dialog konfirmasi bergaya aplikasi (pengganti window.confirm / prompt / alert). */
-export function ConfirmDialog({ open, tone = "info", title, message, confirmLabel, cancelLabel = "Batal", withReason, reasonLabel = "Alasan", onConfirm, onClose, infoOnly }: {
+export function ConfirmDialog({ open, tone = "info", title, message, confirmLabel, cancelLabel, withReason, reasonLabel, onConfirm, onClose, infoOnly }: {
   open: boolean; tone?: "success" | "danger" | "info"; title: string; message?: ReactNode; confirmLabel?: string; cancelLabel?: string;
   withReason?: boolean; reasonLabel?: string; onConfirm?: (reason: string) => void; onClose: () => void; infoOnly?: boolean;
 }) {
   const [reason, setReason] = useState("");
   const [touched, setTouched] = useState(false);
+  const t = useUi();
   useEffect(() => { if (open) { setReason(""); setTouched(false); } }, [open]);
   useEffect(() => {
     if (!open) return;
@@ -127,6 +152,8 @@ export function ConfirmDialog({ open, tone = "info", title, message, confirmLabe
   }, [open, onClose]);
   if (!open) return null;
   const ui = TONE_UI[tone];
+  cancelLabel ??= t("cancel");
+  reasonLabel ??= t("reason");
   const missing = withReason && !reason.trim();
   return createPortal(
     <div className="fixed inset-0 z-[70] grid place-items-center bg-slate-900/50 p-4 backdrop-blur-[3px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -139,10 +166,10 @@ export function ConfirmDialog({ open, tone = "info", title, message, confirmLabe
             <label className="mb-1.5 block text-xs font-semibold text-slate-700">{reasonLabel} <span className="text-rose-500">*</span></label>
             <textarea
               autoFocus value={reason} onChange={(e) => setReason(e.target.value)} onBlur={() => setTouched(true)} rows={3} maxLength={500}
-              placeholder="Tulis alasan singkat..."
+              placeholder={t("reasonPlaceholder")}
               className={cn("w-full resize-none rounded-lg border bg-white px-3 py-2 text-sm outline-none focus:ring-4", touched && missing ? "border-rose-400 focus:ring-rose-100" : "border-slate-300 focus:border-primary focus:ring-primary/15")}
             />
-            {touched && missing && <p className="mt-1 text-xs text-rose-600">Alasan wajib diisi.</p>}
+            {touched && missing && <p className="mt-1 text-xs text-rose-600">{t("reasonRequired")}</p>}
           </div>
         )}
         <div className="mt-6 flex gap-2.5">
@@ -151,7 +178,7 @@ export function ConfirmDialog({ open, tone = "info", title, message, confirmLabe
             type="button" autoFocus={!withReason}
             onClick={() => { if (infoOnly) return onClose(); if (missing) { setTouched(true); return; } onConfirm?.(reason.trim()); }}
             className={btnClass(ui.btn, "lg", "flex-1")}
-          >{confirmLabel ?? (infoOnly ? "Mengerti" : "Ya, lanjutkan")}</button>
+          >{confirmLabel ?? (infoOnly ? t("understood") : t("yesContinue"))}</button>
         </div>
       </div>
     </div>,
@@ -171,13 +198,17 @@ export function ActionButton({ action, fields = {}, label, variant = "secondary"
   const approved = useRef(false);
   const [ask, setAsk] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   const router = useRouter();
   useEffect(() => {
     if (state?.ok) router.refresh();
+    // Aksi yang mengembalikan pesan (mis. "3 notifikasi lama dihapus.") ditampilkan, supaya hasilnya terlihat walau 0.
+    if (state?.ok && state.message) setInfo(state.message);
     if (state?.error) setErr(state.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
   const tone = variant === "success" ? "success" : variant === "danger" ? "danger" : "info";
+  const ui = useUi();
   const needs = Boolean(reasonPrompt || confirm);
   return (
     <form
@@ -194,14 +225,15 @@ export function ActionButton({ action, fields = {}, label, variant = "secondary"
       <SubmitButton variant={variant} size={size} pendingText="...">{label}</SubmitButton>
       <ConfirmDialog
         open={ask} tone={tone}
-        title={title ?? (reasonPrompt ? "Tolak dengan alasan" : variant === "success" ? "Konfirmasi persetujuan" : variant === "danger" ? "Konfirmasi tindakan" : "Konfirmasi")}
+        title={title ?? (reasonPrompt ? ui("rejectWithReason") : variant === "success" ? ui("confirmApprove") : variant === "danger" ? ui("confirmAction") : ui("confirm"))}
         message={reasonPrompt ? undefined : confirm}
         withReason={Boolean(reasonPrompt)} reasonLabel={reasonPrompt?.replace(/:$/, "")}
-        confirmLabel={confirmLabel ?? (variant === "success" ? "Ya, setujui" : variant === "danger" ? (reasonPrompt ? "Kirim penolakan" : "Ya, lanjutkan") : "Ya, lanjutkan")}
+        confirmLabel={confirmLabel ?? (variant === "success" ? ui("yesApprove") : variant === "danger" ? (reasonPrompt ? ui("sendRejection") : ui("yesContinue")) : ui("yesContinue"))}
         onClose={() => setAsk(false)}
         onConfirm={(r) => { if (reasonRef.current) reasonRef.current.value = r; approved.current = true; setAsk(false); formRef.current?.requestSubmit(); }}
       />
-      <ConfirmDialog open={err !== null} tone="danger" title="Tindakan gagal" message={err ?? ""} infoOnly onClose={() => setErr(null)} />
+      <ConfirmDialog open={err !== null} tone="danger" title={ui("actionFailed")} message={err ?? ""} infoOnly onClose={() => setErr(null)} />
+      <ConfirmDialog open={info !== null} tone="success" title={ui("done")} message={info ?? ""} infoOnly onClose={() => setInfo(null)} />
     </form>
   );
 }
@@ -228,15 +260,16 @@ export function Modal({ trigger, title, children, wide }: { trigger: (open: () =
   );
 }
 
-export function CopyButton({ text, label = "Salin" }: { text: string; label?: string }) {
+export function CopyButton({ text, label }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
+  const ui = useUi();
   return (
     <button
       type="button"
       onClick={() => { navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); }}
       className={btnClass("secondary", "sm")}
     >
-      {done ? "Tersalin ✓" : label}
+      {done ? ui("copiedCheck") : label ?? ui("copy")}
     </button>
   );
 }

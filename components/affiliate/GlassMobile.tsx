@@ -14,11 +14,13 @@ import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
 import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 /** Tombol submit kaca (mobile) + tombol lama (desktop). Menampilkan status memproses dari form. */
 export function GlassSubmit({ children, pendingText, desktopClassName, className }: { children: ReactNode; pendingText?: string; desktopClassName: string; className?: string }) {
+  const t = useTranslations("dashboard.misc");
   const { pending } = useFormStatus();
-  const label = pending ? pendingText ?? "Memproses..." : children;
+  const label = pending ? pendingText ?? t("processing") : children;
   return (
     <>
       <button type="submit" disabled={pending} className={cn(desktopClassName, "max-lg:hidden")}>

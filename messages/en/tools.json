@@ -1,0 +1,131 @@
+{
+  "home": {
+    "metaTitle": "Marketing Tools",
+    "title": "Marketing Tools",
+    "subtitle": "Everything you need to power up your promotion.",
+    "contentBank": {
+      "title": "Content Bank",
+      "text": "Join the Telegram channel packed with ready-to-use content."
+    },
+    "promoKit": {
+      "title": "Promo Kit",
+      "text": "Promo videos, posters, captions, and how to use them."
+    }
+  },
+  "promoKit": {
+    "metaTitle": "Promo Kit",
+    "title": "Promo Kit",
+    "subtitle": "Ready-to-use videos and posters, with captions you can copy in one tap.",
+    "empty": "No promo materials yet.",
+    "jumpTo": "Jump to group",
+    "generalMaterials": "General materials",
+    "groupType": {
+      "Program": "Program",
+      "Event": "Event",
+      "Umum": "General"
+    }
+  },
+  "materials": {
+    "openVideo": "Open video",
+    "download": "Download"
+  },
+  "contentBank": {
+    "metaTitle": "Content Bank",
+    "title": "Content Bank",
+    "subtitle": "A library of ready-to-use content is available on the KAT SM Telegram channel.",
+    "open": "Open the Content Bank on Telegram",
+    "notSet": "The admin hasn't set up the Telegram link yet."
+  },
+  "classes": {
+    "metaTitle": "Learning Class",
+    "title": "Learning Class",
+    "subtitle": "Video lessons to help you promote more effectively. Your watch progress is saved automatically.",
+    "emptyTitle": "No classes yet",
+    "emptyText": "Classes will appear here once the admin adds them.",
+    "completed": "Completed",
+    "videoCount": "{count, plural, one {# video} other {# videos}}",
+    "minutesShort": "{count} min"
+  },
+  "course": {
+    "progress": "{done}/{total} completed · {pct}%",
+    "empty": "There are no videos in this class yet.",
+    "videoOf": "Video {n} of {total}",
+    "alreadyDone": "Completed",
+    "nextVideo": "Next video",
+    "lockedTitle": "Finish the previous video first",
+    "lockedText": "Locked · finish the previous video",
+    "minutes": "{count, plural, one {# minute} other {# minutes}}",
+    "filesTitle": "Class Files",
+    "filesText": "Download supporting documents for this class."
+  },
+  "smClass": {
+    "metaTitle": "SM-Class",
+    "title": "SM-Class",
+    "subtitle": "Start with the welcome videos, then keep learning with the DSS Sukses Mendunia team.",
+    "materialsTitle": "SM-Class materials bank",
+    "materialsText": "Open materials folder",
+    "empty": "No videos available yet.",
+    "welcomeVideos": "Welcome Videos",
+    "progress": "{done} of {total} completed",
+    "videoN": "Video {n}",
+    "watchAgain": "Watch again",
+    "watching": "Now watching",
+    "locked": "Locked"
+  },
+  "video": {
+    "embedHint": "When you've finished watching, press the button next to this to continue.",
+    "noSkipHint": "Must be watched to the end (no skipping). The next video unlocks once this one is done.",
+    "autoHint": "Watch to the end and the next video will unlock automatically.",
+    "doneWatching": "I've finished watching",
+    "done": "Done",
+    "rewatch": "Rewatch: {title}"
+  },
+  "ads": {
+    "metaTitle": "Ads Report",
+    "title": "Ads Report",
+    "comingSoonBadge": "Coming Soon",
+    "comingSoonText": "We're getting the Ads Report feature ready. Stay tuned.",
+    "subtitle": "Performance of your ad campaigns, recorded by the KAT SM team.",
+    "impressions": "Impressions",
+    "clicks": "Clicks",
+    "leads": "Leads",
+    "adSpend": "Ad spend",
+    "campaigns": "Campaigns",
+    "colCampaign": "Campaign",
+    "colPlatform": "Platform",
+    "colStatus": "Status",
+    "colBudget": "Budget",
+    "colSpend": "Spend",
+    "colDate": "Date",
+    "colConversions": "Conversions",
+    "colNote": "Notes",
+    "noCampaigns": "No ad campaigns under your name yet.",
+    "dailyReports": "Latest daily reports",
+    "noReports": "No daily reports yet.",
+    "platform": {
+      "META": "Meta Ads",
+      "TIKTOK": "TikTok Ads",
+      "GOOGLE": "Google Ads",
+      "YOUTUBE": "YouTube Ads",
+      "OTHER": "Other"
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "ACTIVE": "Active",
+      "PAUSED": "Paused",
+      "COMPLETED": "Completed"
+    }
+  },
+  "band": {
+    "analytics": "Dashboard analytics",
+    "actions": "Actions",
+    "upcomingEvent": "Upcoming event",
+    "openAnalytics": "Open analytics",
+    "openAnalyticsHint": "Funnel, 30-day trends, performance",
+    "openLeaderboard": "Open leaderboard",
+    "openLeaderboardHint": "Member rankings",
+    "searchLabel": "Search features",
+    "searchPlaceholder": "Search features, programs, events...",
+    "empty": "Nothing found. Try another word."
+  }
+}

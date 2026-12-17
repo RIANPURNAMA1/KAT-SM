@@ -2,28 +2,26 @@
 
 import { useMemo, useState } from "react";
 import { ChevronDown, Route } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import type { FunnelAngka, FunnelKey } from "@/lib/services/funnel";
-
-const n = (v: number) => new Intl.NumberFormat("id-ID").format(v);
+import { number } from "@/lib/format";
 
 type Langkah = { key: FunnelKey; label: string; hint: string };
 type Rentang = { key: string; label: string };
 
-/** Saran singkat untuk tahap dengan penurunan terbesar (kunci = tahap tujuan). */
-const SARAN: Partial<Record<FunnelKey, string>> = {
-  lihat_lp: "Biasanya karena koneksi lambat, atau link hanya dilihat pratinjaunya.",
-  klik_daftar: "Coba jelaskan manfaat program lewat pesan pribadi sebelum mengirim link.",
-  buka_form: "Minta calon peserta mencoba lagi dengan koneksi yang lebih stabil.",
-  mulai_isi: "Beri tahu calon peserta data apa saja yang perlu disiapkan.",
-  kirim: "Hubungi mereka dan tawarkan bantuan mengisi form.",
-  bayar: "Follow up pendaftar Anda lewat Tracking Peserta.",
-};
+/** Saran singkat untuk tahap dengan penurunan terbesar (kunci = tahap tujuan); teks di pesan `dashboard.funnel.advice.<kunci>`. */
+const SARAN: ReadonlySet<FunnelKey> = new Set<FunnelKey>(["lihat_lp", "klik_daftar", "buka_form", "mulai_isi", "kirim", "bayar"]);
 
 /**
  * Kartu "Perjalanan Calon Peserta": funnel link BDK member dari klik link sampai bayar.
  * Data dari server (7/30/90 hari), pilihan rentang hanya di browser.
  */
 export function FunnelCard({ data, langkah, rentang }: { data: Record<string, FunnelAngka>; langkah: readonly Langkah[]; rentang: readonly Rentang[] }) {
+  const t = useTranslations("dashboard.funnel");
+  const locale = useLocale();
+  const n = (v: number) => number(v, locale);
+  // Label/hint tahap diterjemahkan per kunci (data label dari lib dipakai bersama admin).
+  const stepLabel = (k: FunnelKey) => t(`steps.${k}.label`);
   const [aktif, setAktif] = useState(rentang[1]?.key ?? rentang[0].key);
   const [hidden, setHidden] = useState(true); // default tersembunyi, sama dengan Tracking Peserta
   const angka = data[aktif];
@@ -46,8 +44,8 @@ export function FunnelCard({ data, langkah, rentang }: { data: Record<string, Fu
       <button type="button" onClick={() => setHidden((h) => !h)} aria-expanded={!hidden} className="flex w-full items-center gap-3 text-left">
         <span className="grid h-10 w-10 shrink-0 place-items-center !rounded-xl bg-primary-50 text-primary"><Route className="h-5 w-5" /></span>
         <span className="min-w-0 flex-1 leading-tight">
-          <span className="block text-[15px] font-semibold text-ink">Perjalanan Calon Peserta</span>
-          <span className="mt-0.5 block text-xs text-ink-500">Program BDK{hidden ? " · ketuk untuk membuka" : " · dari klik link sampai bayar"}</span>
+          <span className="block text-[15px] font-semibold text-ink">{t("title")}</span>
+          <span className="mt-0.5 block text-xs text-ink-500">{t("program")}{hidden ? t("tapToOpen") : t("clickToPay")}</span>
         </span>
         <ChevronDown className={`h-5 w-5 shrink-0 text-ink-500 transition-transform ${hidden ? "" : "rotate-180"}`} />
       </button>
@@ -55,7 +53,7 @@ export function FunnelCard({ data, langkah, rentang }: { data: Record<string, Fu
       {!hidden && (
         <div className="mt-4 border-t border-slate-100 pt-3">
           {/* Rentang waktu: tab teks bergaris bawah, rata penuh di mobile */}
-          <div role="tablist" aria-label="Rentang waktu" className="flex border-b border-slate-100 text-[13px] sm:gap-5">
+          <div role="tablist" aria-label={t("rangeLabel")} className="flex border-b border-slate-100 text-[13px] sm:gap-5">
             {rentang.map((r) => (
               <button
                 key={r.key}
@@ -65,21 +63,21 @@ export function FunnelCard({ data, langkah, rentang }: { data: Record<string, Fu
                 onClick={() => setAktif(r.key)}
                 className={`-mb-px flex-1 border-b-2 pb-2 text-center font-medium transition-colors sm:flex-none ${aktif === r.key ? "border-primary text-ink" : "border-transparent text-ink-500 hover:text-ink"}`}
               >
-                {r.label}
+                {t("range", { days: r.key })}
               </button>
             ))}
           </div>
 
           {kosong ? (
-            <p className="py-8 text-center text-[13px] text-ink-500">Belum ada data di rentang ini. Bagikan link BDK Anda dulu.</p>
+            <p className="py-8 text-center text-[13px] text-ink-500">{t("empty")}</p>
           ) : (
             <>
               {/* Ringkasan: 3 angka sejajar, tidak turun baris di layar sempit */}
               <dl className="mt-4 grid grid-cols-3 divide-x divide-slate-100 rounded-xl bg-slate-50 py-3 text-center">
                 {[
-                  { k: "Klik", v: n(awal) },
-                  { k: "Bayar", v: n(akhir) },
-                  { k: "Konversi", v: awal > 0 ? `${Math.min(100, Math.round((akhir / awal) * 100))}%` : "–" },
+                  { k: t("clicks"), v: n(awal) },
+                  { k: t("paid"), v: n(akhir) },
+                  { k: t("conversion"), v: awal > 0 ? `${Math.min(100, Math.round((akhir / awal) * 100))}%` : "–" },
                 ].map((x) => (
                   <div key={x.k} className="px-2">
                     <dt className="text-[11px] text-ink-500">{x.k}</dt>
@@ -96,9 +94,9 @@ export function FunnelCard({ data, langkah, rentang }: { data: Record<string, Fu
                   const conv = prev && v <= prev ? `${Math.round((v / prev) * 100)}%` : i === 0 ? "" : "–";
                   const bocor = turun?.idx === i;
                   return (
-                    <li key={l.key} title={l.hint}>
+                    <li key={l.key} title={t(`steps.${l.key}.hint`)}>
                       <div className="flex items-baseline gap-2">
-                        <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{l.label}</span>
+                        <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{stepLabel(l.key)}</span>
                         <span className="text-[13.5px] font-semibold tabular-nums text-ink">{n(v)}</span>
                         <span className={`w-10 text-right text-xs tabular-nums ${bocor ? "font-semibold text-rose-600" : "text-ink-500"}`}>{conv}</span>
                       </div>
@@ -116,15 +114,15 @@ export function FunnelCard({ data, langkah, rentang }: { data: Record<string, Fu
               {turun && (
                 <p className="mt-4 border-t border-slate-100 pt-3 text-[12.5px] leading-relaxed text-ink-500">
                   <span className="font-medium text-ink">
-                    {n(turun.hilang)} dari {n(turun.dari)} orang berhenti sebelum tahap &ldquo;{langkah[turun.idx].label}&rdquo;.
+                    {t("dropoff", { lost: n(turun.hilang), from: n(turun.dari), step: stepLabel(langkah[turun.idx].key) })}
                   </span>{" "}
-                  {SARAN[langkah[turun.idx].key]}
+                  {SARAN.has(langkah[turun.idx].key) ? t(`advice.${langkah[turun.idx].key}`) : null}
                 </p>
               )}
             </>
           )}
 
-          <p className="mt-3 text-[11px] text-ink-500/80">Persentase = yang lanjut dari tahap sebelumnya. Data tahap disimpan 90 hari.</p>
+          <p className="mt-3 text-[11px] text-ink-500/80">{t("footnote")}</p>
         </div>
       )}
     </div>

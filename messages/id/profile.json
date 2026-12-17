@@ -1,0 +1,69 @@
+{
+  "metaTitle": "Profil Saya",
+  "title": "Profil Saya",
+  "subtitle": "Kelola foto, data diri, dan keamanan akun member Anda.",
+  "summary": {
+    "name": "Nama",
+    "code": "Kode member",
+    "email": "Email (login)",
+    "whatsapp": "WhatsApp",
+    "joinedSince": "Bergabung sejak {date}."
+  },
+  "personal": {
+    "title": "Data diri",
+    "desc": "Email dan kode member tidak dapat diubah sendiri. Hubungi admin bila perlu.",
+    "fullName": "Nama lengkap",
+    "email": "Email (login)",
+    "whatsapp": "Nomor WhatsApp",
+    "gender": "Jenis kelamin",
+    "pick": "Pilih",
+    "male": "Laki-laki",
+    "female": "Perempuan",
+    "birthDate": "Tanggal lahir",
+    "addressId": "Alamat di Indonesia",
+    "city": "Kota / Kabupaten",
+    "province": "Provinsi",
+    "addressKorea": "Alamat di Korea",
+    "addressKoreaHint": "Isi bila berdomisili di Korea.",
+    "emergencyRelation": "Hubungan kontak emergency",
+    "relations": { "Suami": "Suami", "Istri": "Istri", "Kerabat": "Kerabat" },
+    "emergencyPhone": "Nomor kontak emergency",
+    "enagicId": "No. ID Enagic",
+    "sponsor": "Sponsor langsung",
+    "optional": "Opsional",
+    "submit": "Simpan perubahan"
+  },
+  "password": {
+    "title": "Ubah password",
+    "desc": "Gunakan password yang kuat dan jangan dibagikan ke siapa pun.",
+    "current": "Password saat ini",
+    "new": "Password baru",
+    "newHint": "Minimal 8 karakter.",
+    "repeat": "Ulangi password baru",
+    "submit": "Ubah password"
+  },
+  "photo": {
+    "alt": "Foto profil",
+    "hint": "JPG, PNG, atau WEBP — maks 4MB. Disarankan foto persegi.",
+    "save": "Simpan foto",
+    "change": "Ganti foto",
+    "upload": "Unggah foto",
+    "remove": "Hapus foto"
+  },
+  "messages": {
+    "nameRequired": "Nama wajib diisi.",
+    "whatsappInvalid": "Nomor WhatsApp tidak valid.",
+    "emergencyInvalid": "Nomor kontak emergency tidak valid.",
+    "profileSaved": "Profil berhasil diperbarui.",
+    "passwordTooShort": "Password baru minimal 8 karakter.",
+    "passwordMismatch": "Konfirmasi password tidak sama.",
+    "passwordWrong": "Password saat ini salah.",
+    "passwordSame": "Password baru harus berbeda dari yang lama.",
+    "passwordChanged": "Password berhasil diubah.",
+    "photoRequired": "Pilih foto terlebih dahulu.",
+    "photoFormat": "Foto harus berformat JPG, PNG, atau WEBP.",
+    "photoTooLarge": "Ukuran file maksimal 4MB.",
+    "photoUpdated": "Foto profil diperbarui.",
+    "photoRemoved": "Foto profil dihapus."
+  }
+}

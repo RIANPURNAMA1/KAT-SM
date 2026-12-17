@@ -1,0 +1,117 @@
+{
+  "metaTitle": "Bantuan",
+  "title": "Bantuan",
+  "subtitle": "Penjelasan fitur-fitur di portal member. Ketuk judul untuk membuka.",
+  "open": "Buka {title}",
+  "faqTitle": "Pertanyaan yang sering diajukan",
+  "guides": {
+    "dashboard": {
+      "title": "Dashboard",
+      "intro": "Ringkasan performa promosi Anda dalam satu layar.",
+      "steps": {
+        "s1": "Data Join Program: jumlah peserta yang bergabung lewat link Anda, dirinci per program (misalnya BDK) dan per event. Tekan Lihat grafik untuk tampilan diagram.",
+        "s2": "Tracking peserta: posisi tiap pendaftar BDK, mulai isi form, bayar, video materi, pilih posisi, jadwal BP, sampai konsultasi lanjutan. Gunakan cari dan filter tahap kalau pendaftar banyak.",
+        "s3": "Saldo Anda: Saldo Iklan (Ads) dari komisi program dan Saldo Event dari margin tiket. Tombol Sembunyikan menyamarkan angka.",
+        "s4": "Link Promosi Saya: salin link per program dan event, termasuk link dengan sumber trafik seperti Facebook.",
+        "s5": "Analitik Dashboard: funnel klik, leads, transaksi lunas, tren 30 hari, dan performa program serta event."
+      }
+    },
+    "links": {
+      "title": "Link Promosi & Atribusi",
+      "intro": "Cara kerja link yang Anda bagikan.",
+      "steps": {
+        "s1": "Setiap link membawa kode member Anda, jadi pendaftar atau pembeli yang datang lewat link itu tercatat atas nama Anda.",
+        "s2": "Klik adalah jumlah kunjungan ke link. Leads adalah orang yang mengisi form pendaftaran, walau belum bayar. Join adalah yang sudah membayar.",
+        "s3": "Tambahkan sumber trafik (misalnya Facebook atau Instagram) supaya Anda tahu kanal mana yang paling efektif.",
+        "s4": "Klik berulang dari perangkat yang sama dalam waktu singkat tidak dihitung ganda."
+      }
+    },
+    "program": {
+      "title": "Program",
+      "intro": "Program yang boleh Anda promosikan, misalnya Bisnis di Korea (BDK) dan Akademi Jadi Sajang (AJS).",
+      "steps": {
+        "s1": "Buka sebuah program untuk melihat link, materi, daftar leads, dan tracking pesertanya.",
+        "s2": "Komisi dihitung otomatis ketika pendaftar sudah membayar dan masuk ke Saldo Iklan Anda.",
+        "s3": "Saldo Iklan dipakai untuk beriklan, bukan untuk dicairkan ke rekening."
+      }
+    },
+    "events": {
+      "title": "Event Mendunia",
+      "intro": "Seminar dan acara yang bisa Anda jual tiketnya.",
+      "steps": {
+        "s1": "Lihat daftar event beserta tanggal, lokasi, dan harga tiket khusus member.",
+        "s2": "Bagikan link tiket event. Setiap pembelian lewat link Anda menghasilkan margin yang masuk ke Saldo Event.",
+        "s3": "Pembeli mengisi form data diri (yang bisa berbeda tiap event) lalu membayar. Tiket terkirim setelah pembayaran lunas.",
+        "s4": "Event dan jumlah tiket terjual juga tampil di Data Join Program."
+      }
+    },
+    "tools": {
+      "title": "Tools Marketing",
+      "intro": "Bahan promosi siap pakai.",
+      "steps": {
+        "s1": "Bank Konten: kumpulan gambar dan video untuk diunggah ke media sosial Anda.",
+        "s2": "Amunisi Promosi: contoh caption, naskah, dan materi yang bisa disalin lalu dipakai langsung."
+      }
+    },
+    "kelas": {
+      "title": "Kelas Materi",
+      "intro": "Pembelajaran untuk member, diatur oleh admin.",
+      "steps": {
+        "s1": "Pilih kelas lalu tonton pelajaran berurutan. Video tidak bisa dipercepat, dan pelajaran ditandai selesai setelah ditonton sampai habis.",
+        "s2": "Beberapa kelas menyediakan berkas pendukung (PDF atau dokumen) yang bisa diunduh.",
+        "s3": "Progres tiap kelas tampil sebagai persen di daftar kelas."
+      }
+    },
+    "saldo": {
+      "title": "Saldo & Komisi",
+      "intro": "Dari mana saldo Anda berasal.",
+      "steps": {
+        "s1": "Saldo Iklan (Ads): komisi dari pendaftar program yang sudah membayar. Digunakan sebagai dana beriklan.",
+        "s2": "Saldo Event: margin dari penjualan tiket event lewat link Anda.",
+        "s3": "Jika pembayaran dibatalkan atau dikembalikan (refund), komisi terkait ikut dibatalkan secara otomatis."
+      }
+    },
+    "adsReport": {
+      "title": "Ads Report",
+      "intro": "Pantauan performa iklan Anda.",
+      "steps": {
+        "s1": "Fitur ini sedang disiapkan dan akan segera tersedia (Coming Soon)."
+      }
+    },
+    "profile": {
+      "title": "Profil Saya",
+      "intro": "Data akun Anda.",
+      "steps": {
+        "s1": "Unggah foto profil, perbarui data pribadi, dan ganti password.",
+        "s2": "Foto profil tampil di pojok atas dan menjadi tombol cepat menuju halaman ini."
+      }
+    },
+    "settings": {
+      "title": "Pengaturan",
+      "intro": "Atur notifikasi WhatsApp pendaftar.",
+      "steps": {
+        "s1": "Secara bawaan Anda dikabari lewat WhatsApp setiap ada yang mendaftar program, event, atau memesan tiket lewat link Anda.",
+        "s2": "Matikan saklar utama untuk berhenti menerima semua notifikasi, atau matikan per jenis (program, event gratis, pesanan tiket, tiket lunas).",
+        "s3": "Notifikasi dikirim ke nomor WhatsApp di Profil Saya."
+      }
+    }
+  },
+  "faq": {
+    "q1": {
+      "q": "Kenapa leads saya banyak tapi join sedikit?",
+      "a": "Leads mencakup semua yang mengisi form, sedangkan join hanya yang sudah membayar. Pantau di Tracking peserta untuk melihat siapa yang berhenti di tahap bayar."
+    },
+    "q2": {
+      "q": "Kapan komisi saya masuk?",
+      "a": "Otomatis setelah pembayaran pendaftar berstatus lunas dan terverifikasi."
+    },
+    "q3": {
+      "q": "Kenapa angka di dashboard belum berubah?",
+      "a": "Muat ulang halaman. Data pembayaran program BDK diambil langsung dari sistem BDK, jadi bisa ada jeda singkat setelah pembayaran diverifikasi."
+    },
+    "q4": {
+      "q": "Bagaimana kalau lupa password?",
+      "a": "Hubungi admin untuk dibuatkan tautan reset, lalu ganti password baru di menu Profil Saya."
+    }
+  }
+}

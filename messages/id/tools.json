@@ -1,0 +1,131 @@
+{
+  "home": {
+    "metaTitle": "Tools Marketing",
+    "title": "Tools Marketing",
+    "subtitle": "Perlengkapan untuk membantu promosi Anda.",
+    "contentBank": {
+      "title": "Bank Konten",
+      "text": "Gabung channel Telegram berisi kumpulan konten siap pakai."
+    },
+    "promoKit": {
+      "title": "Amunisi Promosi",
+      "text": "Video promosi, poster, caption, dan panduan pemakaiannya."
+    }
+  },
+  "promoKit": {
+    "metaTitle": "Amunisi Promosi",
+    "title": "Amunisi Promosi",
+    "subtitle": "Video dan poster siap pakai, lengkap dengan caption yang bisa langsung disalin.",
+    "empty": "Belum ada materi promosi.",
+    "jumpTo": "Lompat ke grup",
+    "generalMaterials": "Materi umum",
+    "groupType": {
+      "Program": "Program",
+      "Event": "Event",
+      "Umum": "Umum"
+    }
+  },
+  "materials": {
+    "openVideo": "Buka video",
+    "download": "Unduh"
+  },
+  "contentBank": {
+    "metaTitle": "Bank Konten",
+    "title": "Bank Konten",
+    "subtitle": "Kumpulan konten siap pakai tersedia di channel Telegram KAT SM.",
+    "open": "Buka Telegram Bank Konten",
+    "notSet": "Link Telegram belum diatur oleh admin."
+  },
+  "classes": {
+    "metaTitle": "Kelas Materi",
+    "title": "Kelas Materi",
+    "subtitle": "Video pembelajaran untuk membantu Anda promosi lebih efektif. Progres tonton tersimpan otomatis.",
+    "emptyTitle": "Belum ada kelas",
+    "emptyText": "Kelas materi akan muncul di sini setelah admin menambahkannya.",
+    "completed": "Selesai",
+    "videoCount": "{count} video",
+    "minutesShort": "{count} mnt"
+  },
+  "course": {
+    "progress": "{done}/{total} selesai · {pct}%",
+    "empty": "Belum ada video di kelas ini.",
+    "videoOf": "Video {n} dari {total}",
+    "alreadyDone": "Sudah selesai",
+    "nextVideo": "Video berikutnya",
+    "lockedTitle": "Selesaikan video sebelumnya dulu",
+    "lockedText": "Terkunci · selesaikan video sebelumnya",
+    "minutes": "{count} menit",
+    "filesTitle": "Berkas Materi",
+    "filesText": "Unduh dokumen pendukung untuk kelas ini."
+  },
+  "smClass": {
+    "metaTitle": "SM-Class",
+    "title": "SM-Class",
+    "subtitle": "Mulai dari video selamat datang, lalu lanjut belajar bersama Tim DSS Sukses Mendunia.",
+    "materialsTitle": "Bank materi SM-Class",
+    "materialsText": "Buka folder materi",
+    "empty": "Belum ada video yang tersedia.",
+    "welcomeVideos": "Video Ucapan Selamat Datang",
+    "progress": "{done} dari {total} selesai",
+    "videoN": "Video {n}",
+    "watchAgain": "Tonton lagi",
+    "watching": "Ditonton",
+    "locked": "Terkunci"
+  },
+  "video": {
+    "embedHint": "Setelah selesai menonton, tekan tombol di samping untuk lanjut.",
+    "noSkipHint": "Wajib ditonton sampai selesai (tidak bisa dilewati). Video berikutnya terbuka setelah ini selesai.",
+    "autoHint": "Tonton sampai habis, video berikutnya akan terbuka otomatis.",
+    "doneWatching": "Saya sudah selesai menonton",
+    "done": "Selesai",
+    "rewatch": "Tonton ulang: {title}"
+  },
+  "ads": {
+    "metaTitle": "Ads Report",
+    "title": "Ads Report",
+    "comingSoonBadge": "Coming Soon",
+    "comingSoonText": "Fitur Ads Report sedang kami siapkan. Nantikan segera.",
+    "subtitle": "Performa kampanye iklan Anda, dicatat oleh tim KAT SM.",
+    "impressions": "Impression",
+    "clicks": "Klik",
+    "leads": "Leads",
+    "adSpend": "Biaya iklan",
+    "campaigns": "Kampanye",
+    "colCampaign": "Kampanye",
+    "colPlatform": "Platform",
+    "colStatus": "Status",
+    "colBudget": "Budget",
+    "colSpend": "Biaya",
+    "colDate": "Tanggal",
+    "colConversions": "Konversi",
+    "colNote": "Catatan",
+    "noCampaigns": "Belum ada kampanye iklan atas nama Anda.",
+    "dailyReports": "Laporan harian terbaru",
+    "noReports": "Belum ada laporan harian.",
+    "platform": {
+      "META": "Meta Ads",
+      "TIKTOK": "TikTok Ads",
+      "GOOGLE": "Google Ads",
+      "YOUTUBE": "YouTube Ads",
+      "OTHER": "Lainnya"
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "ACTIVE": "Aktif",
+      "PAUSED": "Dijeda",
+      "COMPLETED": "Selesai"
+    }
+  },
+  "band": {
+    "analytics": "Analitik Dashboard",
+    "actions": "Aksi",
+    "upcomingEvent": "Event mendatang",
+    "openAnalytics": "Buka analitik",
+    "openAnalyticsHint": "Funnel, tren 30 hari, performa",
+    "openLeaderboard": "Buka leaderboard",
+    "openLeaderboardHint": "Peringkat member",
+    "searchLabel": "Cari fitur",
+    "searchPlaceholder": "Cari fitur, program, event...",
+    "empty": "Tidak ditemukan. Coba kata lain."
+  }
+}

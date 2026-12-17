@@ -72,7 +72,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
           <div className="p-5">
             {event.bannerUrl && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={event.bannerUrl} alt="Banner" className="mb-4 max-h-56 w-full rounded-md object-cover" />
+              <img src={event.bannerUrl} alt="Banner" className="mb-4 block h-auto max-h-[70vh] w-full rounded-md bg-slate-50 object-contain" />
             )}
             <DescList
               items={[

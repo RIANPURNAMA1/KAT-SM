@@ -1,8 +1,9 @@
-
-export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+/** `aside`: elemen opsional di kanan atas (mis. saklar bahasa di /login). Halaman admin tidak mengirimnya. */
+export function AuthShell({ title, subtitle, aside, children }: { title: string; subtitle?: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="app-backdrop grid min-h-screen place-items-center p-4">
       <div className="w-full max-w-md">
+        {aside && <div className="mb-3 flex justify-end">{aside}</div>}
         <div className="mb-6 flex justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-katsm/5-login.png" alt="Sukses Mendunia — Digital Support System" width={959} height={274} className="h-[60px] w-auto max-w-full" />

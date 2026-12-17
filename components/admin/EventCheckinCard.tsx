@@ -1,6 +1,6 @@
 import Link from "next/link";
 import QRCode from "qrcode";
-import { Download, ExternalLink, Printer, QrCode } from "lucide-react";
+import { Download, ExternalLink, FileText, Printer, QrCode } from "lucide-react";
 import { requestBaseUrl } from "@/lib/app-url";
 import { prisma } from "@/lib/db";
 import { CHECKIN_MODE_LABEL, checkinAdmin, statusCheckin, type CheckinMode } from "@/lib/services/checkin";
@@ -42,8 +42,9 @@ export async function EventCheckinCard({ eventId, canUpdate }: { eventId: number
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <a href={`/admin/events/${eventId}/absensi`} target="_blank" className={btnClass("primary", "sm")}><Printer className="h-3.5 w-3.5" /> Cetak poster QR</a>
-          <a href={qr} download={`qr-absensi-event-${eventId}.png`} className={btnClass("secondary", "sm")}><Download className="h-3.5 w-3.5" /> Unduh QR</a>
+          <a href={`/admin/events/${eventId}/absensi/pdf`} download className={btnClass("primary", "sm")}><FileText className="h-3.5 w-3.5" /> Unduh PDF</a>
+          <a href={`/admin/events/${eventId}/absensi`} target="_blank" className={btnClass("secondary", "sm")}><Printer className="h-3.5 w-3.5" /> Cetak poster</a>
+          <a href={qr} download={`qr-absensi-event-${eventId}.png`} className={btnClass("secondary", "sm")}><Download className="h-3.5 w-3.5" /> Unduh PNG</a>
           <CopyButton text={url} label="Salin link" />
           <a href={url} target="_blank" rel="noopener noreferrer" className={btnClass("secondary", "sm")}><ExternalLink className="h-3.5 w-3.5" /> Coba</a>
         </div>

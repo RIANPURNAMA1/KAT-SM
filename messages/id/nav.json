@@ -1,0 +1,139 @@
+{
+  "menu": {
+    "dashboard": "Dashboard",
+    "events": "Event Mendunia",
+    "tools": "Tools Marketing",
+    "bankKonten": "Bank Konten",
+    "amunisi": "Amunisi Promosi",
+    "adsReport": "Ads Report",
+    "program": "Program",
+    "profile": "Profil Saya",
+    "settings": "Pengaturan",
+    "help": "Bantuan"
+  },
+  "soonTitle": "{label} (segera hadir)",
+  "comingSoonText": "Fitur <b>{feature}</b> belum tersedia dan masih dalam pengembangan. Nantikan segera ya!",
+  "tabs": {
+    "home": "Home",
+    "event": "Event",
+    "tools": "Tools",
+    "program": "Program",
+    "menu": "Menu",
+    "openMenu": "Buka menu",
+    "closeMenu": "Tutup menu"
+  },
+  "sheet": {
+    "ariaLabel": "Menu lengkap",
+    "title": "Menu",
+    "groupMember": "Group Member",
+    "smClass": "SM-Class",
+    "program": "Program",
+    "event": "Event",
+    "tools": "Tools",
+    "adsReport": "Ads Report",
+    "eForm": "E-Form Enagic",
+    "enagicRank": "Enagic Rank",
+    "soonBadge": "Soon",
+    "unavailable": "Segera"
+  },
+  "topbar": {
+    "profileAria": "Profil saya",
+    "welcome": "Selamat datang!",
+    "welcomeWave": "Selamat datang 👋",
+    "enagicId": "ID Enagic: {id}",
+    "enagicEmpty": "ID Enagic: belum diisi",
+    "menu": "Menu",
+    "pillDashboard": "Dashboard",
+    "pillProgram": "Program",
+    "pillEvent": "Event",
+    "pillAdsReport": "Ads Report"
+  },
+  "quick": {
+    "ariaLabel": "Aksi cepat",
+    "title": "Aksi Cepat",
+    "copyPrompt": "Salin:",
+    "shareTitle": "Link promosi",
+    "codeLabel": "Kode member Anda",
+    "linkCopied": "Link tersalin!",
+    "shareLink": "Bagikan link promosi",
+    "shareSub": "Kirim ke WhatsApp, IG, dan lainnya",
+    "allLinks": "Semua link promosi",
+    "allLinksSub": "Link per program & event",
+    "profile": "Profil saya",
+    "profileSub": "Foto, data diri, ganti password",
+    "settings": "Pengaturan",
+    "settingsSub": "Notifikasi WhatsApp pendaftar",
+    "help": "Bantuan",
+    "helpSub": "Panduan semua fitur"
+  },
+  "search": {
+    "placeholder": "Cari fitur... (program, event, kelas, bantuan)",
+    "ariaLabel": "Cari fitur",
+    "clear": "Hapus",
+    "notFound": "Fitur tidak ditemukan. Coba kata lain atau buka <link>Bantuan</link>.",
+    "features": {
+      "dashboard": { "label": "Dashboard", "hint": "Ringkasan performa" },
+      "program": { "label": "Program", "hint": "BDK, AJS dan program lain" },
+      "tracking": { "label": "Tracking Peserta", "hint": "Tahap tiap pendaftar BDK" },
+      "events": { "label": "Event Mendunia", "hint": "Jual tiket event" },
+      "tools": { "label": "Tools Marketing", "hint": "Bahan promosi" },
+      "bankKonten": { "label": "Bank Konten", "hint": "Gambar & video siap posting" },
+      "amunisi": { "label": "Amunisi Promosi", "hint": "Caption & naskah" },
+      "kelas": { "label": "Kelas Materi", "hint": "Video & file pembelajaran" },
+      "adsReport": { "label": "Ads Report", "hint": "Segera hadir" },
+      "links": { "label": "Link Promosi Saya", "hint": "Salin link per program/event" },
+      "saldo": { "label": "Saldo", "hint": "Saldo iklan & event" },
+      "profile": { "label": "Profil Saya", "hint": "Foto, data, ganti password" },
+      "settings": { "label": "Pengaturan", "hint": "Notifikasi WhatsApp pendaftar" },
+      "help": { "label": "Bantuan", "hint": "Penjelasan semua fitur" }
+    }
+  },
+  "bell": {
+    "ariaLabel": "Notifikasi",
+    "ariaUnread": "Notifikasi, {count} belum dibaca",
+    "title": "Notifikasi",
+    "refresh": "Muat ulang",
+    "tabNew": "Baru",
+    "markRead": "Tandai dibaca",
+    "errorTitle": "Gagal memuat notifikasi",
+    "allRead": "Semua sudah dibaca",
+    "empty": "Belum ada notifikasi",
+    "errorHint": "Periksa koneksi lalu ketuk tombol muat ulang.",
+    "emptyHint": "Pendaftar baru, jadwal & absensi BP, komisi, dan tiket terjual akan muncul di sini.",
+    "newDot": "Baru",
+    "footer": "Menampilkan aktivitas 30 hari terakhir",
+    "justNow": "Baru saja",
+    "minutesAgo": "{n} mnt lalu",
+    "hoursAgo": "{n} jam lalu",
+    "daysAgo": "{n} hari lalu",
+    "earlier": "Sebelumnya"
+  },
+  "logout": {
+    "button": "Keluar dari akun",
+    "title": "Keluar dari akun?",
+    "text": "Anda perlu login kembali untuk mengakses portal member.",
+    "busy": "Keluar...",
+    "confirm": "Ya, keluar"
+  },
+  "newMember": {
+    "ariaLabel": "Selamat datang",
+    "brand": "DSS Sukses Mendunia",
+    "title": "Selamat datang, {name}!",
+    "text": "Anda belum menyelesaikan video selamat datang. Tonton di <b>SM-Class</b> untuk mengenal alur dan cara memulai.",
+    "cta": "Tonton video di SM-Class",
+    "later": "Nanti saja"
+  },
+  "pending": {
+    "PENDING": { "title": "Menunggu verifikasi admin", "text": "Pendaftaran Anda sudah kami terima dan sedang diverifikasi oleh Tim DSS Sukses Mendunia. Dashboard akan aktif setelah pendaftaran disetujui." },
+    "REJECTED": { "title": "Pendaftaran ditolak", "text": "Mohon maaf, pendaftaran Anda belum dapat disetujui." },
+    "SUSPENDED": { "title": "Akun ditangguhkan", "text": "Akun member Anda sedang ditangguhkan. Hubungi admin untuk informasi lebih lanjut." },
+    "INACTIVE": { "title": "Akun tidak aktif", "text": "Akun member Anda tidak aktif. Hubungi admin untuk informasi lebih lanjut." },
+    "greeting": "Halo, {name}. {text}",
+    "adminNote": "Catatan admin: {reason}"
+  },
+  "maintenance": {
+    "badge": "Maintenance",
+    "eta": "Perkiraan selesai:",
+    "retry": "Coba lagi"
+  }
+}

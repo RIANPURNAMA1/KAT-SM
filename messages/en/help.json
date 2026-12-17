@@ -1,0 +1,117 @@
+{
+  "metaTitle": "Help",
+  "title": "Help",
+  "subtitle": "Every feature of the member portal explained. Tap a title to expand it.",
+  "open": "Open {title}",
+  "faqTitle": "Frequently asked questions",
+  "guides": {
+    "dashboard": {
+      "title": "Dashboard",
+      "intro": "Your promotion performance at a glance.",
+      "steps": {
+        "s1": "Program Joins: the number of participants who joined through your links, broken down by program (e.g. BDK) and by event. Tap View chart for a visual breakdown.",
+        "s2": "Participant tracking: where each BDK registrant is — from filling in the form, payment, learning videos and choosing a position, to the BP schedule and follow-up consultation. Use search and stage filters when you have many registrants.",
+        "s3": "Your balance: Ads Balance from program commissions and Event Balance from ticket margins. The Hide button masks the figures.",
+        "s4": "My Promo Links: copy links per program and event, including links tagged with a traffic source such as Facebook.",
+        "s5": "Dashboard Analytics: the funnel of clicks, leads and paid transactions, 30-day trends, and program and event performance."
+      }
+    },
+    "links": {
+      "title": "Promo Links & Attribution",
+      "intro": "How the links you share work.",
+      "steps": {
+        "s1": "Every link carries your member code, so anyone who signs up or buys through it is credited to you.",
+        "s2": "Clicks are visits to your link. Leads are people who filled in the registration form, even if they haven't paid yet. Joins are those who have paid.",
+        "s3": "Add a traffic source (e.g. Facebook or Instagram) so you can see which channel works best.",
+        "s4": "Repeated clicks from the same device within a short time aren't counted twice."
+      }
+    },
+    "program": {
+      "title": "Programs",
+      "intro": "Programs you can promote, such as Bisnis di Korea (BDK) and Akademi Jadi Sajang (AJS).",
+      "steps": {
+        "s1": "Open a program to see its links, materials, leads list and participant tracking.",
+        "s2": "Commission is calculated automatically once a registrant has paid, and goes into your Ads Balance.",
+        "s3": "Ads Balance is for advertising — it can't be withdrawn to a bank account."
+      }
+    },
+    "events": {
+      "title": "Event Mendunia",
+      "intro": "Seminars and events you can sell tickets for.",
+      "steps": {
+        "s1": "Browse events with their dates, locations and member-only ticket prices.",
+        "s2": "Share the event ticket link. Every purchase through your link earns a margin that goes into your Event Balance.",
+        "s3": "Buyers fill in a personal details form (which may differ per event) and then pay. Tickets are sent once payment is complete.",
+        "s4": "Events and tickets sold also appear under Program Joins."
+      }
+    },
+    "tools": {
+      "title": "Marketing Tools",
+      "intro": "Ready-to-use promotional materials.",
+      "steps": {
+        "s1": "Content Bank: images and videos to post on your social media.",
+        "s2": "Promo Kit: sample captions, scripts and materials you can copy and use right away."
+      }
+    },
+    "kelas": {
+      "title": "Learning Class",
+      "intro": "Member learning, curated by the admin team.",
+      "steps": {
+        "s1": "Pick a class and watch the lessons in order. Videos can't be fast-forwarded, and a lesson is marked complete once watched to the end.",
+        "s2": "Some classes include supporting files (PDFs or documents) you can download.",
+        "s3": "Each class shows your progress as a percentage in the class list."
+      }
+    },
+    "saldo": {
+      "title": "Balance & Commission",
+      "intro": "Where your balance comes from.",
+      "steps": {
+        "s1": "Ads Balance: commission from program registrants who have paid. Used as your advertising budget.",
+        "s2": "Event Balance: margin from event tickets sold through your links.",
+        "s3": "If a payment is cancelled or refunded, the related commission is cancelled automatically."
+      }
+    },
+    "adsReport": {
+      "title": "Ads Report",
+      "intro": "Track your ad performance.",
+      "steps": {
+        "s1": "This feature is in preparation and will be available soon (Coming Soon)."
+      }
+    },
+    "profile": {
+      "title": "My Profile",
+      "intro": "Your account details.",
+      "steps": {
+        "s1": "Upload a profile photo, update your personal details and change your password.",
+        "s2": "Your profile photo appears in the top corner and doubles as a shortcut to this page."
+      }
+    },
+    "settings": {
+      "title": "Settings",
+      "intro": "Manage WhatsApp sign-up notifications.",
+      "steps": {
+        "s1": "By default you're notified on WhatsApp whenever someone signs up for a program or event, or orders a ticket, through your links.",
+        "s2": "Turn off the main switch to stop all notifications, or turn them off by type (programs, free events, ticket orders, paid tickets).",
+        "s3": "Notifications are sent to the WhatsApp number in My Profile."
+      }
+    }
+  },
+  "faq": {
+    "q1": {
+      "q": "Why do I have lots of leads but few joins?",
+      "a": "Leads include everyone who filled in the form, while joins are only those who have paid. Check Participant tracking to see who stopped at the payment stage."
+    },
+    "q2": {
+      "q": "When will my commission come in?",
+      "a": "Automatically, once the registrant's payment is marked paid and verified."
+    },
+    "q3": {
+      "q": "Why haven't the dashboard numbers changed yet?",
+      "a": "Reload the page. BDK program payment data is pulled directly from the BDK system, so there may be a short delay after a payment is verified."
+    },
+    "q4": {
+      "q": "What if I forget my password?",
+      "a": "Contact an admin to get a reset link, then set a new password in My Profile."
+    }
+  }
+}

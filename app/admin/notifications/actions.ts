@@ -27,7 +27,12 @@ export async function deleteOld(_: ActionState): Promise<ActionState> {
   try {
     await requireAction("notification", "delete");
     const r = await prisma.notification.deleteMany({ where: { isRead: true, createdAt: { lt: new Date(Date.now() - 30 * 86400_000) } } });
-    return { ok: true, message: `${r.count} notifikasi lama dihapus.` };
+    return {
+      ok: true,
+      message: r.count
+        ? `${r.count} notifikasi lama dihapus.`
+        : "Tidak ada yang dihapus. Yang dihapus hanya notifikasi yang sudah dibaca dan berumur lebih dari 30 hari.",
+    };
   } catch (e) { return fail(e); }
 }
 

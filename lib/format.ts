@@ -1,10 +1,17 @@
 const idr = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
 const num = new Intl.NumberFormat("id-ID");
 
+/**
+ * `loc` opsional ("id" | "en") untuk portal member yang bisa berbahasa Inggris; tanpa `loc` = Indonesia.
+ * Rupiah selalu diformat gaya Indonesia (Rp 1.000.000) agar nominal tidak membingungkan.
+ */
+const intl = (loc?: string) => (loc === "en" ? "en-GB" : "id-ID");
+
 export const rupiah = (n: number | null | undefined) => idr.format(Number(n ?? 0));
-export const number = (n: number | null | undefined) => num.format(Number(n ?? 0));
-export const compact = (n: number) =>
-  new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+export const number = (n: number | null | undefined, loc?: string) =>
+  loc === "en" ? new Intl.NumberFormat("en-GB").format(Number(n ?? 0)) : num.format(Number(n ?? 0));
+export const compact = (n: number, loc?: string) =>
+  new Intl.NumberFormat(intl(loc), { notation: "compact", maximumFractionDigits: 1 }).format(n);
 
 export function metric(v: number | null, kind: "rp" | "x" | "pct" = "rp") {
   if (v === null || !Number.isFinite(v)) return "N/A";
@@ -14,13 +21,13 @@ export function metric(v: number | null, kind: "rp" | "x" | "pct" = "rp") {
 }
 
 const TZ = "Asia/Jakarta";
-export function fmtDate(d: Date | string | null | undefined) {
+export function fmtDate(d: Date | string | null | undefined, loc?: string) {
   if (!d) return "-";
-  return new Date(d).toLocaleDateString("id-ID", { timeZone: TZ, day: "2-digit", month: "short", year: "numeric" });
+  return new Date(d).toLocaleDateString(intl(loc), { timeZone: TZ, day: "2-digit", month: "short", year: "numeric" });
 }
-export function fmtDateTime(d: Date | string | null | undefined) {
+export function fmtDateTime(d: Date | string | null | undefined, loc?: string) {
   if (!d) return "-";
-  return new Date(d).toLocaleString("id-ID", {
+  return new Date(d).toLocaleString(intl(loc), {
     timeZone: TZ, day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
   });
 }

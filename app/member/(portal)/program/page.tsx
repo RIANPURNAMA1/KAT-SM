@@ -9,14 +9,22 @@ import { Panel } from "@/components/affiliate/Panel";
 import { EventThumb } from "@/components/affiliate/EventThumb";
 import { ProgramLink } from "@/components/affiliate/ProgramLink";
 import { ProductThumb } from "@/components/affiliate/ProductThumb";
+import { getLocale, getTranslations } from "next-intl/server";
+import { intlLocale } from "@/i18n/config";
 
-export const metadata = { title: "Program" };
+export async function generateMetadata() {
+  const t = await getTranslations("program");
+  return { title: t("list.metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 type SP = Promise<{ q?: string; tipe?: string; kategori?: string }>;
 
 export default async function AffiliateProgramPage({ searchParams }: { searchParams: SP }) {
   const EVENT_CATEGORY_LABEL = await categoryLabels();
+  const t = await getTranslations("program");
+  const tc = await getTranslations("common");
+  const loc = intlLocale(await getLocale());
   const aff = await getCurrentAffiliate();
   if (!aff || aff.status !== "APPROVED") redirect("/member");
   await syncBdkPrice();
@@ -48,15 +56,15 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
   };
   const chip = (on: boolean) => `shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${on ? "border-transparent logo-grad-bar text-white" : "border-slate-200/80 bg-white text-ink-700 hover:border-slate-300"}`;
 
-  const day = (d: Date) => d.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric" });
-  const mon = (d: Date) => d.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", month: "short" });
-  const time = (d: Date) => d.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
+  const day = (d: Date) => d.toLocaleDateString(loc, { timeZone: "Asia/Jakarta", day: "numeric" });
+  const mon = (d: Date) => d.toLocaleDateString(loc, { timeZone: "Asia/Jakarta", month: "short" });
+  const time = (d: Date) => d.toLocaleTimeString(loc, { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
 
   return (
     <div className="space-y-7 max-lg:space-y-5">
       <div>
-        <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-ink max-lg:text-[22px] max-lg:font-bold md:text-[34px]">Program</h1>
-        <p className="mt-1 text-[13px] text-ink-500 max-lg:text-[12.5px] max-lg:leading-relaxed md:text-sm">Pilih program atau event yang ingin Anda promosikan, lalu buat link promosinya.</p>
+        <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-ink max-lg:text-[22px] max-lg:font-bold md:text-[34px]">{t("list.title")}</h1>
+        <p className="mt-1 text-[13px] text-ink-500 max-lg:text-[12.5px] max-lg:leading-relaxed md:text-sm">{t("list.subtitle")}</p>
       </div>
 
       {/* Cari & filter */}
@@ -66,17 +74,17 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
           {kategori && <input type="hidden" name="kategori" value={kategori} />}
           <div className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 focus-within:border-primary max-lg:rounded-2xl max-lg:border-slate-200/80 max-lg:shadow-[0_6px_16px_-12px_rgba(15,23,42,.3)] md:h-11">
             <Search className="h-4 w-4 shrink-0 text-slate-400" />
-            <input name="q" defaultValue={q} placeholder="Cari program atau event..." className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-slate-400 max-lg:text-[14px] md:text-sm" />
+            <input name="q" defaultValue={q} placeholder={t("list.searchPlaceholder")} className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-slate-400 max-lg:text-[14px] md:text-sm" />
           </div>
-          <button aria-label="Cari" className="h-12 shrink-0 rounded-full logo-grad-bar px-5 text-sm font-semibold text-white max-lg:grid max-lg:w-12 max-lg:place-items-center max-lg:rounded-2xl max-lg:px-0 max-lg:shadow-[0_8px_16px_-8px_rgba(2,91,149,.6)] md:h-11">
-            <Search className="h-5 w-5 lg:hidden" /><span className="hidden lg:inline">Cari</span>
+          <button aria-label={tc("search")} className="h-12 shrink-0 rounded-full logo-grad-bar px-5 text-sm font-semibold text-white max-lg:grid max-lg:w-12 max-lg:place-items-center max-lg:rounded-2xl max-lg:px-0 max-lg:shadow-[0_8px_16px_-8px_rgba(2,91,149,.6)] md:h-11">
+            <Search className="h-5 w-5 lg:hidden" /><span className="hidden lg:inline">{tc("search")}</span>
           </button>
         </form>
         {/* Mobile: segmented control tipe + chip kategori (ala aplikasi) */}
         <div className="grid grid-cols-3 rounded-xl bg-slate-200/60 p-1 lg:hidden">
-          {([["semua", "Semua"], ["program", "Program"], ["event", "Event"]] as const).map(([k, l]) => (
+          {(["semua", "program", "event"] as const).map((k) => (
             <Link key={k} href={href({ tipe: k === "semua" ? "" : k, kategori: k === "program" ? "" : kategori })} scroll={false}
-              className={`grid h-9 place-items-center rounded-lg text-[13px] font-semibold transition ${tipe === k ? "bg-white text-ink shadow-sm" : "text-ink-500"}`}>{l}</Link>
+              className={`grid h-9 place-items-center rounded-lg text-[13px] font-semibold transition ${tipe === k ? "bg-white text-ink shadow-sm" : "text-ink-500"}`}>{t(`list.type.${k}`)}</Link>
           ))}
         </div>
         {tipe !== "program" && (
@@ -88,8 +96,8 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
           </div>
         )}
         <div className="scrollbar-none -mx-1 hidden gap-1.5 overflow-x-auto px-1 pb-0.5 lg:flex">
-          {([["semua", "Semua"], ["program", "Program"], ["event", "Event"]] as const).map(([k, l]) => (
-            <Link key={k} href={href({ tipe: k === "semua" ? "" : k, kategori: k === "program" ? "" : kategori })} scroll={false} className={chip(tipe === k)}>{l}</Link>
+          {(["semua", "program", "event"] as const).map((k) => (
+            <Link key={k} href={href({ tipe: k === "semua" ? "" : k, kategori: k === "program" ? "" : kategori })} scroll={false} className={chip(tipe === k)}>{t(`list.type.${k}`)}</Link>
           ))}
           {tipe !== "program" && <span className="mx-1 w-px shrink-0 self-stretch bg-slate-200" />}
           {tipe !== "program" && Object.entries(EVENT_CATEGORY_LABEL).map(([k, l]) => (
@@ -98,16 +106,16 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
         </div>
         {filtering && (
           <p className="flex flex-wrap items-center gap-2 text-xs text-ink-500">
-            <span>Ditemukan <b className="text-ink">{products.length}</b> program dan <b className="text-ink">{events.length}</b> event{q ? <> untuk &ldquo;<b className="text-ink">{q}</b>&rdquo;</> : null}.</span>
-            <Link href="/member/program" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"><X className="h-3 w-3" /> Reset</Link>
+            <span>{t.rich(q ? "list.foundQuery" : "list.found", { programs: products.length, events: events.length, q, b: (c) => <b className="text-ink">{c}</b> })}</span>
+            <Link href="/member/program" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"><X className="h-3 w-3" /> {t("list.reset")}</Link>
           </p>
         )}
       </div>
 
       {filtering && products.length === 0 && events.length === 0 && (
         <Panel className="p-8 text-center">
-          <p className="text-sm font-semibold text-ink">Tidak ada hasil</p>
-          <p className="mt-1 text-xs text-ink-500">Coba kata kunci lain atau reset filter.</p>
+          <p className="text-sm font-semibold text-ink">{t("list.noResults")}</p>
+          <p className="mt-1 text-xs text-ink-500">{t("list.noResultsHint")}</p>
         </Panel>
       )}
 
@@ -115,10 +123,10 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
       {(tipe !== "event" && !kategori) && (!filtering || products.length > 0) && (
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-[17px] font-semibold tracking-tight text-ink max-lg:text-[16px] max-lg:font-bold">Program</h2>
-          <span className="text-xs text-ink-500">{products.length} program</span>
+          <h2 className="text-[17px] font-semibold tracking-tight text-ink max-lg:text-[16px] max-lg:font-bold">{t("list.programsHeading")}</h2>
+          <span className="text-xs text-ink-500">{t("list.programCount", { count: products.length })}</span>
         </div>
-        {products.length === 0 && <Panel className="p-4 text-center text-xs text-slate-500">Belum ada program yang tersedia.</Panel>}
+        {products.length === 0 && <Panel className="p-4 text-center text-xs text-slate-500">{t("list.noPrograms")}</Panel>}
         {/* Mobile: daftar berkelompok */}
         {products.length > 0 && (
           <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card lg:hidden">
@@ -139,7 +147,7 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
                     {p.comingSoon && <span className="rounded-md bg-amber-400 px-1.5 py-px text-[9px] font-bold uppercase text-white">Soon</span>}
                   </div>
                   <p className="mt-1 truncate text-[13.5px] font-semibold text-ink">{p.name}</p>
-                  <p className="truncate text-[11.5px] text-ink-500">{p.comingSoon ? "Segera hadir" : p.description || "Lihat detail & buat link promosi"}</p>
+                  <p className="truncate text-[11.5px] text-ink-500">{p.comingSoon ? tc("comingSoon") : p.description || t("list.viewDetailCta")}</p>
                 </div>
                 <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />
               </ProgramLink>
@@ -155,7 +163,7 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
                   {/* Program belum terintegrasi: lencana kuning "Soon" seperti di Menu Cepat */}
                   {p.comingSoon && <span className="absolute right-2 top-2 z-10 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide text-white shadow-sm">Soon</span>}
                   <span className="pointer-events-none absolute inset-0 hidden place-items-center bg-slate-900/45 opacity-0 transition-opacity duration-200 group-hover:opacity-100 lg:grid">
-                    <span className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-semibold text-ink shadow-soft">{p.comingSoon ? "Segera hadir" : <>Detail &amp; link promosi <ArrowUpRight className="h-4 w-4" /></>}</span>
+                    <span className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-semibold text-ink shadow-soft">{p.comingSoon ? tc("comingSoon") : <>{t("list.detailHover")} <ArrowUpRight className="h-4 w-4" /></>}</span>
                   </span>
                 </div>
                 <div className={`p-3 sm:p-4 ${p.comingSoon ? "opacity-55" : ""}`}>
@@ -174,10 +182,10 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
       {tipe !== "program" && (!filtering || events.length > 0) && (
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-[17px] font-semibold tracking-tight text-ink max-lg:text-[16px] max-lg:font-bold">Event Mendatang</h2>
-          <Link href="/member/events" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline max-lg:text-[12.5px]">Lihat semua <ArrowUpRight className="h-3.5 w-3.5 max-lg:hidden" /></Link>
+          <h2 className="text-[17px] font-semibold tracking-tight text-ink max-lg:text-[16px] max-lg:font-bold">{t("list.upcomingEvents")}</h2>
+          <Link href="/member/events" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline max-lg:text-[12.5px]">{tc("viewAll")} <ArrowUpRight className="h-3.5 w-3.5 max-lg:hidden" /></Link>
         </div>
-        {events.length === 0 && <Panel className="p-4 text-center text-xs text-slate-500">Belum ada event mendatang.</Panel>}
+        {events.length === 0 && <Panel className="p-4 text-center text-xs text-slate-500">{t("list.noEvents")}</Panel>}
         {/* Mobile: daftar berkelompok, desain sama dengan daftar Program (thumbnail + label + nama + keterangan). */}
         {events.length > 0 && (
           <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card lg:hidden">
@@ -198,7 +206,7 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
                     <span className="truncate text-[10px] font-semibold text-ink-500">{EVENT_CATEGORY_LABEL[e.category]}</span>
                   </div>
                   <p className="mt-1 truncate text-[13.5px] font-semibold text-ink">{e.name}</p>
-                  <p className="truncate text-[11.5px] text-ink-500">{time(e.startAt)} WIB{e.location ? ` · ${e.location}` : ""}</p>
+                  <p className="truncate text-[11.5px] text-ink-500">{time(e.startAt)} {tc("wib")}{e.location ? ` · ${e.location}` : ""}</p>
                 </div>
                 <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />
               </Link>
@@ -216,13 +224,13 @@ export default async function AffiliateProgramPage({ searchParams }: { searchPar
                     <span className="mt-0.5 text-[9.5px] font-semibold uppercase">{mon(e.startAt)}</span>
                   </span>
                   <span className="pointer-events-none absolute inset-0 hidden place-items-center bg-slate-900/45 opacity-0 transition-opacity duration-200 group-hover:opacity-100 lg:grid">
-                    <span className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-semibold text-ink shadow-soft">Lihat detail event <ArrowUpRight className="h-4 w-4" /></span>
+                    <span className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-semibold text-ink shadow-soft">{t("list.viewEvent")} <ArrowUpRight className="h-4 w-4" /></span>
                   </span>
                 </div>
                 <div className="p-3 sm:p-4">
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-ink-700">{EVENT_CATEGORY_LABEL[e.category]}</span>
                   <p className="mt-2 line-clamp-2 text-[13px] font-semibold leading-snug text-ink sm:text-[15px]">{e.name}</p>
-                  <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-ink-500 sm:text-xs"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-400" /> {time(e.startAt)} WIB</p>
+                  <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-ink-500 sm:text-xs"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-400" /> {time(e.startAt)} {tc("wib")}</p>
                   {e.location && <p className="mt-0.5 flex items-start gap-1.5 text-[11px] text-ink-500 sm:text-xs"><MapPin className="mt-px h-3.5 w-3.5 shrink-0 text-slate-400" /> <span className="line-clamp-1">{e.location}</span></p>}
                 </div>
               </Panel>

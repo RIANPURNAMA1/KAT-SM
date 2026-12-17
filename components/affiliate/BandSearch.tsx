@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Briefcase, CalendarDays, LayoutGrid, Zap } from "lucide-react";
 import { GlassSearch, type GlassSearchLayer } from "@/components/liquid-glass/glass-search";
 import { FEATURES } from "./FeatureSearch";
@@ -14,6 +15,7 @@ export const LIGHT_SURFACE = { backgroundColor: "rgba(255,255,255,0.004)", borde
 
 export function BandSearch({ programs = [], events = [] }: { programs?: { code?: string; name: string }[]; events?: { id: number; name: string; location?: string | null }[] }) {
   const router = useRouter();
+  const t = useTranslations("tools");
   const layers: GlassSearchLayer[] = [
     {
       value: "menu", label: "Menu", icon: <LayoutGrid />,
@@ -25,13 +27,13 @@ export function BandSearch({ programs = [], events = [] }: { programs?: { code?:
     },
     {
       value: "event", label: "Event", icon: <CalendarDays />,
-      items: events.map((e) => ({ value: `nav:/member/events/${e.id}`, label: e.name, description: e.location || "Event mendatang" })),
+      items: events.map((e) => ({ value: `nav:/member/events/${e.id}`, label: e.name, description: e.location || t("band.upcomingEvent") })),
     },
     {
-      value: "aksi", label: "Aksi", icon: <Zap />,
+      value: "aksi", label: t("band.actions"), icon: <Zap />,
       items: [
-        { value: "ev:open-analytics", label: "Buka analitik", description: "Funnel, tren 30 hari, performa", keywords: ["analitik", "grafik", "statistik"] },
-        { value: "ev:toggle-main-dashboard", label: "Buka leaderboard", description: "Peringkat member", keywords: ["leaderboard", "peringkat", "rank"] },
+        { value: "ev:open-analytics", label: t("band.openAnalytics"), description: t("band.openAnalyticsHint"), keywords: ["analitik", "grafik", "statistik"] },
+        { value: "ev:toggle-main-dashboard", label: t("band.openLeaderboard"), description: t("band.openLeaderboardHint"), keywords: ["leaderboard", "peringkat", "rank"] },
       ],
     },
   ].filter((l) => (l.items?.length ?? 0) > 0);
@@ -40,13 +42,13 @@ export function BandSearch({ programs = [], events = [] }: { programs?: { code?:
   return (
     <div className="band-search" style={LIGHT_SURFACE}>
     <GlassSearch
-      label="Cari fitur"
-      placeholder="Cari fitur, program, event..."
+      label={t("band.searchLabel")}
+      placeholder={t("band.searchPlaceholder")}
       layers={layers}
       limit={5}
       tint={0.96}
       className="w-full text-ink"
-      empty="Tidak ditemukan. Coba kata lain."
+      empty={t("band.empty")}
       onAction={(item) => {
         const v = item.value;
         if (v.startsWith("ev:")) window.dispatchEvent(new Event(v.slice(3)));

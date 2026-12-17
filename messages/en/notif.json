@@ -1,0 +1,18 @@
+{
+  "lead": { "title": "New sign-up 🎉", "message": "{name} signed up for {program} through your link." },
+  "bdkProgram": "Bisnis di Korea",
+  "bpSchedule": { "title": "BP schedule booked", "message": "{name} booked a Business Presentation on {date} at {time} WIB." },
+  "bpPresent": { "title": "Participant attended BP ✅", "message": "{name} attended the Business Presentation.", "messageWithResult": "{name} attended the Business Presentation. The admin has filled in the BP result." },
+  "bpAbsent": { "title": "Participant missed BP", "message": "{name} missed the Business Presentation. Time to follow up.", "messageReason": "{name} missed the Business Presentation ({reason}). Time to follow up." },
+  "commission": { "title": "Commission received 💰", "message": "{amount} from {customer} ({program})." },
+  "commissionReversed": { "title": "Commission cancelled", "message": "{amount} ({program}).", "messageReason": "{amount} ({program}): {reason}" },
+  "ticket": { "title": "Ticket sold 🎟️", "message": "{buyer} bought {qty, plural, one {# ticket} other {# tickets}} for {event}.", "messageMargin": "{buyer} bought {qty, plural, one {# ticket} other {# tickets}} for {event} · margin {margin}." },
+  "claim": {
+    "approvedTitle": "Balance claim approved",
+    "rejectedTitle": "Balance claim rejected",
+    "approved": "Your {amount} claim has been approved and the transfer is being processed.",
+    "rejected": "Your {amount} claim was rejected",
+    "noteSuffix": " · {note}"
+  },
+  "event": { "title": "New event open", "message": "{name} · {date}. Invite your prospects!" }
+}

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { CheckCircle2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { markVideoDone } from "./actions";
 
 type Props = { videoId: number; kind: "youtube" | "file" | "embed"; url: string; youtubeId?: string; title: string; replay?: boolean; noSkip?: boolean; onComplete?: () => Promise<unknown> };
@@ -23,6 +24,8 @@ function loadYT(): Promise<void> {
 }
 
 export function VideoPlayer({ videoId, kind, url, youtubeId, title, replay, noSkip, onComplete }: Props) {
+  const t = useTranslations("tools");
+  const tc = useTranslations("common");
   const [pending, start] = useTransition();
   const [ended, setEnded] = useState(false);
   const holder = useRef<HTMLDivElement>(null);
@@ -79,12 +82,12 @@ export function VideoPlayer({ videoId, kind, url, youtubeId, title, replay, noSk
       </div>
       {!replay && <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-slate-500">
-          {kind === "embed" ? "Setelah selesai menonton, tekan tombol di samping untuk lanjut." : guard ? "Wajib ditonton sampai selesai (tidak bisa dilewati). Video berikutnya terbuka setelah ini selesai." : "Tonton sampai habis, video berikutnya akan terbuka otomatis."}
+          {kind === "embed" ? t("video.embedHint") : guard ? t("video.noSkipHint") : t("video.autoHint")}
         </p>
         {(kind === "embed" || ended) && (
           <button type="button" onClick={done} disabled={pending || (ended && kind !== "embed")}
             className="inline-flex h-9 items-center gap-1.5 rounded-md bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-60">
-            <CheckCircle2 className="h-4 w-4" /> {pending ? "Menyimpan..." : kind === "embed" ? "Saya sudah selesai menonton" : "Selesai"}
+            <CheckCircle2 className="h-4 w-4" /> {pending ? tc("saving") : kind === "embed" ? t("video.doneWatching") : t("video.done")}
           </button>
         )}
       </div>}

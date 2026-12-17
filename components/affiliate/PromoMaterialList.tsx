@@ -1,4 +1,5 @@
 import { Download, ExternalLink } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui";
 import { videoKind } from "@/lib/services/onboarding";
 import { CopyText } from "@/app/member/CopyText";
@@ -19,6 +20,7 @@ function Text({ caption, description }: { caption: string | null; description: s
 
 /** Daftar amunisi promosi: video (YouTube / file / tautan) dan poster, lengkap dengan caption siap salin. */
 export function PromoMaterialList({ rows }: { rows: PromoRow[] }) {
+  const t = useTranslations("tools");
   const videos = rows.filter((r) => r.kind === "VIDEO");
   const posters = rows.filter((r) => r.kind === "POSTER");
   return (
@@ -35,7 +37,7 @@ export function PromoMaterialList({ rows }: { rows: PromoRow[] }) {
                 ) : k.kind === "file" ? (
                   <video src={v.url} controls className="aspect-video w-full rounded-md bg-black" />
                 ) : (
-                  <a href={v.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"><ExternalLink className="h-4 w-4" /> Buka video</a>
+                  <a href={v.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"><ExternalLink className="h-4 w-4" /> {t("materials.openVideo")}</a>
                 )}
                 <Text caption={v.caption} description={v.description} />
               </Card>
@@ -51,7 +53,7 @@ export function PromoMaterialList({ rows }: { rows: PromoRow[] }) {
               <img src={p.url} alt={p.title} className="w-full rounded-md border border-slate-200 object-cover" />
               <div className="mt-3 flex items-center justify-between gap-2">
                 <p className="line-clamp-2 text-[13px] font-semibold text-slate-900 sm:text-sm">{p.title}</p>
-                <a href={p.url} download title="Unduh" className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"><Download className="h-3.5 w-3.5" /><span className="hidden sm:inline"> Unduh</span></a>
+                <a href={p.url} download title={t("materials.download")} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"><Download className="h-3.5 w-3.5" /><span className="hidden sm:inline"> {t("materials.download")}</span></a>
               </div>
               <Text caption={p.caption} description={p.description} />
             </Card>

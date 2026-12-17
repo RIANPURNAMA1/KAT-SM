@@ -9,24 +9,27 @@ import { BrandLogo } from "@/components/shell/BrandLogo";
 import { cn } from "@/lib/utils";
 import { ComingSoonDialog } from "@/components/affiliate/ComingSoonDialog";
 import { NotificationBell } from "@/components/affiliate/NotificationBell";
+import { LanguageToggle } from "@/components/i18n/LanguageSwitcher";
+import { useTranslations } from "next-intl";
 
+/** `label` = kunci terjemahan di nav.menu. */
 type Item = { href: string; label: string; icon: LucideIcon; exact?: boolean; soon?: boolean; children?: Item[] };
 
 const ITEMS: Item[] = [
-  { href: "/member", label: "Dashboard", icon: LayoutGrid, exact: true },
-  { href: "/member/events", label: "Event Mendunia", icon: CalendarDays },
+  { href: "/member", label: "dashboard", icon: LayoutGrid, exact: true },
+  { href: "/member/events", label: "events", icon: CalendarDays },
   {
-    href: "/member/tools", label: "Tools Marketing", icon: Wrench,
+    href: "/member/tools", label: "tools", icon: Wrench,
     children: [
-      { href: "/member/tools/bank-konten", label: "Bank Konten", icon: FolderOpen },
-      { href: "/member/tools/amunisi", label: "Amunisi Promosi", icon: Sparkles },
+      { href: "/member/tools/bank-konten", label: "bankKonten", icon: FolderOpen },
+      { href: "/member/tools/amunisi", label: "amunisi", icon: Sparkles },
     ],
   },
-  { href: "/member/laporan-iklan", label: "Ads Report", icon: BarChart3, soon: true },
-  { href: "/member/program", label: "Program", icon: Briefcase },
-  { href: "/member/profil", label: "Profil Saya", icon: UserRound },
-  { href: "/member/pengaturan", label: "Pengaturan", icon: Settings },
-  { href: "/member/bantuan", label: "Bantuan", icon: HelpCircle },
+  { href: "/member/laporan-iklan", label: "adsReport", icon: BarChart3, soon: true },
+  { href: "/member/program", label: "program", icon: Briefcase },
+  { href: "/member/profil", label: "profile", icon: UserRound },
+  { href: "/member/pengaturan", label: "settings", icon: Settings },
+  { href: "/member/bantuan", label: "help", icon: HelpCircle },
 ];
 
 function useActive() {
@@ -37,6 +40,9 @@ function useActive() {
 /** Rail ikon bulat gaya admin: melebar (label muncul) saat di-hover; di drawer mobile selalu lebar. */
 export function AffiliateRail({ expanded = false, onNavigate }: { expanded?: boolean; onNavigate?: () => void }) {
   const active = useActive();
+  const t = useTranslations("nav");
+  const tc = useTranslations("common");
+  const L = (i: Item) => t(`menu.${i.label}`);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [soonOf, setSoonOf] = useState<string | null>(null);
   const label = cn(
@@ -56,38 +62,38 @@ export function AffiliateRail({ expanded = false, onNavigate }: { expanded?: boo
           );
           if (i.soon) {
             return (
-              <button key={i.href} type="button" onClick={() => setSoonOf(i.label)} title={`${i.label} (segera hadir)`} className="flex w-full items-center gap-3 rounded-full pr-3 text-left rail-hover">
+              <button key={i.href} type="button" onClick={() => setSoonOf(L(i))} title={t("soonTitle", { label: L(i) })} className="flex w-full items-center gap-3 rounded-full pr-3 text-left rail-hover">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-slate-200 bg-slate-100 text-slate-400">
                   <i.icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
                 </span>
-                <span className={cn(label, "text-slate-400")}>{i.label}</span>
+                <span className={cn(label, "text-slate-400")}>{L(i)}</span>
               </button>
             );
           }
           if (!i.children) {
             return (
-              <Link key={i.href} href={i.href} onClick={onNavigate} title={i.label} className="flex items-center gap-3 rounded-full pr-3 rail-hover">
+              <Link key={i.href} href={i.href} onClick={onNavigate} title={L(i)} className="flex items-center gap-3 rounded-full pr-3 rail-hover">
                 {icon}
-                <span className={cn(label, on ? "font-semibold text-primary" : "text-ink-700")}>{i.label}</span>
+                <span className={cn(label, on ? "font-semibold text-primary" : "text-ink-700")}>{L(i)}</span>
               </Link>
             );
           }
           const isOpen = open[i.href] ?? childActive;
           return (
             <div key={i.href} className="space-y-2">
-              <button type="button" onClick={() => setOpen((o) => ({ ...o, [i.href]: !isOpen }))} aria-expanded={isOpen} title={i.label} className="flex w-full items-center gap-3 rounded-full pr-3 text-left rail-hover">
+              <button type="button" onClick={() => setOpen((o) => ({ ...o, [i.href]: !isOpen }))} aria-expanded={isOpen} title={L(i)} className="flex w-full items-center gap-3 rounded-full pr-3 text-left rail-hover">
                 {icon}
-                <span className={cn(label, "flex-1", on ? "font-semibold text-primary" : "text-ink-700")}>{i.label}</span>
+                <span className={cn(label, "flex-1", on ? "font-semibold text-primary" : "text-ink-700")}>{L(i)}</span>
                 <ChevronDown className={cn(label, "h-4 w-4 text-ink-500 transition-transform", isOpen && "rotate-180")} />
               </button>
               {isOpen && i.children.map((c) => {
                 const con = active(c);
                 return (
-                  <Link key={c.href} href={c.href} onClick={onNavigate} title={c.label} className={cn("flex items-center gap-3 rounded-full pr-3 rail-hover", expanded ? "pl-5" : "group-hover/rail:pl-5")}>
+                  <Link key={c.href} href={c.href} onClick={onNavigate} title={L(c)} className={cn("flex items-center gap-3 rounded-full pr-3 rail-hover", expanded ? "pl-5" : "group-hover/rail:pl-5")}>
                     <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full border transition", con ? "border-primary bg-primary text-white shadow-soft" : "border-primary-100 bg-white text-primary hover:border-primary rail-hover")}>
                       <c.icon className="h-4 w-4" strokeWidth={1.8} />
                     </span>
-                    <span className={cn(label, con ? "font-semibold text-primary" : "text-ink-700")}>{c.label}</span>
+                    <span className={cn(label, con ? "font-semibold text-primary" : "text-ink-700")}>{L(c)}</span>
                   </Link>
                 );
               })}
@@ -95,12 +101,12 @@ export function AffiliateRail({ expanded = false, onNavigate }: { expanded?: boo
           );
         })}
       </div>
-      {soonOf && <ComingSoonDialog onClose={() => setSoonOf(null)} text={<>Fitur <b className="text-slate-700">{soonOf}</b> belum tersedia dan masih dalam pengembangan. Nantikan segera ya!</>} />}
+      {soonOf && <ComingSoonDialog onClose={() => setSoonOf(null)} text={t.rich("comingSoonText", { feature: soonOf, b: (c) => <b className="text-slate-700">{c}</b> })} />}
       <div className="mt-2 border-t border-slate-200/70 pt-3">
         <form action="/api/auth/affiliate-logout" method="post">
-          <button type="submit" title="Keluar" className="flex w-full items-center gap-3 rounded-full pr-3 rail-hover">
+          <button type="submit" title={tc("logout")} className="flex w-full items-center gap-3 rounded-full pr-3 rail-hover">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-slate-200/80 bg-white text-rose-500"><LogOut className="h-[18px] w-[18px]" strokeWidth={1.8} /></span>
-            <span className={cn(label, "text-rose-500")}>Keluar</span>
+            <span className={cn(label, "text-rose-500")}>{tc("logout")}</span>
           </button>
         </form>
       </div>
@@ -109,7 +115,8 @@ export function AffiliateRail({ expanded = false, onNavigate }: { expanded?: boo
 }
 
 /** Tab bar bawah ala aplikasi mobile (hanya < lg). Tombol Menu di tengah membuka popup berisi seluruh menu. */
-const TAB_LABEL: Record<string, string> = { "/member": "Home", "/member/events": "Event", "/member/tools": "Tools", "/member/program": "Program" };
+/** Kunci terjemahan nav.tabs untuk label tab bawah. */
+const TAB_LABEL: Record<string, string> = { "/member": "home", "/member/events": "event", "/member/tools": "tools", "/member/program": "program" };
 const by = (h: string) => ITEMS.find((i) => i.href === h)!;
 // Kiri: Beranda, Program | Tengah: Menu | Kanan: Event, Tools
 const TAB_LEFT: Item[] = [by("/member"), by("/member/program")];
@@ -119,15 +126,17 @@ type MenuEntry = { label: string; icon: LucideIcon; href: string; external?: boo
 
 export function AffiliateBottomNav({ groupUrl = "", smClassSoon = false }: { groupUrl?: string; smClassSoon?: boolean }) {
   const active = useActive();
+  const t = useTranslations("nav");
+  // label = kunci terjemahan nav.sheet
   const MENU: MenuEntry[] = [
-    { label: "Group Member", icon: MessageCircle, href: groupUrl || "#", external: true, disabled: !groupUrl },
-    { label: "SM-Class", icon: FolderOpen, href: "/member/sm-class", soon: smClassSoon },
-    { label: "Program", icon: Briefcase, href: "/member/program" },
-    { label: "Event", icon: CalendarDays, href: "/member/events" },
-    { label: "Tools", icon: Wrench, href: "/member/tools" },
-    { label: "Ads Report", icon: BarChart3, href: "/member/laporan-iklan", soon: true },
-    { label: "E-Form Enagic", icon: FileText, href: "#", soon: true, img: "/logo-enegic.png" },
-    { label: "Enagic Rank", icon: Trophy, href: "#", soon: true, img: "/logo-enegic.png" },
+    { label: "groupMember", icon: MessageCircle, href: groupUrl || "#", external: true, disabled: !groupUrl },
+    { label: "smClass", icon: FolderOpen, href: "/member/sm-class", soon: smClassSoon },
+    { label: "program", icon: Briefcase, href: "/member/program" },
+    { label: "event", icon: CalendarDays, href: "/member/events" },
+    { label: "tools", icon: Wrench, href: "/member/tools" },
+    { label: "adsReport", icon: BarChart3, href: "/member/laporan-iklan", soon: true },
+    { label: "eForm", icon: FileText, href: "#", soon: true, img: "/logo-enegic.png" },
+    { label: "enagicRank", icon: Trophy, href: "#", soon: true, img: "/logo-enegic.png" },
   ];
   const [soonOf, setSoonOf] = useState<string | null>(null);
   const path = usePathname();
@@ -146,11 +155,11 @@ export function AffiliateBottomNav({ groupUrl = "", smClassSoon = false }: { gro
   const renderTab = (i: Item) => {
     const on = active(i);
     return (
-      <Link key={i.href} href={i.href} aria-label={i.label} aria-current={on ? "page" : undefined} className={tab}>
+      <Link key={i.href} href={i.href} aria-label={t(`tabs.${TAB_LABEL[i.href]}`)} aria-current={on ? "page" : undefined} className={tab}>
         <span className={cn("grid h-8 w-14 place-items-center transition-colors duration-300", on ? "text-primary" : "text-slate-400")}>
           {i.href === "/member" ? <Home className="h-[22px] w-[22px]" strokeWidth={on ? 2.3 : 1.8} /> : <i.icon className="h-[22px] w-[22px]" strokeWidth={on ? 2.3 : 1.8} />}
         </span>
-        <span className={cn("text-[10.5px] leading-none tracking-wide transition-colors", on ? "font-bold text-primary" : "font-medium text-slate-400")}>{TAB_LABEL[i.href] ?? i.label}</span>
+        <span className={cn("text-[10.5px] leading-none tracking-wide transition-colors", on ? "font-bold text-primary" : "font-medium text-slate-400")}>{t(`tabs.${TAB_LABEL[i.href]}`)}</span>
       </Link>
     );
   };
@@ -165,14 +174,14 @@ export function AffiliateBottomNav({ groupUrl = "", smClassSoon = false }: { gro
       />
       {/* Popup menu lengkap */}
       <div
-        role="dialog" aria-label="Menu lengkap" aria-hidden={!sheet}
+        role="dialog" aria-label={t("sheet.ariaLabel")} aria-hidden={!sheet}
         className={cn(
           "glass-panel fixed inset-x-3 bottom-[calc(112px+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md origin-bottom overflow-hidden rounded-[30px] p-4 transition-all duration-[380ms] ease-[cubic-bezier(.22,1,.36,1)]",
           sheet ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-8 scale-[.92] opacity-0",
         )}
       >
         <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/70" />
-        <p className="px-1 pb-3 text-[11px] font-bold uppercase tracking-[.18em] text-primary">Menu</p>
+        <p className="px-1 pb-3 text-[11px] font-bold uppercase tracking-[.18em] text-primary">{t("sheet.title")}</p>
         <div className="grid grid-cols-3 gap-2.5">
           {MENU.map((m, idx) => {
             const on = !m.soon && !m.external && active({ href: m.href, label: m.label, icon: m.icon });
@@ -189,12 +198,12 @@ export function AffiliateBottomNav({ groupUrl = "", smClassSoon = false }: { gro
             const inner = (
               <>
                 <span className={cn("grid h-10 w-10 place-items-center rounded-full shadow-[0_6px_14px_-6px_rgba(1,50,90,.45)]", on ? "bg-white text-primary" : m.soon ? "bg-white/60 text-slate-400" : "bg-white/80 text-primary")}>{glyph}</span>
-                <span className={cn("w-full truncate text-[11.5px] font-semibold leading-tight", on ? "text-white" : m.soon ? "text-slate-500" : "text-ink")}>{m.label}</span>
-                {m.soon && <span className="absolute -right-1 -top-1 rounded-full bg-amber-400 px-1.5 py-px text-[8px] font-bold uppercase leading-none text-white shadow-sm">Soon</span>}
-                {m.disabled && <span className="-mt-1 text-[9.5px] text-ink-500">Segera</span>}
+                <span className={cn("w-full truncate text-[11.5px] font-semibold leading-tight", on ? "text-white" : m.soon ? "text-slate-500" : "text-ink")}>{t(`sheet.${m.label}`)}</span>
+                {m.soon && <span className="absolute -right-1 -top-1 rounded-full bg-amber-400 px-1.5 py-px text-[8px] font-bold uppercase leading-none text-white shadow-sm">{t("sheet.soonBadge")}</span>}
+                {m.disabled && <span className="-mt-1 text-[9.5px] text-ink-500">{t("sheet.unavailable")}</span>}
               </>
             );
-            if (m.soon) return <button key={m.label} type="button" tabIndex={sheet ? 0 : -1} onClick={() => { setSheet(false); setSoonOf(m.label); }} style={style} className={cls}>{inner}</button>;
+            if (m.soon) return <button key={m.label} type="button" tabIndex={sheet ? 0 : -1} onClick={() => { setSheet(false); setSoonOf(t(`sheet.${m.label}`)); }} style={style} className={cls}>{inner}</button>;
             if (m.disabled) return <div key={m.label} aria-disabled style={style} className={cls}>{inner}</div>;
             if (m.external) return <a key={m.label} href={m.href} target="_blank" rel="noopener noreferrer" tabIndex={sheet ? 0 : -1} onClick={() => setSheet(false)} style={style} className={cls}>{inner}</a>;
             return <Link key={m.label} href={m.href} tabIndex={sheet ? 0 : -1} onClick={() => setSheet(false)} style={style} className={cls}>{inner}</Link>;
@@ -202,13 +211,13 @@ export function AffiliateBottomNav({ groupUrl = "", smClassSoon = false }: { gro
         </div>
       </div>
 
-      {soonOf && <ComingSoonDialog onClose={() => setSoonOf(null)} text={<>Fitur <b className="text-slate-700">{soonOf}</b> belum tersedia dan masih dalam pengembangan. Nantikan segera ya!</>} />}
+      {soonOf && <ComingSoonDialog onClose={() => setSoonOf(null)} text={t.rich("comingSoonText", { feature: soonOf, b: (c) => <b className="text-slate-700">{c}</b> })} />}
       <nav className="nav-rise fixed inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-stretch rounded-[30px] border border-white/80 bg-white/95 px-2 pb-1.5 pt-2 shadow-[0_18px_40px_-14px_rgba(1,50,90,.5),0_2px_6px_rgba(1,50,90,.08)] backdrop-blur-xl">
         {TAB_LEFT.map(renderTab)}
         {/* Tombol Menu di tengah: bulat penuh bergradasi, menyembul di atas bar */}
         <div className="relative flex w-[80px] shrink-0 justify-center">
           <button
-            type="button" onClick={() => setSheet((x) => !x)} aria-expanded={sheet} aria-label={sheet ? "Tutup menu" : "Buka menu"}
+            type="button" onClick={() => setSheet((x) => !x)} aria-expanded={sheet} aria-label={sheet ? t("tabs.closeMenu") : t("tabs.openMenu")}
             // Border kilau berjalan di cincin putih tombol (shine-ring): biru di mode terang, putih di mode gelap.
             className={cn(
               "shine-edge shine-ring absolute -top-8 grid h-[60px] w-[60px] place-items-center rounded-full bg-gradient-to-br from-primary via-primary to-brand-400 text-white ring-[6px] ring-white transition-all duration-300 active:scale-90",
@@ -219,7 +228,7 @@ export function AffiliateBottomNav({ groupUrl = "", smClassSoon = false }: { gro
             <LayoutGrid className={cn("absolute h-6 w-6 transition-all duration-300", sheet ? "scale-50 opacity-0" : "scale-100 opacity-100")} />
             <X className={cn("absolute h-6 w-6 -rotate-45 transition-all duration-300", sheet ? "scale-100 opacity-100" : "scale-50 opacity-0")} />
           </button>
-          <span className={cn("absolute bottom-1.5 text-[10.5px] leading-none tracking-wide transition-colors", sheet ? "font-bold text-primary" : "font-medium text-slate-400")}>Menu</span>
+          <span className={cn("absolute bottom-1.5 text-[10.5px] leading-none tracking-wide transition-colors", sheet ? "font-bold text-primary" : "font-medium text-slate-400")}>{t("tabs.menu")}</span>
         </div>
         {TAB_RIGHT.map(renderTab)}
       </nav>
@@ -231,22 +240,23 @@ export function AffiliateBottomNav({ groupUrl = "", smClassSoon = false }: { gro
 export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: string; code: string | null; enagicId?: string | null; photoUrl?: string | null }) {
   const [drawer, setDrawer] = useState(false);
   const path = usePathname();
+  const t = useTranslations("nav.topbar");
   const initials = name.split(/\s+/).slice(0, 2).map((s) => s[0]?.toUpperCase()).join("");
   const notifKey = code || name;
-  const enagic = enagicId?.trim() ? `ID Enagic: ${enagicId.trim()}` : "ID Enagic: belum diisi";
+  const enagic = enagicId?.trim() ? t("enagicId", { id: enagicId.trim() }) : t("enagicEmpty");
   const pills = [
-    { href: "/member", label: "Dashboard", on: path === "/member" },
-    { href: "/member/program", label: "Program", on: path.startsWith("/member/program") },
-    { href: "/member/events", label: "Event", on: path.startsWith("/member/events") },
-    { href: "/member/laporan-iklan", label: "Ads Report", on: path.startsWith("/member/laporan-iklan") },
+    { href: "/member", label: t("pillDashboard"), on: path === "/member" },
+    { href: "/member/program", label: t("pillProgram"), on: path.startsWith("/member/program") },
+    { href: "/member/events", label: t("pillEvent"), on: path.startsWith("/member/events") },
+    { href: "/member/laporan-iklan", label: t("pillAdsReport"), on: path.startsWith("/member/laporan-iklan") },
   ];
   return (
     <>
       {/* Mobile dashboard: header biru ala referensi (label kecil + nama, tombol kotak di kanan) */}
       {path === "/member" ? (
-      <header className="top-fade fixed inset-x-0 top-0 z-40 logo-grad-bar flex h-[68px] items-center gap-3 rounded-b-[24px] px-4 text-white shadow-[0_10px_24px_-14px_rgba(23,90,170,.55)] lg:hidden">
+      <header className="top-fade fixed inset-x-0 top-0 z-40 logo-grad-bar flex h-[68px] items-center gap-2 rounded-b-[24px] px-4 text-white shadow-[0_10px_24px_-14px_rgba(23,90,170,.55)] lg:hidden">
         {/* Avatar + sapaan + nama di atas hero biru (ala referensi); klik → profil */}
-        <Link href="/member/profil" aria-label="Profil saya" className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-white/25 bg-white/15 text-sm font-bold text-white active:scale-95">
+        <Link href="/member/profil" aria-label={t("profileAria")} className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-white/25 bg-white/15 text-sm font-bold text-white active:scale-95">
           {photoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : (
             /* Belum ada foto: avatar kosong (siluet), bukan inisial */
             <span className="flex h-full w-full items-end justify-center bg-white/90">
@@ -255,27 +265,29 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
           )}
         </Link>
         <Link href="/member/profil" className="min-w-0 flex-1 leading-tight">
-          <p className="truncate text-[11.5px] text-white/70">Selamat datang!</p>
+          <p className="truncate text-[11.5px] text-white/70">{t("welcome")}</p>
           <p className="mt-0.5 truncate text-[15px] font-semibold tracking-tight">{name}</p>
           <p className="mt-0.5 truncate font-mono text-[10.5px] text-white/75">{enagic}</p>
         </Link>
         <ThemeToggle className="!h-10 !w-10 !border !border-white/25 !bg-white/10 !text-white hover:!bg-white/20" />
+        <LanguageToggle tone="dark" className="shrink-0 [&>button]:px-2 [&>svg]:hidden" />
         <NotificationBell storageKey={notifKey} />
-        <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/25 bg-white/10 text-white active:scale-95" onClick={() => setDrawer(true)} aria-label="Menu">
+        <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/25 bg-white/10 text-white active:scale-95" onClick={() => setDrawer(true)} aria-label={t("menu")}>
           <Menu className="h-[18px] w-[18px]" />
         </button>
       </header>
       ) : (
-      <header className="top-fade fixed inset-x-0 top-0 z-40 logo-grad-bar flex h-16 items-center gap-3 rounded-b-[24px] px-4 text-white shadow-[0_10px_24px_-14px_rgba(23,90,170,.55)] lg:hidden">
-        <Link href="/member/profil" aria-label="Profil saya" className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-sm font-bold text-white ring-2 ring-white/40">{photoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : initials}</Link>
+      <header className="top-fade fixed inset-x-0 top-0 z-40 logo-grad-bar flex h-16 items-center gap-2 rounded-b-[24px] px-4 text-white shadow-[0_10px_24px_-14px_rgba(23,90,170,.55)] lg:hidden">
+        <Link href="/member/profil" aria-label={t("profileAria")} className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-sm font-bold text-white ring-2 ring-white/40">{photoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : initials}</Link>
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="text-[11px] text-white/70">Selamat datang 👋</p>
+          <p className="text-[11px] text-white/70">{t("welcomeWave")}</p>
           <p className="truncate text-[15px] font-semibold text-white">{name}</p>
           <p className="truncate font-mono text-[10.5px] text-white/75">{enagic}</p>
         </div>
         <ThemeToggle className="!h-10 !w-10 !border !border-white/25 !bg-white/10 !text-white hover:!bg-white/20" />
+        <LanguageToggle tone="dark" className="shrink-0 [&>button]:px-2 [&>svg]:hidden" />
         <NotificationBell storageKey={notifKey} />
-        <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/25 bg-white/10 text-white active:scale-95" onClick={() => setDrawer(true)} aria-label="Menu">
+        <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/25 bg-white/10 text-white active:scale-95" onClick={() => setDrawer(true)} aria-label={t("menu")}>
           <Menu className="h-[18px] w-[18px]" />
         </button>
       </header>
@@ -289,9 +301,10 @@ export function AffiliateTopbar({ name, code, enagicId, photoUrl }: { name: stri
             <Link key={p.href} href={p.href} className={cn("rounded-full border px-4 py-2 text-[13px] font-medium transition", p.on ? "border-transparent logo-grad-bar text-white" : "border-slate-200/80 bg-white/70 text-ink-700 hover:bg-white")}>{p.label}</Link>
           ))}
         </nav>
+        <LanguageToggle tone="light" className="shrink-0" />
         <NotificationBell storageKey={notifKey} variant="plain" />
         <ThemeToggle />
-        <Link href="/member/profil" title="Profil saya" className="flex items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-2 hover:bg-white/60">
+        <Link href="/member/profil" title={t("profileAria")} className="flex items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-2 hover:bg-white/60">
           <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-xs font-bold text-white ring-2 ring-white">{photoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : initials}</span>
           <span className="text-left leading-tight">
             <span className="block text-sm font-semibold text-ink">{name}</span>

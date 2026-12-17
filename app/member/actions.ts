@@ -5,10 +5,11 @@ import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { getOnboarding } from "@/lib/services/onboarding";
+import { getTranslations } from "next-intl/server";
 
 async function approvedAffiliate() {
   const aff = await getCurrentAffiliate();
-  if (!aff || aff.status !== "APPROVED") throw new Error("Akun belum disetujui.");
+  if (!aff || aff.status !== "APPROVED") throw new Error((await getTranslations("dashboard.misc"))("notApproved"));
   return aff;
 }
 

@@ -1,5 +1,6 @@
 import { getOnboarding } from "@/lib/services/onboarding";
 import { redirect } from "next/navigation";
+import { NextIntlClientProvider } from "next-intl";
 import localFont from "next/font/local";
 import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
@@ -14,7 +15,12 @@ const calSans = localFont({ src: "../../fonts/CalSans-Regular.woff2", weight: "4
 
 export const dynamic = "force-dynamic";
 
+// Semua halaman portal member bisa berbahasa Indonesia / Inggris (pesan dikirim ke komponen client lewat provider).
 export default async function AffiliatePortalLayout({ children }: { children: React.ReactNode }) {
+  return <NextIntlClientProvider>{await PortalShell({ children })}</NextIntlClientProvider>;
+}
+
+async function PortalShell({ children }: { children: React.ReactNode }) {
   // Mode maintenance: member hanya melihat layar maintenance; admin yang login tetap bisa masuk.
   if (await isMemberBlocked()) {
     const m = await getMaintenance();

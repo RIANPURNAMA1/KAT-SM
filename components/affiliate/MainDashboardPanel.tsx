@@ -4,11 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Trophy, X } from "lucide-react";
 import { MainDashboard } from "@/components/affiliate/MainDashboard";
+import { useTranslations } from "next-intl";
 
 const DUR = 320; // ms, harus sama dengan durasi transisi di bawah
 
 /** Leaderboard (Main Dashboard) dalam modal layar penuh; dibuka lewat event "toggle-main-dashboard". */
 export function MainDashboardPanel() {
+  const t = useTranslations("dashboard.leaderboard");
+  const tc = useTranslations("common");
   const [mounted, setMounted] = useState(false); // ada di DOM
   const [shown, setShown] = useState(false); // state transisi (masuk/keluar)
 
@@ -50,13 +53,13 @@ export function MainDashboardPanel() {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Leaderboard"
+      aria-label={t("title")}
       className={`lb-modal fixed inset-0 z-[200] flex flex-col bg-[#F5F8FC] transition-[opacity,transform] duration-300 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none ${shown ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"}`}
     >
       <header className="logo-grad-bar flex shrink-0 items-center gap-3 px-4 pb-3 pt-[max(env(safe-area-inset-top),.75rem)] text-white shadow-[0_6px_20px_-12px_rgba(15,23,42,.6)]">
         <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15"><Trophy className="h-[18px] w-[18px]" /></span>
-        <p className="flex-1 text-[16px] font-bold tracking-tight">Leaderboard</p>
-        <button type="button" onClick={close} aria-label="Tutup" className="grid h-9 w-9 place-items-center rounded-full bg-white/15 transition hover:bg-white/25 active:scale-90">
+        <p className="flex-1 text-[16px] font-bold tracking-tight">{t("title")}</p>
+        <button type="button" onClick={close} aria-label={tc("close")} className="grid h-9 w-9 place-items-center rounded-full bg-white/15 transition hover:bg-white/25 active:scale-90">
           <X className="h-[18px] w-[18px]" />
         </button>
       </header>

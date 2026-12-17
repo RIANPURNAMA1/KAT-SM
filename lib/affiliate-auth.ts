@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { isMemberBlocked } from "@/lib/maintenance";
 import { AFFILIATE_COOKIE, AFFILIATE_TTL_SEC, signAffiliateSession, verifyAffiliateSession } from "@/lib/affiliate-session";
+import { LOCALE_COOKIE, isLocale } from "@/i18n/config";
 
 export async function getCurrentAffiliate() {
   const id = await verifyAffiliateSession((await cookies()).get(AFFILIATE_COOKIE)?.value);
@@ -16,7 +17,16 @@ export async function getCurrentAffiliate() {
 }
 
 export async function startAffiliateSession(affiliateId: number) {
-  (await cookies()).set(AFFILIATE_COOKIE, await signAffiliateSession(affiliateId), {
+  const jar = await cookies();
+  jar.set(AFFILIATE_COOKIE, await signAffiliateSession(affiliateId), {
     httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: AFFILIATE_TTL_SEC,
   });
+  // Bahasa portal mengikuti pilihan yang tersimpan di akun (berlaku juga di perangkat lain).
+  const aff = await prisma.affiliate.findUnique({ where: { id: affiliateId }, select: { locale: true } });
+  if (aff && isLocale(aff.locale)) setLocaleCookie(jar, aff.locale);
+}
+
+type Jar = Awaited<ReturnType<typeof cookies>>;
+export function setLocaleCookie(jar: Jar, locale: string) {
+  jar.set(LOCALE_COOKIE, locale, { httpOnly: false, sameSite: "lax", path: "/", maxAge: 365 * 24 * 3600 });
 }

@@ -7,6 +7,8 @@ import { CalendarDays, CheckCircle2, ChevronDown, Eye, EyeOff, KeyRound, Loader2
 import { checkEmailTaken, registerAffiliate, type RegisterState } from "./actions";
 import { Input, Select, Textarea } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { useLocale, useTranslations } from "next-intl";
+import { intlLocale } from "@/i18n/config";
 
 const bad = "!border-rose-500 !ring-4 !ring-rose-100";
 const fld = "!h-11 !rounded-xl";
@@ -30,10 +32,11 @@ function Section({ icon: Icon, title, desc, children }: { icon: LucideIcon; titl
 /** Input password dengan tombol lihat/sembunyikan. */
 function PasswordInput({ name, invalid }: { name: string; invalid?: boolean }) {
   const [show, setShow] = useState(false);
+  const t = useTranslations("auth.register");
   return (
     <div className="relative">
       <Input name={name} type={show ? "text" : "password"} autoComplete="new-password" aria-invalid={invalid ? true : undefined} className={cn(fld, "pr-11", invalid && bad)} />
-      <button type="button" onClick={() => setShow((x) => !x)} aria-label={show ? "Sembunyikan password" : "Lihat password"} className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+      <button type="button" onClick={() => setShow((x) => !x)} aria-label={show ? t("hidePassword") : t("showPassword")} className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
         {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
       </button>
     </div>
@@ -53,7 +56,8 @@ function F({ label, name, required, hint, error, children, className }: { label:
   );
 }
 
-const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+/** Nama bulan sesuai bahasa (id-ID: Januari…Desember). */
+const namaBulan = (locale: string) => Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2024, i, 15)).toLocaleDateString(intlLocale(locale), { month: "long", timeZone: "UTC" }));
 
 /** Dropdown dengan ikon panah sendiri (tampil seragam di semua browser). */
 function PickBox({ label, value, onChange, placeholder, invalid, children, className }: { label: string; value: string; onChange: (v: string) => void; placeholder: string; invalid?: boolean; children: ReactNode; className?: string }) {
@@ -77,6 +81,8 @@ function PickBox({ label, value, onChange, placeholder, invalid, children, class
 
 /** Tanggal lahir ramah pengguna: pilih tanggal, bulan, tahun (tahun terbaru di atas), dengan pratinjau tanggal dan usia. Mengirim YYYY-MM-DD lewat input tersembunyi. */
 function BirthDatePicker({ invalid }: { invalid?: boolean }) {
+  const t = useTranslations("auth.register.birth");
+  const BULAN = namaBulan(useLocale());
   const [d, setD] = useState("");
   const [m, setM] = useState("");
   const [y, setY] = useState("");
@@ -95,20 +101,20 @@ function BirthDatePicker({ invalid }: { invalid?: boolean }) {
   return (
     <>
       <div className="grid grid-cols-[4.75rem_minmax(0,1fr)_5.75rem] gap-2">
-        <PickBox label="Tanggal" value={day} onChange={setD} placeholder="Tgl" invalid={invalid}>
+        <PickBox label={t("day")} value={day} onChange={setD} placeholder={t("dayShort")} invalid={invalid}>
           {Array.from({ length: maxDay }, (_, i) => i + 1).map((n) => <option key={n} value={String(n)}>{n}</option>)}
         </PickBox>
-        <PickBox label="Bulan" value={m} onChange={setM} placeholder="Bulan" invalid={invalid}>
+        <PickBox label={t("month")} value={m} onChange={setM} placeholder={t("month")} invalid={invalid}>
           {BULAN.map((b, i) => <option key={b} value={String(i + 1)}>{b}</option>)}
         </PickBox>
-        <PickBox label="Tahun" value={y} onChange={setY} placeholder="Tahun" invalid={invalid}>
+        <PickBox label={t("year")} value={y} onChange={setY} placeholder={t("year")} invalid={invalid}>
           {years.map((n) => <option key={n} value={String(n)}>{n}</option>)}
         </PickBox>
       </div>
       {value && (
         <p className={cn("mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-medium", future ? "bg-rose-50 text-rose-600" : "bg-primary-50 text-primary")}>
           <CalendarDays className="h-3.5 w-3.5" />
-          {future ? "Tanggal lahir tidak boleh di masa depan" : `${Number(day)} ${BULAN[Number(m) - 1]} ${y} · ${age} tahun`}
+          {future ? t("future") : `${Number(day)} ${BULAN[Number(m) - 1]} ${y} · ${t("age", { age: age ?? 0 })}`}
         </p>
       )}
       <input type="hidden" name="birthDate" value={future ? "" : value} />
@@ -118,6 +124,7 @@ function BirthDatePicker({ invalid }: { invalid?: boolean }) {
 
 export function RegisterForm({ terms }: { terms: string }) {
   const router = useRouter();
+  const t = useTranslations("auth.register");
   const [state, setState] = useState<RegisterState>(null);
   const [pending, start] = useTransition();
   const [done, setDone] = useState(false);
@@ -148,7 +155,7 @@ export function RegisterForm({ terms }: { terms: string }) {
     fetch(`/api/wilayah/regencies/${provCode}.json`).then((r) => r.json()).then((j) => setCityList(j.data ?? [])).catch(() => {}).finally(() => setLoadCity(false));
   }, [provCode]);
   const provName = provList.find((p) => p.code === provCode)?.name ?? "";
-  const errors: Record<string, string> = { ...(state?.errors ?? {}), ...(emailState === "taken" ? { email: "Email sudah terdaftar. Silakan masuk di halaman login." } : {}) };
+  const errors: Record<string, string> = { ...(state?.errors ?? {}), ...(emailState === "taken" ? { email: t("emailTaken") } : {}) };
   const inv = (k: string) => (errors[k] ? true : undefined);
 
   // Submit manual (tanpa reset form) supaya isian yang benar tidak hilang saat ada kesalahan.
@@ -170,24 +177,24 @@ export function RegisterForm({ terms }: { terms: string }) {
   // Setelah popup berhasil: sudah login otomatis, arahkan ke halaman menunggu verifikasi.
   useEffect(() => {
     if (!done) return;
-    const t = setTimeout(() => { router.replace("/member"); router.refresh(); }, 3500);
-    return () => clearTimeout(t);
+    const tm = setTimeout(() => { router.replace("/member"); router.refresh(); }, 3500);
+    return () => clearTimeout(tm);
   }, [done, router]);
 
   return (
     <>
       <form onSubmit={onSubmit} noValidate className="space-y-7">
         {state?.error && <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{state.error}</div>}
-        {state?.errors && <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">Periksa kolom yang ditandai merah, lalu kirim lagi. Isian lain tetap tersimpan.</div>}
+        {state?.errors && <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{t("checkFields")}</div>}
         <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
 
-        <Section icon={UserRound} title="Data diri" desc="Sesuai identitas Anda.">
-          <F label="Nama" name="name" required error={errors.name}><Input name="name" autoComplete="name" aria-invalid={inv("name")} className={cn(fld, errors.name && bad)} /></F>
+        <Section icon={UserRound} title={t("personal.title")} desc={t("personal.desc")}>
+          <F label={t("name")} name="name" required error={errors.name}><Input name="name" autoComplete="name" aria-invalid={inv("name")} className={cn(fld, errors.name && bad)} /></F>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <F label="Email aktif" name="email" required error={errors.email}>
+            <F label={t("email")} name="email" required error={errors.email}>
               <div className="relative">
                 <Input
-                  name="email" type="email" autoComplete="email" aria-invalid={inv("email")} placeholder="nama@email.com"
+                  name="email" type="email" autoComplete="email" aria-invalid={inv("email")} placeholder={t("emailPlaceholder")}
                   onBlur={(e) => checkEmail(e.target.value)}
                   onChange={() => { setEmailState(""); if (state?.errors?.email) setState({ ...state, errors: { ...state.errors, email: "" } }); }}
                   className={cn(fld, "pr-10", errors.email && bad, emailState === "ok" && !errors.email && "!border-emerald-400")}
@@ -198,40 +205,40 @@ export function RegisterForm({ terms }: { terms: string }) {
                 </span>
               </div>
             </F>
-            <F label="No. WA" name="whatsapp" required error={errors.whatsapp} hint={overseas ? "Isi nomor WhatsApp dengan kode negara tempat Anda tinggal sekarang." : undefined}><Input name="whatsapp" inputMode="tel" placeholder={overseas ? "+82 10 xxxx xxxx" : "08xxxxxxxxxx"} aria-invalid={inv("whatsapp")} className={cn(fld, errors.whatsapp && bad)} /></F>
+            <F label={t("whatsapp")} name="whatsapp" required error={errors.whatsapp} hint={overseas ? t("whatsappOverseasHint") : undefined}><Input name="whatsapp" inputMode="tel" placeholder={overseas ? "+82 10 xxxx xxxx" : "08xxxxxxxxxx"} aria-invalid={inv("whatsapp")} className={cn(fld, errors.whatsapp && bad)} /></F>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <F label="Jenis kelamin" name="gender" required error={errors.gender}>
+            <F label={t("gender")} name="gender" required error={errors.gender}>
               <Select name="gender" defaultValue="" aria-invalid={inv("gender")} className={cn(fld, errors.gender && bad)}>
-                <option value="" disabled>Pilih jenis kelamin</option>
-                <option value="L">Laki-laki</option>
-                <option value="P">Perempuan</option>
+                <option value="" disabled>{t("genderPick")}</option>
+                <option value="L">{t("male")}</option>
+                <option value="P">{t("female")}</option>
               </Select>
             </F>
-            <F label="Tanggal lahir" name="birthDate" required error={errors.birthDate}><BirthDatePicker invalid={Boolean(errors.birthDate)} /></F>
+            <F label={t("birthDate")} name="birthDate" required error={errors.birthDate}><BirthDatePicker invalid={Boolean(errors.birthDate)} /></F>
           </div>
         </Section>
 
-        <Section icon={MapPin} title="Domisili" desc="Tempat Anda tinggal saat ini.">
+        <Section icon={MapPin} title={t("domicile.title")} desc={t("domicile.desc")}>
           <label className={cn("flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition", overseas ? "border-primary bg-primary-50/60" : "border-slate-200 bg-white hover:border-slate-300")}>
             <input type="checkbox" name="overseas" checked={overseas} onChange={(e) => setOverseas(e.target.checked)} className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[var(--tw-primary,#025B95)]" />
             <span className="min-w-0 leading-snug">
-              <span className="block text-sm font-semibold text-ink">Saya berdomisili di luar negeri</span>
-              <span className="mt-0.5 block text-xs text-ink-500">{overseas ? "Isi nomor WhatsApp dengan kode negara tempat Anda tinggal sekarang." : "Jika Anda tinggal di Indonesia, biarkan kotak ini tidak dicentang."}</span>
+              <span className="block text-sm font-semibold text-ink">{t("overseas")}</span>
+              <span className="mt-0.5 block text-xs text-ink-500">{overseas ? t("whatsappOverseasHint") : t("overseasOffHint")}</span>
             </span>
           </label>
           {!overseas ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <F label="Provinsi" name="province" required error={errors.province}>
+              <F label={t("province")} name="province" required error={errors.province}>
                 <Select value={provCode} onChange={(e) => setProvCode(e.target.value)} disabled={loadProv} aria-invalid={inv("province")} className={cn(fld, errors.province && bad)}>
-                  <option value="" disabled>{loadProv ? "Memuat provinsi..." : "Pilih provinsi"}</option>
+                  <option value="" disabled>{loadProv ? t("provinceLoading") : t("provincePick")}</option>
                   {provList.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
                 </Select>
                 <input type="hidden" name="province" value={provName} />
               </F>
-              <F label="Kabupaten / Kota" name="city" required error={errors.city}>
+              <F label={t("city")} name="city" required error={errors.city}>
                 <Select value={cityName} onChange={(e) => setCityName(e.target.value)} disabled={!provCode || loadCity} aria-invalid={inv("city")} className={cn(fld, errors.city && bad)}>
-                  <option value="" disabled>{!provCode ? "Pilih provinsi dulu" : loadCity ? "Memuat..." : "Pilih kabupaten / kota"}</option>
+                  <option value="" disabled>{!provCode ? t("cityPickProvinceFirst") : loadCity ? t("cityLoading") : t("cityPick")}</option>
                   {cityList.map((c) => <option key={c.code} value={c.name}>{c.name}</option>)}
                 </Select>
                 <input type="hidden" name="city" value={cityName} />
@@ -239,41 +246,41 @@ export function RegisterForm({ terms }: { terms: string }) {
             </div>
           ) : (
             <>
-              <F label="Negara" name="country" required error={errors.country}><Input name="country" placeholder="Contoh: Korea Selatan" aria-invalid={inv("country")} className={cn(fld, errors.country && bad)} /></F>
+              <F label={t("country")} name="country" required error={errors.country}><Input name="country" placeholder={t("countryPlaceholder")} aria-invalid={inv("country")} className={cn(fld, errors.country && bad)} /></F>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <F label="Provinsi/State" name="province" required error={errors.province}><Input name="province" placeholder="Contoh: Seoul" aria-invalid={inv("province")} className={cn(fld, errors.province && bad)} /></F>
-                <F label="Kota" name="city" required error={errors.city}><Input name="city" placeholder="Contoh: Seoul" aria-invalid={inv("city")} className={cn(fld, errors.city && bad)} /></F>
+                <F label={t("state")} name="province" required error={errors.province}><Input name="province" placeholder={t("statePlaceholder")} aria-invalid={inv("province")} className={cn(fld, errors.province && bad)} /></F>
+                <F label={t("cityOverseas")} name="city" required error={errors.city}><Input name="city" placeholder={t("cityOverseasPlaceholder")} aria-invalid={inv("city")} className={cn(fld, errors.city && bad)} /></F>
               </div>
-              <F label="Alamat di Indonesia" name="address" required error={errors.address}><Textarea name="address" aria-invalid={inv("address")} className={cn("min-h-[80px] !rounded-xl", errors.address && bad)} /></F>
+              <F label={t("addressId")} name="address" required error={errors.address}><Textarea name="address" aria-invalid={inv("address")} className={cn("min-h-[80px] !rounded-xl", errors.address && bad)} /></F>
             </>
           )}
         </Section>
 
-        <Section icon={PhoneCall} title="Kontak darurat" desc="Orang yang bisa kami hubungi bila diperlukan.">
+        <Section icon={PhoneCall} title={t("emergency.title")} desc={t("emergency.desc")}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-[10rem_1fr]">
-            <F label="Hubungan" name="emergencyRelation" required error={errors.emergencyRelation}>
+            <F label={t("relation")} name="emergencyRelation" required error={errors.emergencyRelation}>
               <Select name="emergencyRelation" defaultValue="" aria-invalid={inv("emergencyRelation")} className={cn(fld, errors.emergencyRelation && bad)}>
-                <option value="" disabled>Pilih</option>
-                <option value="Suami">Suami</option>
-                <option value="Istri">Istri</option>
-                <option value="Kerabat">Kerabat</option>
+                <option value="" disabled>{t("relationPick")}</option>
+                <option value="Suami">{t("relations.Suami")}</option>
+                <option value="Istri">{t("relations.Istri")}</option>
+                <option value="Kerabat">{t("relations.Kerabat")}</option>
               </Select>
             </F>
-            <F label="Nomor kontak emergency" name="emergencyPhone" required hint="Nomor suami/istri/kerabat yang bisa dihubungi." error={errors.emergencyPhone}><Input name="emergencyPhone" inputMode="tel" placeholder="08xxxxxxxxxx" aria-invalid={inv("emergencyPhone")} className={cn(fld, errors.emergencyPhone && bad)} /></F>
+            <F label={t("emergencyPhone")} name="emergencyPhone" required hint={t("emergencyPhoneHint")} error={errors.emergencyPhone}><Input name="emergencyPhone" inputMode="tel" placeholder="08xxxxxxxxxx" aria-invalid={inv("emergencyPhone")} className={cn(fld, errors.emergencyPhone && bad)} /></F>
           </div>
           <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3 sm:p-4">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Tidak wajib diisi</p>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("optional")}</p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <F label="No. ID Enagic" name="enagicId"><Input name="enagicId" placeholder="Kosongkan jika belum tahu" className={fld} /></F>
-              <F label="Sponsor langsung" name="sponsor"><Input name="sponsor" placeholder="Kosongkan jika belum tahu" className={fld} /></F>
+              <F label={t("enagicId")} name="enagicId"><Input name="enagicId" placeholder={t("unknownPlaceholder")} className={fld} /></F>
+              <F label={t("sponsor")} name="sponsor"><Input name="sponsor" placeholder={t("unknownPlaceholder")} className={fld} /></F>
             </div>
           </div>
         </Section>
 
-        <Section icon={KeyRound} title="Keamanan akun" desc="Dipakai untuk login ke Member Area.">
+        <Section icon={KeyRound} title={t("security.title")} desc={t("security.desc")}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <F label="Password" name="password" required hint="Minimal 8 karakter." error={errors.password}><PasswordInput name="password" invalid={Boolean(errors.password)} /></F>
-            <F label="Konfirmasi password" name="password2" required error={errors.password2}><PasswordInput name="password2" invalid={Boolean(errors.password2)} /></F>
+            <F label={t("password")} name="password" required hint={t("passwordHint")} error={errors.password}><PasswordInput name="password" invalid={Boolean(errors.password)} /></F>
+            <F label={t("password2")} name="password2" required error={errors.password2}><PasswordInput name="password2" invalid={Boolean(errors.password2)} /></F>
           </div>
         </Section>
 
@@ -281,26 +288,26 @@ export function RegisterForm({ terms }: { terms: string }) {
         <div data-field="agree">
           <label className={cn("flex items-start gap-2 text-sm", errors.agree ? "text-rose-600" : "text-slate-700")}>
             <input type="checkbox" name="agree" aria-invalid={inv("agree")} className={cn("mt-0.5 h-4 w-4 rounded border-slate-300", errors.agree && "border-rose-500 outline outline-2 outline-rose-300")} />
-            Saya menyetujui syarat dan ketentuan Member Area.
+            {t("agree")}
           </label>
           {errors.agree && <p role="alert" className="mt-1 text-[11.5px] font-medium text-rose-600">{errors.agree}</p>}
         </div>
         <button type="submit" disabled={pending} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-primary via-primary to-brand-400 text-sm font-semibold text-white shadow-[0_14px_26px_-12px_rgba(2,91,149,.9),inset_0_1px_0_rgba(255,255,255,.3)] transition active:scale-[.99] disabled:opacity-60">
-          {pending && <Loader2 className="h-4 w-4 animate-spin" />} {pending ? "Mengirim..." : "Daftar sebagai Member"}
+          {pending && <Loader2 className="h-4 w-4 animate-spin" />} {pending ? t("submitting") : t("submit")}
         </button>
         <p className="text-center text-sm text-slate-500">
-          Sudah punya akun? <Link href="/login" className="font-medium text-brand-600 hover:underline">Masuk</Link>
+          {t("haveAccount")} <Link href="/login" className="font-medium text-brand-600 hover:underline">{t("login")}</Link>
         </p>
       </form>
 
       {done && (
-        <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Pendaftaran berhasil">
+        <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={t("success.ariaLabel")}>
           <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-soft">
             <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-emerald-500"><CheckCircle2 className="h-9 w-9" /></span>
-            <h2 className="mt-4 text-xl font-bold tracking-tight text-slate-900">Pendaftaran Berhasil!</h2>
-            <p className="mt-1.5 text-sm text-slate-500">Terima kasih{state?.name ? `, ${state.name}` : ""}. Akun Anda sudah dibuat dan Anda otomatis masuk. Tim kami akan memverifikasi pendaftaran Anda.</p>
-            <button type="button" onClick={() => { router.replace("/member"); router.refresh(); }} className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-full bg-primary text-sm font-semibold text-white hover:bg-primary-700">Lanjut</button>
-            <p className="mt-2 text-[11px] text-slate-400">Otomatis dialihkan sebentar lagi…</p>
+            <h2 className="mt-4 text-xl font-bold tracking-tight text-slate-900">{t("success.title")}</h2>
+            <p className="mt-1.5 text-sm text-slate-500">{state?.name ? t("success.textNamed", { name: state.name }) : t("success.text")}</p>
+            <button type="button" onClick={() => { router.replace("/member"); router.refresh(); }} className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-full bg-primary text-sm font-semibold text-white hover:bg-primary-700">{t("success.continue")}</button>
+            <p className="mt-2 text-[11px] text-slate-400">{t("success.redirecting")}</p>
           </div>
         </div>
       )}

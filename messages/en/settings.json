@@ -1,0 +1,29 @@
+{
+  "title": "Settings",
+  "subtitle": "Manage your language, notifications, and member account preferences.",
+  "languageSection": "Language",
+  "languageHint": "Language for menus and descriptions in the member portal. Content from the admin (event names, program descriptions) stays in its original language.",
+  "notifSection": "Notifications",
+  "waTargetNote": "Notifications are sent to the WhatsApp number in <link>My Profile</link>.",
+  "accountSection": "Account",
+  "personalData": "Personal data & photo",
+  "personalDataHint": "Name, WhatsApp, address, profile photo",
+  "changePassword": "Change password",
+  "changePasswordHint": "Change your member login password",
+  "notif": {
+    "mainTitle": "WhatsApp sign-up notifications",
+    "mainHint": "Sent to <b>+{whatsapp}</b> whenever someone signs up through your promo link, including their name and WhatsApp number so you can follow up right away.",
+    "sendFor": "Send notifications for",
+    "leadTitle": "Program sign-ups",
+    "leadHint": "Someone signs up for a program (e.g. Bisnis di Korea) through your link.",
+    "eventTitle": "Free event sign-ups",
+    "eventHint": "Someone registers for a free event through your link.",
+    "orderTitle": "New ticket orders",
+    "orderHint": "Someone orders a paid event ticket; payment is still pending.",
+    "paidTitle": "Tickets paid",
+    "paidHint": "A ticket order from your link has been paid.",
+    "autoSaved": "Changes are saved automatically.",
+    "savedOk": "Notification settings saved.",
+    "saveFailed": "Failed to save."
+  }
+}

@@ -1,18 +1,21 @@
 import { MousePointerClick, Ticket, UserCheck, Users, type LucideIcon } from "lucide-react";
 import type { JoinData } from "@/lib/services/join-program";
-
-const n = (v: number) => new Intl.NumberFormat("id-ID").format(v);
+import { useLocale, useTranslations } from "next-intl";
+import { number } from "@/lib/format";
 
 /** Ringkasan angka kunci (geser ke samping) untuk beranda mobile. */
 export function MobileStats({ data }: { data: JoinData }) {
+  const t = useTranslations("dashboard.stats");
+  const locale = useLocale();
+  const n = (v: number) => number(v, locale);
   const clicks = data.programs.reduce((a, r) => a + (r.clicks ?? 0), 0);
   const leads = data.programs.reduce((a, r) => a + (r.leads ?? 0), 0);
   const tickets = data.events.reduce((a, r) => a + (r.tickets ?? 0), 0);
   const items: { label: string; value: number; icon: LucideIcon; tone: string }[] = [
-    { label: "Klik link", value: clicks, icon: MousePointerClick, tone: "bg-sky-50 text-sky-600" },
-    { label: "Leads", value: leads, icon: Users, tone: "bg-amber-50 text-amber-600" },
-    { label: "Join program", value: data.total, icon: UserCheck, tone: "bg-emerald-50 text-emerald-600" },
-    { label: "Tiket terjual", value: tickets, icon: Ticket, tone: "bg-violet-50 text-violet-600" },
+    { label: t("linkClicks"), value: clicks, icon: MousePointerClick, tone: "bg-sky-50 text-sky-600" },
+    { label: t("leads"), value: leads, icon: Users, tone: "bg-amber-50 text-amber-600" },
+    { label: t("joinProgram"), value: data.total, icon: UserCheck, tone: "bg-emerald-50 text-emerald-600" },
+    { label: t("ticketsSold"), value: tickets, icon: Ticket, tone: "bg-violet-50 text-violet-600" },
   ];
   return (
     <section className="rv" style={{ "--d": "60ms" } as React.CSSProperties}>

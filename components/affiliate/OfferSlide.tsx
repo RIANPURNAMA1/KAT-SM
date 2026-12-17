@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import type { BalanceData } from "@/components/affiliate/BalanceCards";
+import { useTranslations } from "next-intl";
 
 const KEY = "katsm_hide_balance"; // sama dengan kartu saldo lain
 const rp = (n: number) => "Rp" + new Intl.NumberFormat("id-ID").format(n);
@@ -74,6 +75,7 @@ export function SlideImage({ url, alt }: { url: string; alt: string }) {
 
 /** Slide saldo dengan tombol sembunyikan nominal (pakai preferensi yang sama dengan kartu saldo). */
 export function BalanceOffer({ data }: { data: BalanceData }) {
+  const t = useTranslations("dashboard.balance");
   const [hidden, setHidden] = useState(false);
   useEffect(() => { try { setHidden(localStorage.getItem(KEY) === "1"); } catch { /* abaikan */ } }, []);
   const toggle = () => setHidden((h) => { const n = !h; try { localStorage.setItem(KEY, n ? "1" : "0"); } catch { /* abaikan */ } return n; });
@@ -81,25 +83,25 @@ export function BalanceOffer({ data }: { data: BalanceData }) {
   const total = data.program.balance + data.event.balance;
   return (
     <OfferCard
-      tag="Saldo Anda"
-      title="Total Saldo"
+      tag={t("yourBalance")}
+      title={t("totalBalance")}
       value={
         <div className="flex items-center gap-2">
           <p className="truncate text-[24px] font-extrabold leading-tight tracking-tight text-ink">{show(total)}</p>
-          <button type="button" onClick={toggle} aria-pressed={hidden} aria-label={hidden ? "Tampilkan saldo" : "Sembunyikan saldo"} className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white text-ink-500 active:scale-95">
+          <button type="button" onClick={toggle} aria-pressed={hidden} aria-label={hidden ? t("showBalance") : t("hideBalance")} className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white text-ink-500 active:scale-95">
             {hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
           </button>
         </div>
       }
-      sub={<p className="truncate text-[10.5px] text-ink-500">Iklan {show(data.program.balance)} · Event {show(data.event.balance)}</p>}
-      action={{ label: "Lihat Event", href: "/member/events" }}
+      sub={<p className="truncate text-[10.5px] text-ink-500">{t("adsEventSplit", { ads: show(data.program.balance), event: show(data.event.balance) })}</p>}
+      action={{ label: t("viewEvents"), href: "/member/events" }}
       visual={
         <div className="grid h-full w-full place-items-center bg-gradient-to-br from-primary-700 via-primary to-brand-400 text-white">
           <span className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10" />
           <span className="absolute -bottom-8 left-6 h-20 w-20 rounded-full bg-white/10" />
           <span className="relative ml-6 text-center leading-tight">
             <b className="block text-[30px] font-extrabold">{hidden ? "•" : data.event.tickets}</b>
-            <span className="text-[10.5px] font-medium text-white/80">tiket terjual</span>
+            <span className="text-[10.5px] font-medium text-white/80">{t("ticketsSoldLower")}</span>
           </span>
         </div>
       }
@@ -109,21 +111,22 @@ export function BalanceOffer({ data }: { data: BalanceData }) {
 
 /** Total saldo besar di hero dashboard mobile, dengan pil "IDR 👁" untuk menyembunyikan nominal. */
 export function HeroBalance({ total, ads, event }: { total: number; ads: number; event: number }) {
+  const t = useTranslations("dashboard.balance");
   const [hidden, setHidden] = useState(false);
   useEffect(() => { try { setHidden(localStorage.getItem(KEY) === "1"); } catch { /* abaikan */ } }, []);
   const toggle = () => setHidden((h) => { const n = !h; try { localStorage.setItem(KEY, n ? "1" : "0"); } catch { /* abaikan */ } return n; });
   const show = (n: number) => (hidden ? "Rp ••••••" : rp(n));
   return (
     <div>
-      <p className="text-[12px] font-medium text-white/70">Total Saldo</p>
+      <p className="text-[12px] font-medium text-white/70">{t("totalBalance")}</p>
       <div className="mt-1 flex items-center justify-between gap-3">
         <p className="min-w-0 truncate text-[30px] font-bold leading-tight tracking-tight text-white">{show(total)}</p>
-        <button type="button" onClick={toggle} aria-pressed={hidden} aria-label={hidden ? "Tampilkan saldo" : "Sembunyikan saldo"}
+        <button type="button" onClick={toggle} aria-pressed={hidden} aria-label={hidden ? t("showBalance") : t("hideBalance")}
           className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 text-[11.5px] font-semibold text-white active:scale-95">
           IDR {hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
         </button>
       </div>
-      <p className="mt-1 truncate text-[11.5px] text-white/60">Iklan {show(ads)} · Event {show(event)}</p>
+      <p className="mt-1 truncate text-[11.5px] text-white/60">{t("adsEventSplit", { ads: show(ads), event: show(event) })}</p>
     </div>
   );
 }

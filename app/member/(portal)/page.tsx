@@ -27,31 +27,41 @@ import { AnalyticsSheet } from "../AnalyticsSheet";
 import { NewMemberPopup } from "@/components/affiliate/NewMemberPopup";
 import { getOnboarding } from "@/lib/services/onboarding";
 import { joinProduct, leaveProduct } from "../actions";
+import { getLocale, getTranslations } from "next-intl/server";
+import { intlLocale } from "@/i18n/config";
 
-export const metadata = { title: "Dashboard Member" };
+export async function generateMetadata() {
+  const t = await getTranslations("dashboard");
+  return { title: t("metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 const VIEW = {
-  PENDING: { icon: Clock, tone: "bg-amber-50 text-amber-500", title: "Menunggu verifikasi admin", text: "Pendaftaran Anda sudah kami terima dan sedang diverifikasi oleh Tim DSS Sukses Mendunia. Dashboard akan aktif setelah pendaftaran disetujui." },
-  REJECTED: { icon: XCircle, tone: "bg-rose-50 text-rose-500", title: "Pendaftaran ditolak", text: "Mohon maaf, pendaftaran Anda belum dapat disetujui." },
-  SUSPENDED: { icon: PauseCircle, tone: "bg-slate-100 text-slate-500", title: "Akun ditangguhkan", text: "Akun member Anda sedang ditangguhkan. Hubungi admin untuk informasi lebih lanjut." },
-  INACTIVE: { icon: PauseCircle, tone: "bg-slate-100 text-slate-500", title: "Akun tidak aktif", text: "Akun member Anda tidak aktif. Hubungi admin untuk informasi lebih lanjut." },
+  PENDING: { icon: Clock, tone: "bg-amber-50 text-amber-500" },
+  REJECTED: { icon: XCircle, tone: "bg-rose-50 text-rose-500" },
+  SUSPENDED: { icon: PauseCircle, tone: "bg-slate-100 text-slate-500" },
+  INACTIVE: { icon: PauseCircle, tone: "bg-slate-100 text-slate-500" },
 } as const;
 
 export default async function AffiliateHome() {
   const EVENT_CATEGORY_LABEL = await categoryLabels();
+  const t = await getTranslations("dashboard");
+  const tc = await getTranslations("common");
+  const locale = await getLocale();
+  const il = intlLocale(locale);
   const aff = (await getCurrentAffiliate())!;
 
   if (aff.status !== "APPROVED") {
-    const v = VIEW[aff.status as keyof typeof VIEW] ?? VIEW.PENDING;
+    const vKey = (aff.status in VIEW ? aff.status : "PENDING") as keyof typeof VIEW;
+    const v = VIEW[vKey];
     const Icon = v.icon;
     return (
       <div className="mx-auto max-w-lg rounded-md border border-slate-200/70 bg-white p-8 text-center shadow-card">
         <span className={`mx-auto grid h-16 w-16 place-items-center rounded-full ${v.tone}`}><Icon className="h-8 w-8" /></span>
-        <h1 className="mt-5 text-xl font-bold tracking-tight text-slate-900">{v.title}</h1>
-        <p className="mt-2 text-sm text-slate-500">Halo, {aff.name}. {v.text}</p>
+        <h1 className="mt-5 text-xl font-bold tracking-tight text-slate-900">{t(`status.${vKey}.title`)}</h1>
+        <p className="mt-2 text-sm text-slate-500">{t("status.hello", { name: aff.name })} {t(`status.${vKey}.text`)}</p>
         {aff.statusReason && (
-          <p className="mt-4 rounded-md border border-slate-100 bg-slate-50 p-3 text-left text-xs text-slate-600">Catatan admin: {aff.statusReason}</p>
+          <p className="mt-4 rounded-md border border-slate-100 bg-slate-50 p-3 text-left text-xs text-slate-600">{t("status.adminNote", { note: aff.statusReason })}</p>
         )}
       </div>
     );
@@ -76,28 +86,28 @@ export default async function AffiliateHome() {
   ]);
   const bal = totalOf(balances);
   const balanceData = {
-    program: { balance: bal.available, lines: [{ label: "Total komisi", amount: bal.credited }, { label: "Dipakai iklan", amount: bal.allocated + bal.spent }] },
+    program: { balance: bal.available, lines: [{ label: t("home.totalCommission"), amount: bal.credited }, { label: t("home.usedForAds"), amount: bal.allocated + bal.spent }] },
     event: { balance: eventSales.unclaimed, tickets: eventSales.unclaimedTickets + eventSales.claimedTickets, claimable: claimableIds.length > 0 && eventSales.pendingAmount === 0, pending: eventSales.pendingAmount,
       payout: payout?.payoutAccount ? { type: payout.payoutType === "EWALLET" ? ("EWALLET" as const) : ("BANK" as const), provider: payout.payoutProvider ?? "", account: payout.payoutAccount, name: payout.payoutName ?? "" } : null },
   };
   const shortcuts: { label: string; icon: LucideIcon; href: string; tone: string; external?: boolean; disabled?: boolean; img?: string; soon?: boolean }[] = [
-    { label: "Group Member", icon: MessageCircle, href: ob.groupUrl ?? "#", tone: "bg-emerald-500 text-white", external: true, disabled: !ob.groupUrl },
+    { label: t("shortcuts.groupMember"), icon: MessageCircle, href: ob.groupUrl ?? "#", tone: "bg-emerald-500 text-white", external: true, disabled: !ob.groupUrl },
     // Belum ada video selamat datang → Coming soon; bila sudah ada, buka halaman SM-Class (video + bank materi)
-    { label: "SM-Class", icon: FolderOpen, href: "/member/sm-class", tone: "bg-amber-500 text-white", soon: total === 0 },
-    { label: "Program", icon: Briefcase, href: "/member/program", tone: "bg-primary text-white" },
-    { label: "Event", icon: CalendarDays, href: "/member/events", tone: "bg-rose-500 text-white" },
-    { label: "Tools", icon: Wrench, href: "/member/tools", tone: "bg-violet-600 text-white" },
-    { label: "Ads Report", icon: BarChart3, href: "/member/laporan-iklan", tone: "bg-sky-600 text-white", soon: true },
-    { label: "E-Form Enagic", icon: FileText, href: ob.eformUrl ?? "#", tone: "bg-white text-primary !ring-slate-200", external: true, disabled: !ob.eformUrl, img: "/logo-enegic.png", soon: true },
-    { label: "Enagic Rank", icon: Trophy, href: ob.rankUrl ?? "#", tone: "bg-white text-primary !ring-slate-200", external: true, disabled: !ob.rankUrl, img: "/logo-enegic.png", soon: true },
+    { label: t("shortcuts.smClass"), icon: FolderOpen, href: "/member/sm-class", tone: "bg-amber-500 text-white", soon: total === 0 },
+    { label: t("shortcuts.program"), icon: Briefcase, href: "/member/program", tone: "bg-primary text-white" },
+    { label: t("shortcuts.event"), icon: CalendarDays, href: "/member/events", tone: "bg-rose-500 text-white" },
+    { label: t("shortcuts.tools"), icon: Wrench, href: "/member/tools", tone: "bg-violet-600 text-white" },
+    { label: t("shortcuts.adsReport"), icon: BarChart3, href: "/member/laporan-iklan", tone: "bg-sky-600 text-white", soon: true },
+    { label: t("shortcuts.eformEnagic"), icon: FileText, href: ob.eformUrl ?? "#", tone: "bg-white text-primary !ring-slate-200", external: true, disabled: !ob.eformUrl, img: "/logo-enegic.png", soon: true },
+    { label: t("shortcuts.enagicRank"), icon: Trophy, href: ob.rankUrl ?? "#", tone: "bg-white text-primary !ring-slate-200", external: true, disabled: !ob.rankUrl, img: "/logo-enegic.png", soon: true },
   ];
   const dl = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
-  const day = (d: Date) => d.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric" });
-  const mon = (d: Date) => d.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", month: "short" });
+  const day = (d: Date) => d.toLocaleDateString(il, { timeZone: "Asia/Jakarta", day: "numeric" });
+  const mon = (d: Date) => d.toLocaleDateString(il, { timeZone: "Asia/Jakarta", month: "short" });
   // Link promosi program teratas untuk tombol "Bagikan" di lembar aksi cepat
   const topProgram = joinData.programs.find((r) => r.code);
-  const topLink = aff.code && topProgram ? { path: `/r/${aff.code}/${topProgram.code}`, label: `Link ${topProgram.name}` } : null;
-  const Head = ({ title, href, label = "Lihat semua" }: { title: string; href?: string; label?: string }) => (
+  const topLink = aff.code && topProgram ? { path: `/r/${aff.code}/${topProgram.code}`, label: t("home.promoLink", { name: topProgram.name }) } : null;
+  const Head = ({ title, href, label = tc("viewAll") }: { title: string; href?: string; label?: string }) => (
     <div className="mb-3 flex items-center justify-between">
       <h2 className="text-[17px] font-semibold tracking-tight text-ink max-lg:text-[16px] max-lg:font-bold">{title}</h2>
       {href && <Link href={href} className="text-[13px] font-medium text-primary max-lg:text-[12.5px] max-lg:font-semibold">{label}</Link>}
@@ -116,16 +126,16 @@ export default async function AffiliateHome() {
         <FeatureSearch variant="pill" className="relative z-30 mb-5" />
         <div className="relative">
           {/* Angka utama hero: total peserta join (program & event) */}
-          <p className="text-[12px] font-medium text-white/70">Total Peserta Join</p>
-          <p className="mt-1 truncate text-[34px] font-bold leading-tight tracking-tight text-white">{number(joinData.total)}<span className="ml-1.5 text-[14px] font-semibold text-white/70">orang</span></p>
+          <p className="text-[12px] font-medium text-white/70">{t("home.totalJoin")}</p>
+          <p className="mt-1 truncate text-[34px] font-bold leading-tight tracking-tight text-white">{number(joinData.total, locale)}<span className="ml-1.5 text-[14px] font-semibold text-white/70">{t("home.people")}</span></p>
           <div className="mt-5 flex gap-2.5">
-            <EventButton event="open-analytics" label="Analitik Dashboard"
+            <EventButton event="open-analytics" label={t("home.analyticsDashboard")}
               className="shine-edge shine-white relative inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 text-[13px] font-semibold text-white active:scale-95">
-              <BarChart3 className="h-4 w-4" /> Analitik
+              <BarChart3 className="h-4 w-4" /> {t("home.analytics")}
             </EventButton>
-            <EventButton event="toggle-main-dashboard" label="Leaderboard"
+            <EventButton event="toggle-main-dashboard" label={t("home.leaderboard")}
               className="shine-edge shine-white relative inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[linear-gradient(135deg,#F4B92B_0%,#D9940A_100%)] text-[13px] font-semibold text-[#3B2A05] shadow-[0_10px_20px_-10px_rgba(160,100,0,.75),inset_0_1px_0_rgba(255,255,255,.35)] active:scale-95">
-              <Trophy className="h-4 w-4" /> Leaderboard
+              <Trophy className="h-4 w-4" /> {t("home.leaderboard")}
             </EventButton>
             <QuickActionsSheet code={aff.code} sharePath={topLink?.path ?? null} shareLabel={topLink?.label} />
           </div>
@@ -139,7 +149,7 @@ export default async function AffiliateHome() {
       <div className="!mt-0 space-y-6 lg:hidden">
         {/* Kartu menu: menumpang di atas hero, ikon bulat lembut */}
         <section className="dcard relative -mt-14 rounded-[28px] border border-white/70 bg-white/60 px-4 pb-5 pt-4 shadow-[0_18px_40px_-22px_rgba(15,23,42,.35),inset_0_1px_0_rgba(255,255,255,.9)] backdrop-blur-xl backdrop-saturate-150">
-          <Head title="Menu Cepat" href="/member/bantuan" label="Bantuan" />
+          <Head title={t("home.quickMenu")} href="/member/bantuan" label={t("home.help")} />
           <div className="grid grid-cols-4 gap-x-2 gap-y-4">
             {shortcuts.map((sc) => {
               const glyph = sc.img /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={sc.img} alt="" className="h-6 w-6 object-contain" /> : <sc.icon className="h-[22px] w-[22px]" strokeWidth={1.8} />;
@@ -151,7 +161,7 @@ export default async function AffiliateHome() {
                 </>
               );
               const cls = "flex min-w-0 flex-col items-center gap-2";
-              if (sc.disabled) return <span key={sc.label} title="Link belum diatur admin" className={`${cls} cursor-not-allowed`}>{body}</span>;
+              if (sc.disabled) return <span key={sc.label} title={t("home.linkNotSet")} className={`${cls} cursor-not-allowed`}>{body}</span>;
               return sc.external
                 ? <a key={sc.label} href={sc.href} target="_blank" rel="noopener noreferrer" className={cls}>{body}</a>
                 : <Link key={sc.label} href={sc.href} className={cls}>{body}</Link>;
@@ -165,7 +175,7 @@ export default async function AffiliateHome() {
             Poster tidak dipotong (object-contain); tanggal di pojok kiri atas. */}
         {upcoming.length > 0 && (
           <section className="rv" style={dl(120)}>
-            <Head title="Event Mendatang" href="/member/events" />
+            <Head title={t("home.upcomingEvents")} href="/member/events" />
             <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-4 pb-2">
               {upcoming.map((e) => (
                 <Link key={e.id} href={`/member/events/${e.id}`} className="flex w-[46%] min-w-[156px] max-w-[200px] shrink-0 snap-start flex-col dcard rounded-[22px] border border-[#E8EDF7] bg-white p-2 shadow-card transition active:scale-[.98]">
@@ -185,7 +195,7 @@ export default async function AffiliateHome() {
                     <p className="truncate text-[10.5px] font-semibold text-rose-500">{EVENT_CATEGORY_LABEL[e.category]}</p>
                     <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-500">
                       <Clock className="h-3 w-3 shrink-0 text-amber-400" />
-                      {e.startAt.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" })} WIB
+                      {e.startAt.toLocaleTimeString(il, { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" })} {tc("wib")}
                     </p>
                     <p className="mt-1 line-clamp-2 min-h-[2.5em] text-[13px] font-semibold leading-snug tracking-tight text-slate-900">{e.name}</p>
                   </div>
@@ -208,16 +218,16 @@ export default async function AffiliateHome() {
       <div className="stagger hidden space-y-7 lg:block">
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200/70 pb-4">
           <div>
-            <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-ink">Selamat Datang, {aff.name.split(/\s+/)[0]}</h1>
-            <p className="mt-1 text-sm text-ink-500">Pantau performa promosi, saldo, dan komisi Anda dalam satu tempat.</p>
+            <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-ink">{t("home.welcome", { name: aff.name.split(/\s+/)[0] })}</h1>
+            <p className="mt-1 text-sm text-ink-500">{t("home.welcomeSub")}</p>
           </div>
-          {aff.code && <span className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs text-ink-500">Kode member <b className="ml-1 font-mono text-sm text-ink">{aff.code}</b></span>}
+          {aff.code && <span className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs text-ink-500">{t("home.memberCode")} <b className="ml-1 font-mono text-sm text-ink">{aff.code}</b></span>}
         </div>
         <div className="flex max-w-3xl flex-wrap items-center gap-2.5">
           <FeatureSearch className="min-w-[260px] max-w-xl flex-1" />
-          <EventButton event="toggle-main-dashboard" label="Leaderboard"
+          <EventButton event="toggle-main-dashboard" label={t("home.leaderboard")}
             className="shine-edge shine-white relative inline-flex h-12 items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-white shadow-soft active:scale-95">
-            <Trophy className="h-[18px] w-[18px]" /> Leaderboard
+            <Trophy className="h-[18px] w-[18px]" /> {t("home.leaderboard")}
           </EventButton>
         </div>
         <div className="grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_390px]">

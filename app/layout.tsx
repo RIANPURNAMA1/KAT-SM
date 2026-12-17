@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { getLocale } from "next-intl/server";
 import "./globals.css";
 
 const inter = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
@@ -10,9 +11,10 @@ export const metadata: Metadata = {
   description: "DSS Sukses Mendunia — Digital Support System Member Sukses Mendunia",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
   return (
-    <html lang="id" className={`${inter.variable} ${interUi.variable}`}>
+    <html lang={locale} className={`${inter.variable} ${interUi.variable}`}>
       <body className="font-sans" suppressHydrationWarning>{children}</body>
     </html>
   );

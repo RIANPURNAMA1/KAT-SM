@@ -1,0 +1,139 @@
+{
+  "menu": {
+    "dashboard": "Dashboard",
+    "events": "Event Mendunia",
+    "tools": "Marketing Tools",
+    "bankKonten": "Content Bank",
+    "amunisi": "Promo Kit",
+    "adsReport": "Ads Report",
+    "program": "Programs",
+    "profile": "My Profile",
+    "settings": "Settings",
+    "help": "Help"
+  },
+  "soonTitle": "{label} (coming soon)",
+  "comingSoonText": "<b>{feature}</b> isn't available yet — it's still in development. Stay tuned!",
+  "tabs": {
+    "home": "Home",
+    "event": "Events",
+    "tools": "Tools",
+    "program": "Programs",
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
+  },
+  "sheet": {
+    "ariaLabel": "Full menu",
+    "title": "Menu",
+    "groupMember": "Member Group",
+    "smClass": "SM-Class",
+    "program": "Programs",
+    "event": "Events",
+    "tools": "Tools",
+    "adsReport": "Ads Report",
+    "eForm": "Enagic E-Form",
+    "enagicRank": "Enagic Rank",
+    "soonBadge": "Soon",
+    "unavailable": "Soon"
+  },
+  "topbar": {
+    "profileAria": "My profile",
+    "welcome": "Welcome back!",
+    "welcomeWave": "Welcome back 👋",
+    "enagicId": "Enagic ID: {id}",
+    "enagicEmpty": "Enagic ID: not set",
+    "menu": "Menu",
+    "pillDashboard": "Dashboard",
+    "pillProgram": "Programs",
+    "pillEvent": "Events",
+    "pillAdsReport": "Ads Report"
+  },
+  "quick": {
+    "ariaLabel": "Quick actions",
+    "title": "Quick Actions",
+    "copyPrompt": "Copy:",
+    "shareTitle": "Promo link",
+    "codeLabel": "Your member code",
+    "linkCopied": "Link copied!",
+    "shareLink": "Share promo link",
+    "shareSub": "Send via WhatsApp, IG and more",
+    "allLinks": "All promo links",
+    "allLinksSub": "Links per program & event",
+    "profile": "My profile",
+    "profileSub": "Photo, personal details, password",
+    "settings": "Settings",
+    "settingsSub": "WhatsApp sign-up notifications",
+    "help": "Help",
+    "helpSub": "Guide to every feature"
+  },
+  "search": {
+    "placeholder": "Search features... (programs, events, classes, help)",
+    "ariaLabel": "Search features",
+    "clear": "Clear",
+    "notFound": "No matching feature. Try another word or open <link>Help</link>.",
+    "features": {
+      "dashboard": { "label": "Dashboard", "hint": "Performance overview" },
+      "program": { "label": "Programs", "hint": "BDK, AJS and other programs" },
+      "tracking": { "label": "Participant Tracking", "hint": "Stage of each BDK registrant" },
+      "events": { "label": "Event Mendunia", "hint": "Sell event tickets" },
+      "tools": { "label": "Marketing Tools", "hint": "Promotional materials" },
+      "bankKonten": { "label": "Content Bank", "hint": "Ready-to-post images & videos" },
+      "amunisi": { "label": "Promo Kit", "hint": "Captions & scripts" },
+      "kelas": { "label": "Learning Class", "hint": "Learning videos & files" },
+      "adsReport": { "label": "Ads Report", "hint": "Coming soon" },
+      "links": { "label": "My Promo Links", "hint": "Copy links per program/event" },
+      "saldo": { "label": "Balance", "hint": "Ads & event balance" },
+      "profile": { "label": "My Profile", "hint": "Photo, details, change password" },
+      "settings": { "label": "Settings", "hint": "WhatsApp sign-up notifications" },
+      "help": { "label": "Help", "hint": "Every feature explained" }
+    }
+  },
+  "bell": {
+    "ariaLabel": "Notifications",
+    "ariaUnread": "Notifications, {count} unread",
+    "title": "Notifications",
+    "refresh": "Refresh",
+    "tabNew": "New",
+    "markRead": "Mark as read",
+    "errorTitle": "Couldn't load notifications",
+    "allRead": "You're all caught up",
+    "empty": "No notifications yet",
+    "errorHint": "Check your connection, then tap refresh.",
+    "emptyHint": "New sign-ups, BP schedules & attendance, commissions and ticket sales will show up here.",
+    "newDot": "New",
+    "footer": "Showing activity from the last 30 days",
+    "justNow": "Just now",
+    "minutesAgo": "{n} min ago",
+    "hoursAgo": "{n, plural, one {# hr ago} other {# hrs ago}}",
+    "daysAgo": "{n, plural, one {# day ago} other {# days ago}}",
+    "earlier": "Earlier"
+  },
+  "logout": {
+    "button": "Log out",
+    "title": "Log out of your account?",
+    "text": "You'll need to log in again to access the member portal.",
+    "busy": "Logging out...",
+    "confirm": "Yes, log out"
+  },
+  "newMember": {
+    "ariaLabel": "Welcome",
+    "brand": "DSS Sukses Mendunia",
+    "title": "Welcome, {name}!",
+    "text": "You haven't finished the welcome video yet. Watch it in <b>SM-Class</b> to learn how everything works and how to get started.",
+    "cta": "Watch the video in SM-Class",
+    "later": "Maybe later"
+  },
+  "pending": {
+    "PENDING": { "title": "Awaiting admin verification", "text": "We've received your registration and the DSS Sukses Mendunia team is reviewing it. Your dashboard will be activated once it's approved." },
+    "REJECTED": { "title": "Registration declined", "text": "We're sorry, your registration couldn't be approved." },
+    "SUSPENDED": { "title": "Account suspended", "text": "Your member account is currently suspended. Please contact an admin for more information." },
+    "INACTIVE": { "title": "Account inactive", "text": "Your member account is inactive. Please contact an admin for more information." },
+    "greeting": "Hi, {name}. {text}",
+    "adminNote": "Admin note: {reason}"
+  },
+  "maintenance": {
+    "badge": "Maintenance",
+    "eta": "Estimated completion:",
+    "retry": "Try again"
+  }
+}
