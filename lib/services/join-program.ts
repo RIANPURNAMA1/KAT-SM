@@ -14,7 +14,7 @@ export async function joinProgramData(affiliateId: number, affiliateCode: string
     prisma.affiliateProduct.findMany({ where: { affiliateId }, include: { product: { select: { id: true, name: true, code: true } } } }),
     prisma.referralVisit.groupBy({ by: ["productId"], where: { affiliateId, isCounted: true }, _count: { _all: true } }),
     prisma.lead.groupBy({ by: ["productId"], where: { affiliateId }, _count: { _all: true } }),
-    prisma.lead.findMany({ where: { affiliateId }, select: { whatsapp: true, email: true, productId: true } }),
+    prisma.lead.findMany({ where: { affiliateId }, select: { whatsapp: true, email: true, source: true, productId: true } }),
   ]);
   const programs = new Map<number, JoinRow>(myProducts.map((p) => [p.product.id, { id: p.product.id, name: p.product.name, code: p.product.code, join: 0, paid: 0, pending: 0, clicks: 0, leads: 0 }]));
   const events = new Map<number, JoinRow>();

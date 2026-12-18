@@ -22,15 +22,15 @@ export const AFF_EVENT_INFO: Record<AffEvent, { judul: string; kapan: string; va
 
 export const EMAIL_DEFAULTS: Record<AffEvent, { subject: string; message: string }> = {
   registered: {
-    subject: "Pendaftaran member KAT SM diterima",
-    message: "Halo {nama}, terima kasih sudah mendaftar sebagai member KAT SM. Pendaftaran Anda sedang diverifikasi oleh tim kami. Kami akan memberi kabar begitu akun Anda aktif.",
+    subject: "Pendaftaran member Digital Support System Sukses Mendunia diterima",
+    message: "Halo {nama}, terima kasih sudah mendaftar sebagai member Digital Support System Sukses Mendunia. Pendaftaran Anda sedang diverifikasi oleh tim kami. Kami akan memberi kabar begitu akun Anda aktif.",
   },
   approved: {
-    subject: "Selamat! Akun member KAT SM Anda aktif",
+    subject: "Selamat! Akun member Digital Support System Sukses Mendunia Anda aktif",
     message: "Halo {nama}, pendaftaran Anda sudah disetujui. Kode member Anda: {kode}. Silakan login untuk mulai membuat link promosi.",
   },
   rejected: {
-    subject: "Pendaftaran member KAT SM belum dapat disetujui",
+    subject: "Pendaftaran member Digital Support System Sukses Mendunia belum dapat disetujui",
     message: "Halo {nama}, mohon maaf, pendaftaran member Anda belum dapat kami setujui. {alasan}",
   },
 };

@@ -106,16 +106,38 @@ function waVariants(wa: string) {
   return [n, `0${local}`, `+${n}`, local];
 }
 
-/** Pendaftar BDK milik affiliate: yang mengisi form lewat link affiliate (kode ref), atau yang WA/emailnya cocok dengan lead KAT SM. */
-export async function bdkMatching(affiliateCode: string | null, contacts: { whatsapp: string; email: string | null }[]) {
-  const was = [...new Set(contacts.flatMap((c) => waVariants(c.whatsapp)))];
-  const emails = [...new Set(contacts.map((c) => c.email?.trim().toLowerCase()).filter((e): e is string => Boolean(e)))];
+/** Semua penulisan kode affiliate yang dianggap sama (kode lama AFF011 / DSS013 tetap dikenali). */
+function varianKode(code: string) {
+  const c = normalizeAffiliateCode(code);
+  const m = /^DSS(\d+)$/.exec(c);
+  if (!m) return [c];
+  const n = Number(m[1]);
+  const v = [String(n), String(n).padStart(3, "0"), String(n).padStart(5, "0")];
+  return [...new Set(v.flatMap((d) => [`DSS${d}`, `AFF${d}`]))];
+}
+
+/** Lead yang dibuat oleh webhook BDK sendiri (sudah pasti punya kode ref) — tidak dipakai untuk pencocokan WA/email. */
+const LEAD_DARI_BDK = "BDK_WEBHOOK";
+
+/**
+ * Pendaftar BDK milik affiliate:
+ * 1. Mengisi form BDK lewat link affiliate ini (kode ref = kode affiliate) → pasti milik affiliate.
+ * 2. Pendaftar TANPA kode ref yang WA/emailnya cocok dengan lead KAT SM affiliate ini
+ *    (lead dari landing page KAT SM, bukan dari webhook BDK).
+ * Pendaftar yang membawa kode ref affiliate LAIN tidak pernah dihitung, walau WA/emailnya sama.
+ */
+export async function bdkMatching(affiliateCode: string | null, contacts: { whatsapp: string; email: string | null; source: string }[]) {
+  const kontak = contacts.filter((c) => c.source !== LEAD_DARI_BDK);
+  const was = [...new Set(kontak.flatMap((c) => waVariants(c.whatsapp)))];
+  const emails = [...new Set(kontak.map((c) => c.email?.trim().toLowerCase()).filter((e): e is string => Boolean(e)))];
   const cond: string[] = [];
   const params: unknown[] = [];
-  if (affiliateCode) { cond.push("p.katsm_ref = ?"); params.push(affiliateCode); }
-  if (!cond.length && !was.length && !emails.length) return [];
-  if (was.length) { cond.push("p.whatsapp IN (?)"); params.push(was); }
-  if (emails.length) { cond.push("LOWER(p.email) IN (?)"); params.push(emails); }
+  if (affiliateCode) { cond.push("UPPER(TRIM(p.katsm_ref)) IN (?)"); params.push(varianKode(affiliateCode)); }
+  const cocok: string[] = [];
+  if (was.length) { cocok.push("p.whatsapp IN (?)"); params.push(was); }
+  if (emails.length) { cocok.push("LOWER(p.email) IN (?)"); params.push(emails); }
+  if (cocok.length) cond.push(`((p.katsm_ref IS NULL OR TRIM(p.katsm_ref) = '') AND (${cocok.join(" OR ")}))`);
+  if (!cond.length) return [];
   const rows = await select<RowDataPacket>(`SELECT ${COLS} FROM pendaftaran p WHERE ${cond.join(" OR ")} ORDER BY p.id DESC LIMIT 1000`, params);
   return rows.map(map);
 }
@@ -126,12 +148,13 @@ export async function attributeBdk(rows: BdkRow[]) {
   if (!rows.length) return out;
   const codes = [...new Set(rows.map((r) => r.ref ? normalizeAffiliateCode(r.ref) : null).filter((c): c is string => Boolean(c)))];
   const byCode = new Map((await prisma.affiliate.findMany({ where: { code: { in: codes } }, select: { id: true, name: true, code: true } })).map((a) => [a.code, a]));
-  const rest = rows.filter((r) => !(r.ref && byCode.has(normalizeAffiliateCode(r.ref))));
+  // Pencocokan WA/email hanya untuk pendaftar tanpa kode ref (sama dengan bdkMatching).
+  const rest = rows.filter((r) => !r.ref?.trim());
   const was = [...new Set(rest.map((r) => normalizeWa(r.whatsapp)).filter(Boolean))];
   const emails = [...new Set(rest.map((r) => r.email.trim().toLowerCase()))];
   const leads = rest.length
     ? await prisma.lead.findMany({
-        where: { affiliateId: { not: null }, product: { code: "BDK" }, OR: [{ whatsapp: { in: was } }, { email: { in: emails } }] },
+        where: { affiliateId: { not: null }, product: { code: "BDK" }, source: { not: LEAD_DARI_BDK }, OR: [{ whatsapp: { in: was } }, { email: { in: emails } }] },
         select: { whatsapp: true, email: true, affiliate: { select: { id: true, name: true, code: true } } },
         orderBy: { createdAt: "asc" },
       })
@@ -139,6 +162,7 @@ export async function attributeBdk(rows: BdkRow[]) {
   for (const r of rows) {
     const a = r.ref ? byCode.get(normalizeAffiliateCode(r.ref)) : undefined;
     if (a) { out.set(r.id, { affiliateId: a.id, name: a.name, code: a.code }); continue; }
+    if (r.ref?.trim()) continue; // kode ref tidak dikenal: jangan ditebak dari WA/email
     const wa = normalizeWa(r.whatsapp);
     const em = r.email.trim().toLowerCase();
     const l = leads.find((x) => x.affiliate && (x.whatsapp === wa || (x.email && x.email.toLowerCase() === em)));

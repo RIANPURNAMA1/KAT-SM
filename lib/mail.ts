@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { AFF_EVENT_INFO, EMAIL_DEFAULTS, isiTemplate, type AffEvent } from "@/lib/notif-template";
 
 /**
- * Notifikasi email platform KAT SM. Akun pengirim (SMTP) diatur di Admin → Pengaturan → Email
+ * Notifikasi email platform Digital Support System Sukses Mendunia. Akun pengirim (SMTP) diatur di Admin → Pengaturan → Email
  * dan disimpan di tabel `settings`. Password SMTP dienkripsi (AES-256-GCM) dengan kunci turunan AUTH_SECRET.
  */
 
@@ -55,7 +55,7 @@ export async function getEmailSettings(): Promise<EmailSettings> {
     port: Number.isFinite(port) ? port : 587,
     secure: m.get(K.secure) === "1",
     user: m.get(K.user) ?? "",
-    fromName: m.get(K.fromName) ?? "KAT SM",
+    fromName: m.get(K.fromName) ?? "Digital Support System Sukses Mendunia",
     fromEmail: m.get(K.fromEmail) ?? "",
     adminEmails: (m.get(K.adminTo) ?? "").split(/[\n,;\s]+/).map((x) => x.trim()).filter(Boolean),
     templates: Object.fromEntries(EVENTS.map((e) => [e, {
@@ -86,7 +86,7 @@ function buildHtml(title: string, name: string, message: string, cta?: { label: 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EAF4FB"><tr><td align="center" style="padding:32px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:20px;overflow:hidden">
 <tr><td style="background:#025B95;padding:26px 32px">
-<p style="margin:0 0 6px;font-size:11px;font-weight:bold;letter-spacing:1.4px;text-transform:uppercase;color:#B8D8EE">KAT SM</p>
+<p style="margin:0 0 6px;font-size:11px;font-weight:bold;letter-spacing:1.4px;text-transform:uppercase;color:#B8D8EE">Digital Support System Sukses Mendunia</p>
 <p style="margin:0;font-size:20px;line-height:1.35;font-weight:bold;color:#ffffff">${esc(title)}</p>
 </td></tr>
 <tr><td style="padding:30px 32px 8px">
@@ -95,7 +95,7 @@ function buildHtml(title: string, name: string, message: string, cta?: { label: 
 ${cta ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#025B95" style="border-radius:999px"><a href="${esc(cta.url)}" style="display:inline-block;padding:14px 32px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:999px">${esc(cta.label)} &rarr;</a></td></tr></table>
 <p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#94a3b8">Jika tombol tidak berfungsi, salin tautan ini ke browser:<br><span style="color:#025B95;word-break:break-all">${esc(cta.url)}</span></p>` : ""}
 </td></tr>
-<tr><td style="padding:20px 32px 26px"><p style="margin:0;font-size:12px;line-height:1.6;color:#94a3b8">Email ini dikirim otomatis oleh KAT SM. Abaikan jika Anda bukan penerima yang dituju.</p></td></tr>
+<tr><td style="padding:20px 32px 26px"><p style="margin:0;font-size:12px;line-height:1.6;color:#94a3b8">Email ini dikirim otomatis oleh Digital Support System Sukses Mendunia. Abaikan jika Anda bukan penerima yang dituju.</p></td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -119,8 +119,8 @@ async function deliver(to: string, subject: string, text: string, html: string) 
 
 /** Kirim email uji ke satu alamat. Melempar error berisi alasan bila gagal. */
 export async function sendTestEmail(to: string) {
-  const msg = "Ini email uji dari KAT SM. Jika Anda menerima email ini, pengaturan SMTP sudah benar.";
-  await deliver(to, "Email uji KAT SM", msg, buildHtml("Email uji berhasil", "Admin", msg));
+  const msg = "Ini email uji dari Digital Support System Sukses Mendunia. Jika Anda menerima email ini, pengaturan SMTP sudah benar.";
+  await deliver(to, "Email uji Digital Support System Sukses Mendunia", msg, buildHtml("Email uji berhasil", "Admin", msg));
 }
 
 export type AffMail = { name: string; email: string; code?: string | null; reason?: string | null };
@@ -135,7 +135,7 @@ export async function sendAffiliateEmail(event: AffEvent, aff: AffMail) {
     const subject = isiTemplate(tpl.subject, vars);
     const message = isiTemplate(tpl.message, vars);
     const cta = event === "rejected" ? undefined : { label: "Login di sini", url: vars.link_login };
-    await deliver(aff.email, subject, `${message}${cta ? `\n\nLogin: ${cta.url}` : ""}\n\nKAT SM`, buildHtml(AFF_EVENT_INFO[event].judul, aff.name, message, cta));
+    await deliver(aff.email, subject, `${message}${cta ? `\n\nLogin: ${cta.url}` : ""}\n\nDigital Support System Sukses Mendunia`, buildHtml(AFF_EVENT_INFO[event].judul, aff.name, message, cta));
   } catch (e) {
     console.error(`[email] gagal kirim (${event}):`, e instanceof Error ? e.message : e);
   }
@@ -147,7 +147,7 @@ export async function sendNotifEmail(to: string | string[], subject: string, tit
     const s = await getEmailSettings();
     const list = (Array.isArray(to) ? to : [to]).filter(Boolean);
     if (!s.enabled || list.length === 0) return false;
-    await deliver(list.join(", "), subject, `${message}${cta ? `\n\n${cta.label}: ${cta.url}` : ""}\n\nKAT SM`, buildHtml(title, name, message, cta));
+    await deliver(list.join(", "), subject, `${message}${cta ? `\n\n${cta.label}: ${cta.url}` : ""}\n\nDigital Support System Sukses Mendunia`, buildHtml(title, name, message, cta));
     return true;
   } catch (e) {
     console.error("[email] gagal kirim notifikasi:", e instanceof Error ? e.message : e);

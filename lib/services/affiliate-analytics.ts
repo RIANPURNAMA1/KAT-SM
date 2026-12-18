@@ -60,7 +60,7 @@ export async function affiliateAnalytics(affiliateId: number) {
     try {
       const [aff, contacts, harga] = await Promise.all([
         prisma.affiliate.findUnique({ where: { id: affiliateId }, select: { code: true } }),
-        prisma.lead.findMany({ where: { affiliateId, productId: bdkProd.id }, select: { whatsapp: true, email: true } }),
+        prisma.lead.findMany({ where: { affiliateId, productId: bdkProd.id }, select: { whatsapp: true, email: true, source: true } }),
         bdkHarga(),
       ]);
       const rows = await bdkMatching(aff?.code ?? null, contacts);

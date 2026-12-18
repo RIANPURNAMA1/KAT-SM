@@ -66,7 +66,7 @@ export default async function ProgramDetail({ params, searchParams }: { params: 
     prisma.referralVisit.groupBy({ by: ["utmSource"], where: { affiliateId: aff.id, productId: product.id, isCounted: true }, _count: true }),
     prisma.lead.findMany({
       where: { affiliateId: aff.id, productId: product.id }, orderBy: { createdAt: "desc" },
-      select: { id: true, name: true, whatsapp: true, email: true, city: true, followUpStatus: true, paymentStatus: true, createdAt: true, referralVisit: { select: { utmSource: true } } },
+      select: { id: true, name: true, whatsapp: true, email: true, source: true, city: true, followUpStatus: true, paymentStatus: true, createdAt: true, referralVisit: { select: { utmSource: true } } },
     }),
     prisma.bpSchedule.findMany({
       where: { status: "SCHEDULED", startAt: { gte: now } }, orderBy: { startAt: "asc" }, take: 10,
@@ -113,7 +113,9 @@ export default async function ProgramDetail({ params, searchParams }: { params: 
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatCard label="Klik" value={number(clicks)} tone="blue" icon={<MousePointerClick className="h-5 w-5" />} />
-        <StatCard label="Jadwal BP" value={number(bdk ? bdk.length : leads.length)} tone="cyan" icon={<Users className="h-5 w-5" />} />
+        {bdk
+          ? <StatCard label="Jadwal BP" value={number(bdk.filter((r) => r.jadwal).length)} tone="cyan" icon={<Users className="h-5 w-5" />} />
+          : <StatCard label="Pendaftar" value={number(leads.length)} tone="cyan" icon={<Users className="h-5 w-5" />} />}
         <StatCard label="Belum bayar" value={number(bdk ? bdkCount("belum") : count("UNPAID"))} tone="amber" icon={<CreditCard className="h-5 w-5" />} />
         <StatCard label={bdk ? "Waiting list BP" : "Waiting list"} value={number(bdk ? bdkCount("waiting") : count("PENDING"))} tone="violet" icon={<Clock className="h-5 w-5" />} />
         <StatCard label={bdk ? "Join BDK" : "Lunas"} value={number(bdk ? bdkCount("aktif") : count("PAID"))} tone="green" icon={<CheckCircle2 className="h-5 w-5" />} />
