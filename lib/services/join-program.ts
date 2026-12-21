@@ -6,7 +6,7 @@ export interface JoinData { total: number; paid: number; pending: number; progra
 
 /** Peserta yang join lewat affiliate: dari program (BDK, AJS, ...) dan event, sampai bayar lunas. */
 export async function joinProgramData(affiliateId: number, affiliateCode: string | null): Promise<JoinData> {
-  const [orders, myProducts, visits, leads, leadRows] = await Promise.all([
+  const [orders, myProducts, visits, leads, leadRows, participants] = await Promise.all([
     prisma.order.findMany({
       where: { affiliateId, type: { in: ["PRODUCT", "TICKET"] }, status: { notIn: ["CANCELLED", "FAILED"] } },
       select: { type: true, status: true, productId: true, quantity: true, ticketType: { select: { eventId: true } } },
@@ -15,6 +15,8 @@ export async function joinProgramData(affiliateId: number, affiliateCode: string
     prisma.referralVisit.groupBy({ by: ["productId"], where: { affiliateId, isCounted: true }, _count: { _all: true } }),
     prisma.lead.groupBy({ by: ["productId"], where: { affiliateId }, _count: { _all: true } }),
     prisma.lead.findMany({ where: { affiliateId }, select: { whatsapp: true, email: true, source: true, productId: true } }),
+    // Peserta event lewat link affiliate: event gratis (tanpa Order) maupun tiket berbayar (otomatis dibuat saat lunas).
+    prisma.eventParticipant.groupBy({ by: ["eventId"], where: { affiliateId, status: { not: "CANCELLED" } }, _count: { _all: true } }),
   ]);
   const programs = new Map<number, JoinRow>(myProducts.map((p) => [p.product.id, { id: p.product.id, name: p.product.name, code: p.product.code, join: 0, paid: 0, pending: 0, clicks: 0, leads: 0 }]));
   const events = new Map<number, JoinRow>();
@@ -32,6 +34,12 @@ export async function joinProgramData(affiliateId: number, affiliateCode: string
     if (!row) continue;
     if (paid) { row.join++; row.paid++; }
     if (pend) row.pending++;
+  }
+  // Join event = jumlah peserta terdaftar (bukan hanya order tiket berbayar), agar event gratis ikut terhitung.
+  for (const p of participants) {
+    const row = events.get(p.eventId) ?? { id: p.eventId, name: "", join: 0, paid: 0, pending: 0, tickets: 0 };
+    row.join = p._count._all;
+    events.set(p.eventId, row);
   }
   for (const v of visits) { const r = v.productId ? programs.get(v.productId) : undefined; if (r) r.clicks = v._count._all; }
   for (const l of leads) { const r = programs.get(l.productId); if (r) r.leads = l._count._all; }
