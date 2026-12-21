@@ -4,10 +4,11 @@ import { prisma } from "@/lib/db";
 import { can, requirePage } from "@/lib/auth";
 import { fmtDateTime, number } from "@/lib/format";
 import { PARTICIPANT_STATUS_LABEL } from "@/lib/services/event";
-import { Card, EmptyRow, Field, Input, PageHeader, StatCard, StatusBadge, Table, Td, Th, THead } from "@/components/ui";
+import { Card, EmptyRow, Field, Input, LinkButton, PageHeader, StatCard, StatusBadge, Table, Td, Th, THead } from "@/components/ui";
+import { toQuery } from "@/components/f2/helpers";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
 import { FilterBar, FilterSelect, Pagination, pageOf, sp1, type SP } from "@/components/list";
-import { Users, CalendarCheck, Ticket, Trash2 } from "lucide-react";
+import { Users, CalendarCheck, Ticket, Trash2, Download } from "lucide-react";
 import { addParticipant, deleteParticipant, setParticipantStatus } from "../../actions";
 import { kehadiranPeserta } from "@/lib/services/checkin";
 
@@ -53,7 +54,16 @@ export default async function EventParticipantsPage({ params, searchParams }: { 
 
   return (
     <>
-      <PageHeader title="Data Pendaftar" subtitle={event.name} back={{ href: `/admin/events/${event.id}`, label: "Detail event" }} />
+      <PageHeader
+        title="Data Pendaftar"
+        subtitle={event.name}
+        back={{ href: `/admin/events/${event.id}`, label: "Detail event" }}
+        actions={can(admin, "event", "export") ? (
+          <LinkButton href={`/admin/events/${event.id}/peserta/export${toQuery(sp)}`} variant="secondary" prefetch={false}>
+            <Download className="h-4 w-4" /> Unduh Excel
+          </LinkButton>
+        ) : undefined}
+      />
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
         <StatCard label="Peserta terdaftar" value={`${number(all)}${event.capacity ? ` / ${number(event.capacity)}` : ""}`} icon={<Users className="h-5 w-5" />} />
         <StatCard label="Hadir" value={number(attended)} tone="green" icon={<CalendarCheck className="h-5 w-5" />} />
