@@ -6,7 +6,8 @@
   "status": {
     "PENDING": "Menunggu ditinjau admin.",
     "APPROVED": "Disetujui, Anda panitia event ini.",
-    "REJECTED": "Pengajuan ditolak."
+    "REJECTED": "Pengajuan ditolak.",
+    "ON_HOLD": "Pengajuan ditahan sementara oleh admin."
   },
   "form": {
     "title": "Ajukan event",
@@ -60,7 +61,8 @@
     "published": "Sudah tayang di daftar Event.",
     "completed": "Event sudah selesai.",
     "cancelled": "Event dibatalkan atau dihapus.",
-    "seeParticipants": "Data peserta"
+    "seeParticipants": "Data peserta",
+    "held": "Ditahan admin: {note}"
   },
   "participants": {
     "title": "Peserta event",

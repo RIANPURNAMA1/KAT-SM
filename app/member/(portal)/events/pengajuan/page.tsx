@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, CheckCircle2, Hourglass, Users, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Hourglass, PauseCircle, Users, XCircle } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { fmtDateTime, number } from "@/lib/format";
 import { categoryLabels } from "@/lib/services/event-category";
 import { eventDibantu } from "@/lib/services/event-proposer";
-import { PROPOSAL_CATEGORY, type ProposalStatus } from "@/lib/services/event-proposal";
+import { OPEN_PROPOSAL_STATUSES, PROPOSAL_CATEGORY, type ProposalStatus } from "@/lib/services/event-proposal";
 import { btnClass, Card, PageHeader } from "@/components/ui";
 import { EventProposalForm } from "@/components/affiliate/EventProposalForm";
 
@@ -19,6 +19,7 @@ export const dynamic = "force-dynamic";
 
 const STATUS_UI = {
   PENDING: { Icon: Hourglass, tone: "bg-amber-50 text-amber-600" },
+  ON_HOLD: { Icon: PauseCircle, tone: "bg-violet-50 text-violet-600" },
   APPROVED: { Icon: CheckCircle2, tone: "bg-emerald-50 text-emerald-600" },
   REJECTED: { Icon: XCircle, tone: "bg-rose-50 text-rose-600" },
 } as const;
@@ -33,7 +34,7 @@ export default async function EventProposalPage() {
     categoryLabels(),
     eventDibantu(aff.id),
   ]);
-  const waiting = proposals.some((p) => p.status === "PENDING");
+  const waiting = proposals.some((p) => OPEN_PROPOSAL_STATUSES.includes(p.status as ProposalStatus));
 
   return (
     <div className="space-y-4">
@@ -70,7 +71,7 @@ export default async function EventProposalPage() {
               <p className="font-semibold text-ink">{p.name}</p>
               <p>{t(`status.${status}`)}</p>
               <p className="text-xs text-slate-500">{fmtDateTime(p.startAt, locale)}{p.location ? ` · ${p.location}` : ""} · {t("seats", { count: number(p.capacity, locale) })}</p>
-              {p.reviewNote && <p className="mt-1 text-rose-600">{t("adminNote", { note: p.reviewNote })}</p>}
+              {p.reviewNote && <p className={`mt-1 ${status === "ON_HOLD" ? "text-violet-700" : "text-rose-600"}`}>{t("adminNote", { note: p.reviewNote })}</p>}
               {status === "APPROVED" && p.eventId && (
                 <Link href={`/member/events/${p.eventId}/peserta`} className={btnClass("primary", "md", "mt-3 max-sm:w-full")}>
                   <Users className="h-4 w-4" /> {t("history.seeParticipants")}

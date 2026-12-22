@@ -6,8 +6,8 @@ import { fmtDateTime, number } from "@/lib/format";
 import { categoryLabels } from "@/lib/services/event-category";
 import { Card, CardHeader, LinkButton, PageHeader, StatusBadge } from "@/components/ui";
 import { ActionButton } from "@/components/forms";
-import { PROPOSAL_STATUS_LABEL, type ProposalStatus } from "@/lib/services/event-proposal";
-import { approveProposal, rejectProposal } from "../actions";
+import { OPEN_PROPOSAL_STATUSES, PROPOSAL_STATUS_LABEL, type ProposalStatus } from "@/lib/services/event-proposal";
+import { approveProposal, holdProposal, rejectProposal } from "../actions";
 
 export const metadata = { title: "Detail Pengajuan Event" };
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ export default async function EventProposalDetailPage({ params }: { params: Prom
     categoryLabels(),
   ]);
   if (!p) notFound();
-  const pending = p.status === "PENDING";
+  const open = OPEN_PROPOSAL_STATUSES.includes(p.status as ProposalStatus);
 
   return (
     <>
@@ -44,8 +44,9 @@ export default async function EventProposalDetailPage({ params }: { params: Prom
         back={{ href: "/admin/events/pengajuan", label: "Pengajuan Event" }}
         actions={
           <>
-            {pending && can(admin, "event", "create") && <ActionButton action={approveProposal} fields={{ id: p.id }} label="Setujui" variant="success" size="md" confirm={`Setujui "${p.name}"? Event masuk ke daftar Event sebagai draft.`} />}
-            {pending && can(admin, "event", "update") && <ActionButton action={rejectProposal} fields={{ id: p.id }} label="Tolak" variant="danger" size="md" reasonPrompt="Alasan penolakan:" />}
+            {open && can(admin, "event", "create") && <ActionButton action={approveProposal} fields={{ id: p.id }} label="Setujui" variant="success" size="md" confirm={`Setujui "${p.name}"? Event masuk ke daftar Event sebagai draft.`} />}
+            {p.status === "PENDING" && can(admin, "event", "update") && <ActionButton action={holdProposal} fields={{ id: p.id }} label="Tahan" variant="secondary" size="md" reasonPrompt="Alasan ditahan:" title="Tahan pengajuan" confirmLabel="Tahan" />}
+            {open && can(admin, "event", "update") && <ActionButton action={rejectProposal} fields={{ id: p.id }} label="Tolak" variant="danger" size="md" reasonPrompt="Alasan penolakan:" />}
             {p.eventId && <LinkButton href={`/admin/events/${p.eventId}`} variant="secondary">Lihat event</LinkButton>}
           </>
         }

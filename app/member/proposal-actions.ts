@@ -8,7 +8,7 @@ import { fail, type ActionState } from "@/lib/action";
 import { notify } from "@/lib/notify";
 import { fromLocalInput } from "@/lib/format";
 import { str, toInt } from "@/lib/utils";
-import { PROPOSAL_CATEGORY } from "@/lib/services/event-proposal";
+import { OPEN_PROPOSAL_STATUSES, PROPOSAL_CATEGORY } from "@/lib/services/event-proposal";
 import { aksesPanitia, anggotaPanitia, hapusAnggota, MAX_ANGGOTA, tambahAnggota } from "@/lib/services/event-proposer";
 import { catatHadirManual, gantiTokenCheckin, setModeCheckin, type CheckinMode } from "@/lib/services/checkin";
 import { audit } from "@/lib/audit";
@@ -38,7 +38,7 @@ export async function submitEventProposal(_: ActionState, fd: FormData): Promise
     // Event hanya punya satu kolom lokasi: alamat, kabupaten/kota, provinsi.
     const location = `${address.replace(/\s+/g, " ")}, ${regency}, ${province}`.slice(0, 300);
     if (capacity < 1 || capacity > 1_000_000) throw new Error(t("errors.capacity"));
-    if (await prisma.eventProposal.count({ where: { affiliateId: aff.id, status: "PENDING" } })) throw new Error(t("errors.pending"));
+    if (await prisma.eventProposal.count({ where: { affiliateId: aff.id, status: { in: OPEN_PROPOSAL_STATUSES } } })) throw new Error(t("errors.pending"));
 
     await prisma.eventProposal.create({
       data: { affiliateId: aff.id, name, slug: slug || null, category: PROPOSAL_CATEGORY, startAt, endAt, location, capacity },

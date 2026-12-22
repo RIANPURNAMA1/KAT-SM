@@ -6,7 +6,8 @@
   "status": {
     "PENDING": "Waiting for admin review.",
     "APPROVED": "Approved, you are this event's committee.",
-    "REJECTED": "Proposal declined."
+    "REJECTED": "Proposal declined.",
+    "ON_HOLD": "Proposal put on hold by an admin."
   },
   "form": {
     "title": "Propose an event",
@@ -60,7 +61,8 @@
     "published": "Now listed under Events.",
     "completed": "The event has ended.",
     "cancelled": "The event was cancelled or removed.",
-    "seeParticipants": "Participant data"
+    "seeParticipants": "Participant data",
+    "held": "On hold: {note}"
   },
   "participants": {
     "title": "Event participants",

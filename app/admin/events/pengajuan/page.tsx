@@ -7,8 +7,8 @@ import { fmtDateTime, number } from "@/lib/format";
 import { Card, EmptyRow, LinkButton, PageHeader, StatusBadge, Table, Td, Th, THead } from "@/components/ui";
 import { ActionButton } from "@/components/forms";
 import { FilterBar, FilterSelect, Pagination, pageOf, sp1, type SP } from "@/components/list";
-import { PROPOSAL_STATUS_LABEL, type ProposalStatus } from "@/lib/services/event-proposal";
-import { approveProposal, rejectProposal } from "./actions";
+import { OPEN_PROPOSAL_STATUSES, PROPOSAL_STATUS_LABEL, type ProposalStatus } from "@/lib/services/event-proposal";
+import { approveProposal, holdProposal, rejectProposal } from "./actions";
 
 export const metadata = { title: "Pengajuan Event" };
 export const dynamic = "force-dynamic";
@@ -59,8 +59,9 @@ export default async function EventProposalsPage({ searchParams }: { searchParam
                 <Td className="text-right">
                   <div className="flex justify-end gap-1.5">
                     <LinkButton href={`/admin/events/pengajuan/${r.id}`} variant="secondary" size="sm"><Eye className="h-3.5 w-3.5" /> Detail</LinkButton>
-                    {r.status === "PENDING" && canCreate && <ActionButton action={approveProposal} fields={{ id: r.id }} label="Setujui" variant="success" confirm={`Setujui "${r.name}"? Event masuk ke daftar Event sebagai draft.`} />}
-                    {r.status === "PENDING" && canReview && <ActionButton action={rejectProposal} fields={{ id: r.id }} label="Tolak" variant="danger" reasonPrompt="Alasan penolakan:" />}
+                    {OPEN_PROPOSAL_STATUSES.includes(r.status as ProposalStatus) && canCreate && <ActionButton action={approveProposal} fields={{ id: r.id }} label="Setujui" variant="success" confirm={`Setujui "${r.name}"? Event masuk ke daftar Event sebagai draft.`} />}
+                    {r.status === "PENDING" && canReview && <ActionButton action={holdProposal} fields={{ id: r.id }} label="Tahan" variant="secondary" reasonPrompt="Alasan ditahan:" title="Tahan pengajuan" confirmLabel="Tahan" />}
+                    {OPEN_PROPOSAL_STATUSES.includes(r.status as ProposalStatus) && canReview && <ActionButton action={rejectProposal} fields={{ id: r.id }} label="Tolak" variant="danger" reasonPrompt="Alasan penolakan:" />}
                     {r.eventId && <Link href={`/admin/events/${r.eventId}`} className="text-xs font-semibold text-brand-600 hover:underline">Lihat event</Link>}
                   </div>
                 </Td>

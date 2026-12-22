@@ -88,7 +88,7 @@ export function Badge({ tone = "slate", children, className }: { tone?: Tone; ch
 const STATUS_TONE: Record<string, Tone> = {
   PENDING: "amber", PENDING_PAYMENT: "amber", PENDING_VERIFICATION: "violet", APPROVED: "green", ACTIVE: "green", PAID: "green",
   PUBLISHED: "green", CREDITED: "green", CONVERTED: "green", ATTENDED: "green", CONFIRMED: "blue", JOINED: "green", DONE: "green",
-  REJECTED: "red", FAILED: "red", CANCELLED: "red", SUSPENDED: "red", NOT_INTERESTED: "red", NO_SHOW: "red", EXPIRED: "red",
+  ON_HOLD: "violet", REJECTED: "red", FAILED: "red", CANCELLED: "red", SUSPENDED: "red", NOT_INTERESTED: "red", NO_SHOW: "red", EXPIRED: "red",
   REFUNDED: "slate", REVERSED: "slate", INACTIVE: "slate", DRAFT: "slate", COMPLETED: "slate", EXHAUSTED: "slate", PAUSED: "amber",
   NEW: "blue", CONTACTED: "cyan", INTERESTED: "violet", FOLLOW_UP: "amber", UNPAID: "slate", BOOKED: "blue", SCHEDULED: "blue",
   RESCHEDULED: "amber", THINKING: "amber",

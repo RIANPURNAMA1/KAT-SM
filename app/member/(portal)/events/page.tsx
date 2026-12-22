@@ -45,7 +45,7 @@ async function proposalHistory(affiliateId: number, t: T, loc: string): Promise<
       ? { key: "review", state: "done", text: t("history.approved", { date: fmtDateTime(p.reviewedAt, loc) }) }
       : p.status === "REJECTED"
         ? { key: "review", state: "failed", text: t("history.rejected", { note: p.reviewNote ?? "-" }) }
-        : { key: "review", state: "current", text: t("history.waiting") };
+        : { key: "review", state: "current", text: p.status === "ON_HOLD" ? t("history.held", { note: p.reviewNote ?? "-" }) : t("history.waiting") };
     const ev = p.event?.status;
     const publish: ProposalStep = p.status !== "APPROVED"
       ? { key: "publish", state: "todo", text: t(p.status === "REJECTED" ? "history.notContinued" : "history.afterApproval") }
