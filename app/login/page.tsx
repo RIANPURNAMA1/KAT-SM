@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import { LanguageToggle } from "@/components/i18n/LanguageSwitcher";
 import { getCurrentAdmin } from "@/lib/auth";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { AuthShell } from "@/components/AuthShell";
@@ -22,7 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const t = await getTranslations("auth.login");
   return (
     <NextIntlClientProvider>
-    <AuthShell title={t("title")} subtitle={t("subtitle")} aside={<LanguageToggle />}>
+    <AuthShell title={t("title")} subtitle={t("subtitle")}>
       <LoginForm next={next ?? ""} />
     </AuthShell>
     </NextIntlClientProvider>
