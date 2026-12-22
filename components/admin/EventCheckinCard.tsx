@@ -1,6 +1,6 @@
 import Link from "next/link";
 import QRCode from "qrcode";
-import { Download, ExternalLink, FileText, Printer, QrCode } from "lucide-react";
+import { ClipboardList, Download, ExternalLink, FileText, Printer, QrCode } from "lucide-react";
 import { requestBaseUrl } from "@/lib/app-url";
 import { prisma } from "@/lib/db";
 import { CHECKIN_MODE_LABEL, checkinAdmin, statusCheckin, type CheckinMode } from "@/lib/services/checkin";
@@ -47,6 +47,25 @@ export async function EventCheckinCard({ eventId, canUpdate }: { eventId: number
           <a href={qr} download={`qr-absensi-event-${eventId}.png`} className={btnClass("secondary", "sm")}><Download className="h-3.5 w-3.5" /> Unduh PNG</a>
           <CopyButton text={url} label="Salin link" />
           <a href={url} target="_blank" rel="noopener noreferrer" className={btnClass("secondary", "sm")}><ExternalLink className="h-3.5 w-3.5" /> Coba</a>
+        </div>
+
+        <div className="rounded-md border border-dashed border-slate-200 bg-slate-50/60 p-3">
+          <p className="text-xs font-semibold text-slate-700">Absensi manual (cadangan)</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-slate-500">Bila scan QR terkendala, cetak daftar hadir berisi semua peserta untuk diparaf langsung, plus baris kosong untuk peserta tambahan.</p>
+          <a href={`/admin/events/${eventId}/absensi/manual`} target="_blank" rel="noopener noreferrer" className={`${btnClass("secondary", "sm")} mt-2`}><ClipboardList className="h-3.5 w-3.5" /> Cetak daftar hadir (PDF)</a>
+        </div>
+
+        <div className="rounded-md border border-dashed border-slate-200 bg-slate-50/60 p-3">
+          <p className="text-xs font-semibold text-slate-700">Badge peserta</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-slate-500">Badge nama semua peserta, 8 per lembar A4. Cetak skala 100% lalu potong di garis putus-putus.</p>
+          {total > 0 ? (
+            <div className="mt-2 flex flex-wrap gap-2">
+              <a href={`/admin/events/${eventId}/badge`} download className={btnClass("primary", "sm")}><FileText className="h-3.5 w-3.5" /> Unduh badge</a>
+              <a href={`/admin/events/${eventId}/badge?cetak=1`} target="_blank" className={btnClass("secondary", "sm")}><Printer className="h-3.5 w-3.5" /> Cetak badge</a>
+            </div>
+          ) : (
+            <p className="mt-2 text-xs font-medium text-slate-500">Belum ada peserta.</p>
+          )}
         </div>
 
         {canUpdate && (

@@ -15,12 +15,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!admin) redirect("/login");
 
   const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(admin, i.module, "view")) })).filter((g) => g.items.length);
-  const [pendingAffiliates, pendingPayments, unreadNotif] = await Promise.all([
+  const [pendingAffiliates, pendingPayments, unreadNotif, pendingProposals] = await Promise.all([
     can(admin, "affiliate") ? prisma.affiliate.count({ where: { status: "PENDING" } }) : 0,
     can(admin, "payment") ? prisma.payment.count({ where: { status: "PENDING_VERIFICATION" } }) : 0,
     can(admin, "notification") ? prisma.notification.count({ where: { isRead: false } }) : 0,
+    can(admin, "event") ? prisma.eventProposal.count({ where: { status: "PENDING" } }) : 0,
   ]);
-  const badges = { pendingAffiliates, pendingPayments, unreadNotif };
+  const badges = { pendingAffiliates, pendingPayments, unreadNotif, pendingProposals };
   const canSettings = can(admin, "setting");
   const maintenance = await getMaintenance();
 

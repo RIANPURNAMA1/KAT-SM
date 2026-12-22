@@ -1,7 +1,7 @@
 import { prisma } from "../db";
 
 const DEFAULTS: [string, string][] = [
-  ["SEMINAR_OFFLINE", "Seminar Offline"], ["WEBINAR", "Webinar"], ["WORKSHOP", "Workshop"],
+  ["SEMINAR_OFFLINE", "Seminar"], ["WEBINAR", "Webinar"], ["WORKSHOP", "Workshop"],
   ["BUSINESS_PRESENTATION", "Business Presentation"], ["NETWORKING", "Networking Event"], ["OTHER", "Event Lainnya"],
 ];
 

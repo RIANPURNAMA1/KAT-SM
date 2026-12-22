@@ -10,6 +10,7 @@ import profile from "./profile.json";
 import help from "./help.json";
 import notif from "./notif.json";
 import settings from "./settings.json";
+import panitia from "./panitia.json";
 
-const messages = { common, nav, auth, dashboard, events, program, tools, profile, help, notif, settings };
+const messages = { common, nav, auth, dashboard, events, program, tools, profile, help, notif, settings, panitia };
 export default messages;

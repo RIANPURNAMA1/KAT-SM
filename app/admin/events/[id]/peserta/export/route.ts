@@ -79,7 +79,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     { header: "Terdaftar", width: 20, align: "center", value: (p) => fmtDateTime(p.createdAt) },
     { header: "Status", width: 13, align: "center", value: (p) => PARTICIPANT_STATUS_LABEL[p.status] ?? p.status },
     { header: "Hadir Pukul", width: 20, align: "center", value: (p) => { const h = hadir(p); return h ? fmtDateTime(h.at) : "-"; } },
-    { header: "Cara Hadir", width: 15, align: "center", value: (p) => { const h = hadir(p); return h ? (h.via === "QR" ? "Scan QR" : "Manual admin") : "-"; } },
+    { header: "Cara Hadir", width: 15, align: "center", value: (p) => { const h = hadir(p); return h ? (h.via === "QR" ? "Scan QR" : h.via === "PANITIA" ? "Manual panitia" : "Manual admin") : "-"; } },
   ];
   const lastCol = cols.length;
   const statusCol = cols.findIndex((c) => c.header === "Status") + 1;

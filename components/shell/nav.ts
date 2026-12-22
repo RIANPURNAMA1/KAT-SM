@@ -5,7 +5,7 @@ export interface NavItem {
   label: string;
   icon: string; // nama ikon lucide (dipetakan di Sidebar)
   module: ModuleKey;
-  badgeKey?: "pendingAffiliates" | "pendingPayments" | "unreadNotif";
+  badgeKey?: "pendingProposals" | "pendingAffiliates" | "pendingPayments" | "unreadNotif";
 }
 export interface NavGroup {
   title: string;
@@ -74,6 +74,7 @@ export const NAV: NavGroup[] = [
     title: "Event & Marketing",
     items: [
       { href: "/admin/events", label: "Event", icon: "CalendarDays", module: "event" },
+      { href: "/admin/events/pengajuan", label: "Pengajuan Event", icon: "Users", module: "event", badgeKey: "pendingProposals" },
       { href: "/admin/tickets", label: "Tiket", icon: "Ticket", module: "ticket" },
       { href: "/admin/presentations", label: "Business Presentation", icon: "Presentation", module: "bp" },
       { href: "/admin/landing-pages", label: "Landing Page", icon: "PanelsTopLeft", module: "landing" },

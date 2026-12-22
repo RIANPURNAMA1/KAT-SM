@@ -111,7 +111,7 @@ export default async function EventParticipantsPage({ params, searchParams }: { 
                   <Td className="whitespace-nowrap text-xs">{fmtDateTime(p.createdAt)}</Td>
                   <Td><StatusBadge status={p.status === "REGISTERED" ? "BOOKED" : p.status} label={PARTICIPANT_STATUS_LABEL[p.status]} /></Td>
                   <Td className="whitespace-nowrap text-xs">
-                    {(() => { const h = p.status === "ATTENDED" ? hadirMap.get(p.id) : undefined; return h ? (<>{fmtDateTime(h.at)}<span className="block text-[11px] text-slate-400">{h.via === "QR" ? "via scan QR" : "manual admin"}</span></>) : "-"; })()}
+                    {(() => { const h = p.status === "ATTENDED" ? hadirMap.get(p.id) : undefined; return h ? (<>{fmtDateTime(h.at)}<span className="block text-[11px] text-slate-400">{h.via === "QR" ? "via scan QR" : h.via === "PANITIA" ? "manual panitia" : "manual admin"}</span></>) : "-"; })()}
                   </Td>
                   <Td className="text-right">
                     {(canUpdate || canDelete) && (

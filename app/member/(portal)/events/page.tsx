@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { CalendarDays, Clock, MapPin, Ticket, Users } from "lucide-react";
+import { CalendarDays, CalendarPlus, Clock, MapPin, Ticket, Users } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
-import { fmtDate, number, rupiah } from "@/lib/format";
+import { fmtDate, fmtDateTime, number, rupiah } from "@/lib/format";
 import { categoryLabels, listEventCategories } from "@/lib/services/event-category";
 import { Panel } from "@/components/affiliate/Panel";
 import { EventFilters } from "@/components/affiliate/EventFilters";
 import { intlLocale } from "@/i18n/config";
+import { btnClass } from "@/components/ui";
+import { EventProposalHistory, type ProposalHistoryItem, type ProposalStep } from "@/components/affiliate/EventProposalHistory";
 
 export async function generateMetadata() {
   const t = await getTranslations("events");
@@ -34,6 +36,30 @@ const WIB = "Asia/Jakarta";
 const dayOf = (d: Date, loc: string) => d.toLocaleDateString(intlLocale(loc), { timeZone: WIB, day: "numeric" });
 const monOf = (d: Date, loc: string) => d.toLocaleDateString(intlLocale(loc), { timeZone: WIB, month: "short" });
 const timeOf = (d: Date, loc: string) => `${d.toLocaleTimeString(intlLocale(loc), { timeZone: WIB, hour: "2-digit", minute: "2-digit" }).replace(":", ".")} WIB`;
+
+/** Riwayat pengajuan event member: tiga tahap (terkirim → konfirmasi admin → tayang). */
+async function proposalHistory(affiliateId: number, t: T, loc: string): Promise<ProposalHistoryItem[]> {
+  const rows = await prisma.eventProposal.findMany({ where: { affiliateId }, orderBy: { createdAt: "desc" }, take: 20, include: { event: { select: { status: true } } } });
+  return rows.map((p) => {
+    const review: ProposalStep = p.status === "APPROVED"
+      ? { key: "review", state: "done", text: t("history.approved", { date: fmtDateTime(p.reviewedAt, loc) }) }
+      : p.status === "REJECTED"
+        ? { key: "review", state: "failed", text: t("history.rejected", { note: p.reviewNote ?? "-" }) }
+        : { key: "review", state: "current", text: t("history.waiting") };
+    const ev = p.event?.status;
+    const publish: ProposalStep = p.status !== "APPROVED"
+      ? { key: "publish", state: "todo", text: t(p.status === "REJECTED" ? "history.notContinued" : "history.afterApproval") }
+      : ev === "PUBLISHED" || ev === "COMPLETED"
+        ? { key: "publish", state: "done", text: t(ev === "COMPLETED" ? "history.completed" : "history.published") }
+        : ev === "DRAFT"
+          ? { key: "publish", state: "current", text: t("history.draft") }
+          : { key: "publish", state: "failed", text: t("history.cancelled") };
+    return {
+      id: p.id, name: p.name, schedule: fmtDateTime(p.startAt, loc), eventId: p.status === "APPROVED" ? p.eventId : null,
+      steps: [{ key: "sent", state: "done", text: fmtDateTime(p.createdAt, loc) }, review, publish],
+    };
+  });
+}
 
 /** Kartu event: seluruh kartu adalah tautan ke detail event. Isi lengkap (tanggal, jam, lokasi, harga, peserta) tampil di semua ukuran layar. */
 function EventCard({ e, past, cat, t, loc }: { e: Ev; past?: boolean; cat: Record<string, string>; t: T; loc: string }) {
@@ -120,6 +146,7 @@ const group = "grid grid-cols-2 items-start gap-3 lg:hidden";
 export default async function AffiliateEventsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const EVENT_CATEGORY_LABEL = await categoryLabels();
   const t = await getTranslations("events");
+  const tp = await getTranslations("panitia");
   const loc = await getLocale();
   const aff = await getCurrentAffiliate();
   if (!aff || aff.status !== "APPROVED") redirect("/member");
@@ -129,7 +156,7 @@ export default async function AffiliateEventsPage({ searchParams }: { searchPara
   const categories = (await listEventCategories({ activeOnly: true })).map((c) => ({ key: c.key, label: c.label }));
   const cat = categories.some((c) => c.key === one("kategori")) ? one("kategori") : "";
   const filtered = !!(q || cat);
-  const events = await load({ q, cat });
+  const [events, history] = await Promise.all([load({ q, cat }), proposalHistory(aff.id, tp, loc)]);
   const now = new Date();
   // Event yang ditandai Selesai oleh admin masuk "sudah lewat" walau tanggalnya belum tiba.
   const selesai = (e: Ev) => e.status === "COMPLETED" || (e.endAt ?? e.startAt) < now;
@@ -138,9 +165,15 @@ export default async function AffiliateEventsPage({ searchParams }: { searchPara
 
   return (
     <div className="space-y-6 max-lg:space-y-5">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900 max-lg:text-[22px]">{t("list.title")}</h1>
-        <p className="text-sm text-slate-500 max-lg:mt-1 max-lg:text-[12.5px] max-lg:leading-relaxed">{t("list.subtitle")}</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 max-lg:text-[22px]">{t("list.title")}</h1>
+          <p className="text-sm text-slate-500 max-lg:mt-1 max-lg:text-[12.5px] max-lg:leading-relaxed">{t("list.subtitle")}</p>
+        </div>
+        <div className="flex gap-2 max-sm:w-full">
+          <Link href="/member/events/pengajuan" className={btnClass("primary", "md", "max-sm:flex-1")}><CalendarPlus className="h-4 w-4" /> {tp("title")}</Link>
+          {history.length > 0 && <EventProposalHistory items={history} />}
+        </div>
       </div>
       <EventFilters q={q} cat={cat} categories={categories} />
       {filtered && <p className="-mt-3 pl-1 text-xs text-ink-500">{t("list.found", { count: events.length })}{q ? t("list.foundFor", { q }) : null}{cat ? <> · {EVENT_CATEGORY_LABEL[cat]}</> : null}</p>}

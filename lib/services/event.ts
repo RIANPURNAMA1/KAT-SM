@@ -2,7 +2,7 @@ import { prisma } from "../db";
 import { slugify } from "../utils";
 
 export const EVENT_CATEGORY_LABEL: Record<string, string> = {
-  SEMINAR_OFFLINE: "Seminar Offline",
+  SEMINAR_OFFLINE: "Seminar",
   WEBINAR: "Webinar",
   WORKSHOP: "Workshop",
   BUSINESS_PRESENTATION: "Business Presentation",

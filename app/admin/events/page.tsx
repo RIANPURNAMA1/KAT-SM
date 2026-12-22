@@ -29,6 +29,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   };
   const now = new Date();
   const base = await requestBaseUrl();
+  const pendingProposals = await prisma.eventProposal.count({ where: { status: "PENDING" } });
   const [rows, total, active, upcoming, participants] = await Promise.all([
     prisma.event.findMany({
       where, skip, take, orderBy: { startAt: "desc" },
@@ -48,6 +49,15 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         actions={
           <>
             <UpcomingEventsCheck />
+            <span className="group relative inline-flex">
+              <LinkButton href="/admin/events/pengajuan" variant="secondary" aria-label={pendingProposals > 0 ? `Pengajuan Event, ${pendingProposals} menunggu konfirmasi` : "Pengajuan Event"}>Pengajuan Event</LinkButton>
+              {pendingProposals > 0 && (
+                <>
+                  <span aria-hidden className="pointer-events-none absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-rose-500 px-1 text-[10px] font-bold leading-none text-white">{pendingProposals > 99 ? "99+" : pendingProposals}</span>
+                  <span role="tooltip" className="pointer-events-none absolute left-1/2 top-full z-30 mt-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">{number(pendingProposals)} pengajuan event menunggu konfirmasi</span>
+                </>
+              )}
+            </span>
             <LinkButton href="/admin/events/kategori" variant="secondary">Kategori</LinkButton>
             {can(admin, "event", "create") && <LinkButton href="/admin/events/new"><Plus className="h-4 w-4" /> Buat Event</LinkButton>}
           </>

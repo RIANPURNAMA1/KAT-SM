@@ -189,7 +189,8 @@ model Affiliate {
   promoLinks     AffiliateLink[]
   eventLinks     EventLink[]
   eventVisits    EventVisit[]
-
+  eventProposals EventProposal[]
+  committeeOf EventCommittee[]
   @@index([status])
   @@index([whatsapp])
   @@index([email])
@@ -595,11 +596,12 @@ model Event {
   eventLinks    EventLink[]
   landingPages  LandingPage[]
   visits        EventVisit[]
+  proposal      EventProposal?
 
   // Absensi QR: kode rahasia di URL /absen/{token}; mode auto (2 jam sebelum mulai s.d. selesai) | open | closed
   checkinToken  String?       @unique @db.VarChar(40)
   checkinMode   String        @default("auto") @db.VarChar(10)
-
+  committee EventCommittee[]
   @@index([status, startAt])
   @@map("events")
   promoMaterials PromoMaterial[]
@@ -651,6 +653,33 @@ model EventParticipant {
 
   @@index([eventId])
   @@map("event_participants")
+}
+
+/// Pengajuan event (seminar) oleh member. Bila disetujui admin, dibuatkan Event berstatus DRAFT
+/// dan member pengaju menjadi panitia event tersebut.
+model EventProposal {
+  id          Int       @id @default(autoincrement())
+  affiliateId Int
+  name        String    @db.VarChar(200)
+  slug        String?   @db.VarChar(200)
+  category    String    @db.VarChar(60)
+  startAt     DateTime
+  endAt       DateTime?
+  location    String?   @db.VarChar(300)
+  capacity    Int
+  status      String    @default("PENDING") @db.VarChar(12) // PENDING|APPROVED|REJECTED
+  reviewNote  String?   @db.VarChar(500)
+  reviewedBy  String?   @db.VarChar(120)
+  reviewedAt  DateTime?
+  eventId     Int?      @unique // event yang dibuat saat disetujui
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  affiliate   Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  event       Event?    @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  @@index([affiliateId, createdAt])
+  @@index([status, createdAt])
+  @@map("event_proposals")
 }
 
 model TicketType {
@@ -1078,4 +1107,17 @@ model PosterAiChat {
 
   @@index([updatedAt])
   @@map("poster_ai_chat")
+}
+
+/// Anggota panitia tambahan sebuah event pengajuan, dipilih oleh member pengaju.
+model EventCommittee {
+  id          Int       @id @default(autoincrement())
+  eventId     Int
+  affiliateId Int
+  createdAt   DateTime  @default(now())
+  event       Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  affiliate   Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, affiliateId])
+  @@map("event_committees")
 }

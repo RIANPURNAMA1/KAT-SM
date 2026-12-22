@@ -25,7 +25,9 @@ export function Sidebar({ groups, badges, canSettings, onNavigate, expanded = fa
   groups: NavGroup[]; badges: Record<string, number>; canSettings: boolean; onNavigate?: () => void; expanded?: boolean;
 }) {
   const path = usePathname();
-  const isActive = (href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(href + "/"));
+  const isActive = (href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(href + "/"))
+    // /admin/events/pengajuan punya menu sendiri, jadi menu "Event" tidak ikut menyala di sana.
+    && !(href === "/admin/events" && path.startsWith("/admin/events/pengajuan"));
   const label = cn(
     "whitespace-nowrap text-[13px] font-medium transition-opacity duration-150",
     expanded ? "opacity-100" : "pointer-events-none opacity-0 group-hover/rail:opacity-100",

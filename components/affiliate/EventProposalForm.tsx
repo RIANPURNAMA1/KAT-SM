@@ -1,0 +1,74 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { ActionForm, SubmitButton } from "@/components/forms";
+import { Field, Input, Select, Textarea } from "@/components/ui";
+import { submitEventProposal } from "@/app/member/proposal-actions";
+
+type Area = { code: string; name: string };
+
+/** Daftar wilayah dari proxy wilayah.id. */
+function useAreas(path: string | null) {
+  const [state, setState] = useState<{ path: string | null; list: Area[]; failed: boolean }>({ path: null, list: [], failed: false });
+  useEffect(() => {
+    if (!path) return;
+    let live = true;
+    fetch(`/api/wilayah/${path}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((j) => live && setState({ path, list: j.data ?? [], failed: false }))
+      .catch(() => live && setState({ path, list: [], failed: true }));
+    return () => { live = false; };
+  }, [path]);
+  const ready = state.path === path;
+  return { list: ready ? state.list : [], loading: Boolean(path) && !ready, failed: ready && state.failed };
+}
+
+export function EventProposalForm({ categoryLabel }: { categoryLabel: string }) {
+  const t = useTranslations("panitia.form");
+  const [prov, setProv] = useState<Area | null>(null);
+  const [reg, setReg] = useState<Area | null>(null);
+  const provs = useAreas("provinces.json");
+  const regs = useAreas(prov ? `regencies/${prov.code}.json` : null);
+  return (
+    <ActionForm action={submitEventProposal} resetOnSuccess errorModal className="grid gap-4 sm:grid-cols-2">
+      <Field label={t("name")} required className="sm:col-span-2">
+        <Input name="name" required minLength={3} maxLength={200} placeholder="Seminar Bisnis di Korea — Bandung" />
+      </Field>
+      <Field label={t("slug")} hint={t("slugHint")}>
+        <Input name="slug" maxLength={200} placeholder="seminar-bdk-bandung" />
+      </Field>
+      <Field label={t("category")} required>
+        <Input value={categoryLabel} readOnly disabled />
+      </Field>
+      <Field label={t("startAt")} required>
+        <Input type="datetime-local" name="startAt" required />
+      </Field>
+      <Field label={t("endAt")}>
+        <Input type="datetime-local" name="endAt" />
+      </Field>
+      <input type="hidden" name="province" value={prov?.name ?? ""} />
+      <input type="hidden" name="regency" value={reg?.name ?? ""} />
+      <Field label={t("province")} required>
+        <Select required value={prov?.code ?? ""} onChange={(e) => { setProv(provs.list.find((x) => x.code === e.target.value) ?? null); setReg(null); }}>
+          <option value="">{provs.loading ? t("loading") : t("chooseProvince")}</option>
+          {provs.list.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
+        </Select>
+      </Field>
+      <Field label={t("regency")} required>
+        <Select required disabled={!prov} value={reg?.code ?? ""} onChange={(e) => setReg(regs.list.find((x) => x.code === e.target.value) ?? null)}>
+          <option value="">{regs.loading ? t("loading") : t("chooseRegency")}</option>
+          {regs.list.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
+        </Select>
+      </Field>
+      <Field label={t("address")} required className="sm:col-span-2">
+        <Textarea name="address" required minLength={5} maxLength={200} placeholder={t("addressPlaceholder")} />
+      </Field>
+      {(provs.failed || regs.failed) && <p role="alert" className="text-xs text-rose-600 sm:col-span-2">{t("areaError")}</p>}
+      <Field label={t("capacity")} required hint={t("capacityHint")}>
+        <Input type="number" name="capacity" required min={1} max={1000000} inputMode="numeric" />
+      </Field>
+      <div className="sm:col-span-2"><SubmitButton className="w-full sm:w-auto">{t("submit")}</SubmitButton></div>
+    </ActionForm>
+  );
+}

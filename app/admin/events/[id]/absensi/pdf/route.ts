@@ -13,13 +13,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const ev = await checkinAdmin(Number((await params).id) || 0);
   if (!ev?.token) return new Response("Event tidak ditemukan.", { status: 404 });
 
-  const pdf = await buatPdfQrAbsensi({
-    name: ev.name,
-    startAt: ev.startAt,
-    endAt: ev.endAt,
-    location: ev.location,
-    url: `${await requestBaseUrl()}/absen/${ev.token}`,
-  });
+  const pdf = await buatPdfQrAbsensi({ name: ev.name, url: `${await requestBaseUrl()}/absen/${ev.token}` });
   const nama = ev.name.normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || `event-${ev.id}`;
   return new Response(new Uint8Array(pdf), {
     headers: {

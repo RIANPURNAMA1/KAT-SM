@@ -5,9 +5,10 @@ import { intlLocale } from "@/i18n/config";
 import { ArrowLeft, CalendarDays, CheckCircle2, MapPin, Users, Wallet, Ticket, Link2, CreditCard, Clock, Hourglass, XCircle, Lock, Send } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
+import { aksesPanitia } from "@/lib/services/event-proposer";
 import { fmtDate, fmtDateTime, number, rupiah } from "@/lib/format";
 import { categoryLabels } from "@/lib/services/event-category";
-import { Card, EmptyRow, Table, Td, Th, THead } from "@/components/ui";
+import { btnClass, Card, EmptyRow, Table, Td, Th, THead } from "@/components/ui";
 import { CopyLink } from "../../../CopyLink";
 import { MEMBER_EVENT_STATUS, eventSelesai, centralAvailable, eventSaldo, poolOpenAt, poolOverview, CLAIM_STATUS_LABEL } from "@/lib/services/ticket";
 import { ClaimButton } from "@/components/affiliate/EventTicketForms";
@@ -45,6 +46,8 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
   });
   if (!event) notFound();
 
+  const akses = await aksesPanitia(event.id);
+  const tp = await getTranslations("panitia.participants");
   const typeIds = event.ticketTypes.map((t) => t.id);
   const [saldo, claims, quotas, sales, participants, pendingOrders, eventLinks, waitOrders, promo, pool, bankSetting, payout, clicks] = await Promise.all([
     eventSaldo(aff.id, event.id),
@@ -156,6 +159,16 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
           </div>
         </div>
       </Card>
+
+      {akses && (
+        <Card className="flex flex-col gap-3 border-sky-100 bg-sky-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-slate-900">{tp(akses.owner ? "yours" : "helping")}</p>
+            <p className="mt-0.5 text-xs text-slate-600">{tp("desc")}</p>
+          </div>
+          <Link href={`/member/events/${event.id}/peserta`} className={btnClass("primary", "md", "shrink-0")}><Users className="h-4 w-4" /> {tp("open")}</Link>
+        </Card>
+      )}
 
       {ended && (
         <Card className="flex items-start gap-3 border-emerald-100 bg-emerald-50/70 p-4">

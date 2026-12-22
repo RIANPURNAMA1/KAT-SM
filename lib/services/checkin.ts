@@ -157,8 +157,8 @@ export async function kehadiranPeserta(eventId: number) {
   return new Map(rows.map((r) => [r.id, { at: new Date(r.attendedAt!), via: r.attendedVia }]));
 }
 
-/** Dipanggil saat admin mengubah status manual: isi / hapus jam hadir. */
-export async function catatHadirManual(participantId: number, status: string) {
-  if (status === "ATTENDED") await prisma.$executeRaw`UPDATE event_participants SET attendedAt = COALESCE(attendedAt, ${new Date()}), attendedVia = COALESCE(attendedVia, 'ADMIN') WHERE id = ${participantId}`;
+/** Dipanggil saat admin / panitia mengubah status manual: isi / hapus jam hadir. */
+export async function catatHadirManual(participantId: number, status: string, via: "ADMIN" | "PANITIA" = "ADMIN") {
+  if (status === "ATTENDED") await prisma.$executeRaw`UPDATE event_participants SET attendedAt = COALESCE(attendedAt, ${new Date()}), attendedVia = COALESCE(attendedVia, ${via}) WHERE id = ${participantId}`;
   else await prisma.$executeRaw`UPDATE event_participants SET attendedAt = NULL, attendedVia = NULL WHERE id = ${participantId}`;
 }
