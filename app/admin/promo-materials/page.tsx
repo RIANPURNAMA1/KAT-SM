@@ -1,10 +1,11 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { can, requirePage } from "@/lib/auth";
-import { Alert, Card, EmptyRow, PageHeader, StatusBadge, Table, Td, Th, THead } from "@/components/ui";
-import { ActionButton } from "@/components/forms";
+import { Alert, Card, CardBody, CardHeader, EmptyRow, Field, Input, PageHeader, StatusBadge, Table, Td, Th, THead } from "@/components/ui";
+import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
+import { driveKey, programDriveLinks } from "@/lib/services/amunisi";
 import { CreatePromoButton, EditPromoButton } from "./PromoForms";
-import { deletePromo, movePromo } from "./actions";
+import { deletePromo, movePromo, saveDriveLinks } from "./actions";
 
 export const metadata = { title: "Amunisi Promosi" };
 
@@ -16,14 +17,26 @@ export default async function PromoMaterialsPage() {
     prisma.event.findMany({ orderBy: { startAt: "desc" }, take: 100, select: { id: true, name: true } }),
   ]);
   const targets = { products, events };
+  const programs = await programDriveLinks();
   const canCreate = can(admin, "affiliate", "create");
   const canUpdate = can(admin, "affiliate", "update");
   const canDelete = can(admin, "affiliate", "delete");
 
   return (
     <>
-      <PageHeader title="Amunisi Promosi" subtitle="Video & poster promosi beserta caption dan keterangannya, tampil di Tools Marketing member." actions={canCreate ? <CreatePromoButton targets={targets} /> : undefined} />
+      <PageHeader title="Amunisi Promosi" subtitle="Folder Google Drive per program untuk menu Amunisi Promosi member, serta materi untuk halaman event dan program." actions={canCreate ? <CreatePromoButton targets={targets} /> : undefined} />
       <div className="mb-4"><Alert>Link Telegram Bank Konten diatur di menu Pengaturan.</Alert></div>
+      <Card className="mb-4">
+        <CardHeader title="Folder Google Drive per program" subtitle='Tampil di Tools > Amunisi Promosi member. Atur folder "Siapa saja yang memiliki link" sebagai Pelihat. Kosong = "Segera hadir".' />
+        <CardBody>
+          <ActionForm action={saveDriveLinks} className="space-y-3">
+            {programs.map((p) => (
+              <Field key={p.id} label={p.name}><Input name={driveKey(p.id)} type="url" defaultValue={p.url} placeholder="https://drive.google.com/drive/folders/..." disabled={!canUpdate} /></Field>
+            ))}
+            {canUpdate && <div className="flex justify-end"><SubmitButton>Simpan link</SubmitButton></div>}
+          </ActionForm>
+        </CardBody>
+      </Card>
       <Card>
         <Table>
           <THead><tr><Th>Jenis</Th><Th>Untuk</Th><Th>Materi</Th><Th>Status</Th><Th className="text-right">Aksi</Th></tr></THead>

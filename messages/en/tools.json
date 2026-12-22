@@ -9,21 +9,17 @@
     },
     "promoKit": {
       "title": "Promo Kit",
-      "text": "Promo videos, posters, captions, and how to use them."
+      "text": "Ready-to-use videos, posters and captions per program."
     }
   },
   "promoKit": {
     "metaTitle": "Promo Kit",
     "title": "Promo Kit",
-    "subtitle": "Ready-to-use videos and posters, with captions you can copy in one tap.",
-    "empty": "No promo materials yet.",
-    "jumpTo": "Jump to group",
-    "generalMaterials": "General materials",
-    "groupType": {
-      "Program": "Program",
-      "Event": "Event",
-      "Umum": "General"
-    }
+    "subtitle": "Pick a program to open its ready-to-use videos, posters and captions.",
+    "empty": "No programs yet.",
+    "open": "Open materials",
+    "soon": "Coming soon",
+    "notClickable": "Not available yet"
   },
   "materials": {
     "openVideo": "Open video",

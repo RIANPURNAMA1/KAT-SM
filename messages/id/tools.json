@@ -9,21 +9,17 @@
     },
     "promoKit": {
       "title": "Amunisi Promosi",
-      "text": "Video promosi, poster, caption, dan panduan pemakaiannya."
+      "text": "Video, poster, dan caption siap pakai per program."
     }
   },
   "promoKit": {
     "metaTitle": "Amunisi Promosi",
     "title": "Amunisi Promosi",
-    "subtitle": "Video dan poster siap pakai, lengkap dengan caption yang bisa langsung disalin.",
-    "empty": "Belum ada materi promosi.",
-    "jumpTo": "Lompat ke grup",
-    "generalMaterials": "Materi umum",
-    "groupType": {
-      "Program": "Program",
-      "Event": "Event",
-      "Umum": "Umum"
-    }
+    "subtitle": "Pilih program untuk membuka video, poster, dan caption siap pakai.",
+    "empty": "Belum ada program.",
+    "open": "Buka materi",
+    "soon": "Segera hadir",
+    "notClickable": "Belum bisa diklik"
   },
   "materials": {
     "openVideo": "Buka video",
