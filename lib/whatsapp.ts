@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import QRCode from "qrcode";
 import pino from "pino";
+import { antreKirim, rapikanJeda } from "@/lib/wa-antrean";
 
 /**
  * Koneksi WhatsApp (Baileys) untuk notifikasi platform KAT SM.
@@ -352,8 +353,19 @@ export async function disconnectWhatsApp() {
   state.retry = 0;
 }
 
-/** Kirim pesan teks ke beberapa nomor. Mengembalikan hasil per nomor. */
-export async function sendWaText(numbers: string[], text: string) {
+/** Jeda antar pesan yang diatur admin (Pengaturan → Notifikasi WhatsApp). */
+async function jedaKirim() {
+  const { prisma } = await import("@/lib/db");
+  const rows = await prisma.setting.findMany({ where: { key: { in: ["wa_delay_min", "wa_delay_max"] } } });
+  const m = new Map(rows.map((r) => [r.key, r.value]));
+  return rapikanJeda(m.get("wa_delay_min"), m.get("wa_delay_max"));
+}
+
+/**
+ * Kirim pesan teks ke beberapa nomor. Mengembalikan hasil per nomor.
+ * Semua pesan lewat antrean berjeda; `langsung` hanya untuk pesan tes yang dikirim admin sendiri.
+ */
+export async function sendWaText(numbers: string[], text: string, { langsung = false } = {}) {
   if (state.status !== "connected" || !state.sock) {
     throw new Error("WhatsApp belum terhubung.");
   }
@@ -362,7 +374,11 @@ export async function sendWaText(numbers: string[], text: string) {
     const number = normalizeNumber(raw);
     if (!number) continue;
     try {
-      await state.sock.sendMessage(`${number}@s.whatsapp.net`, { text });
+      const kirim = async () => {
+        if (state.status !== "connected" || !state.sock) throw new Error("WhatsApp belum terhubung.");
+        await state.sock.sendMessage(`${number}@s.whatsapp.net`, { text });
+      };
+      await (langsung ? kirim() : antreKirim(kirim, jedaKirim));
       results.push({ number, ok: true });
     } catch (e) {
       results.push({
@@ -371,8 +387,7 @@ export async function sendWaText(numbers: string[], text: string) {
         error: e instanceof Error ? e.message : "Gagal mengirim",
       });
     }
-    // jeda kecil antar penerima supaya tidak terlihat seperti spam
-    await new Promise((r) => setTimeout(r, 800));
+    if (langsung) await new Promise((r) => setTimeout(r, 800));
   }
   return results;
 }

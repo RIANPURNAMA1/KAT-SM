@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { rapikanJeda, type Jeda } from "@/lib/wa-antrean";
 import { getWaSnapshot, normalizeNumber, sendWaText } from "@/lib/whatsapp";
 import {
   AFF_EVENT_INFO, MAKS_PESAN, MEMBER_WA_DEFAULTS, WA_DEFAULTS, isiTemplate, type AffEvent, type MemberLeadEvent,
@@ -12,6 +13,7 @@ const KEY = {
   registered: "wa_msg_registered", approved: "wa_msg_approved", rejected: "wa_msg_rejected", adminNew: "wa_msg_admin_new",
   // Kabar ke member saat ada pendaftar lewat link-nya (saklar global; member juga bisa mematikan sendiri).
   memberNotif: "wa_member_notif_enabled",
+  jedaMin: "wa_delay_min", jedaMax: "wa_delay_max", // jeda antar pesan (detik)
   memberLead: "wa_msg_member_lead", memberEvent: "wa_msg_member_event",
   memberTiketOrder: "wa_msg_member_tiket_order", memberTiketLunas: "wa_msg_member_tiket_lunas",
 } as const;
@@ -25,6 +27,8 @@ export type WaSettings = {
   numbers: string[];
   /** Notifikasi pendaftar ke member (bawaan aktif). */
   memberNotif: boolean;
+  /** Jeda acak antar pesan otomatis (detik). */
+  jeda: Jeda;
   messages: Record<AffEvent | "adminNew" | MemberLeadEvent, string>;
 };
 
@@ -47,6 +51,7 @@ export async function getWaSettings(): Promise<WaSettings> {
     enabled: m.get(KEY.enabled) === "1",
     numbers: parseNumbers(m.get(KEY.numbers) ?? ""),
     memberNotif: m.get(KEY.memberNotif) !== "0",
+    jeda: rapikanJeda(m.get(KEY.jedaMin), m.get(KEY.jedaMax)),
     messages: {
       ...(Object.fromEntries(MEMBER_KEYS.map((k) => [k, m.get(KEY[k]) || MEMBER_WA_DEFAULTS[k]])) as Record<MemberLeadEvent, string>),
       registered: m.get(KEY.registered) || WA_DEFAULTS.registered,
@@ -63,6 +68,7 @@ export async function saveWaSettings(s: WaSettings) {
     [KEY.registered, s.messages.registered.trim().slice(0, MAKS_PESAN)], [KEY.approved, s.messages.approved.trim().slice(0, MAKS_PESAN)],
     [KEY.rejected, s.messages.rejected.trim().slice(0, MAKS_PESAN)], [KEY.adminNew, s.messages.adminNew.trim().slice(0, MAKS_PESAN)],
     [KEY.memberNotif, s.memberNotif ? "1" : "0"],
+    [KEY.jedaMin, String(s.jeda.min)], [KEY.jedaMax, String(s.jeda.max)],
     ...MEMBER_KEYS.map((k): [string, string] => [KEY[k], s.messages[k].trim().slice(0, MAKS_PESAN)]),
   ];
   await prisma.$transaction(entries.map(([key, value]) => prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } })));

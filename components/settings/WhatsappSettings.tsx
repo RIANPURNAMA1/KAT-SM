@@ -11,7 +11,7 @@ type Msgs = Record<AffEvent | "adminNew" | MemberLeadEvent, string>;
 const DEFAULTS: Msgs = { ...WA_DEFAULTS, ...MEMBER_WA_DEFAULTS };
 type Resp = {
   status: WaStatus; qr: string | null; number: string | null; connectedAt: string | null; lastError: string | null; hasSession: boolean;
-  settings: { enabled: boolean; numbers: string[]; memberNotif: boolean; messages: Msgs };
+  settings: { enabled: boolean; numbers: string[]; memberNotif: boolean; messages: Msgs; jeda: { min: number; max: number } };
 };
 type Msg = { type: "success" | "error"; text: string };
 
@@ -30,6 +30,7 @@ export function WhatsappSettings({ editable }: { editable: boolean }) {
   const [msgs, setMsgs] = useState<Msgs>({ ...DEFAULTS });
   const [memberNotif, setMemberNotif] = useState(true);
   const [testNumber, setTestNumber] = useState("");
+  const [jeda, setJeda] = useState({ min: "10", max: "25" });
   const init = useRef(false);
 
   const refresh = useCallback(async () => {
@@ -40,7 +41,7 @@ export function WhatsappSettings({ editable }: { editable: boolean }) {
       setWa(json); setLoadError("");
       if (!init.current) { // isi form dari server sekali saja agar ketikan tidak tertimpa polling
         init.current = true;
-        setEnabled(json.settings.enabled); setNumbersText(json.settings.numbers.join("\n")); setMsgs(json.settings.messages); setMemberNotif(json.settings.memberNotif);
+        setEnabled(json.settings.enabled); setNumbersText(json.settings.numbers.join("\n")); setMsgs(json.settings.messages); setMemberNotif(json.settings.memberNotif); setJeda({ min: String(json.settings.jeda.min), max: String(json.settings.jeda.max) });
       }
     } catch (e) { setLoadError(e instanceof Error ? e.message : "Gagal memuat status."); }
   }, []);
@@ -72,7 +73,7 @@ export function WhatsappSettings({ editable }: { editable: boolean }) {
   }
   async function save() {
     setMessage(null); setBusy("save");
-    try { await call("PUT", { enabled, numbers: numbers(), memberNotif, messages: msgs }); setMessage({ type: "success", text: "Pengaturan notifikasi disimpan." }); await refresh(); }
+    try { await call("PUT", { enabled, numbers: numbers(), memberNotif, messages: msgs, jeda }); setMessage({ type: "success", text: "Pengaturan notifikasi disimpan." }); await refresh(); }
     catch (e) { setMessage({ type: "error", text: e instanceof Error ? e.message : "Gagal menyimpan." }); }
     finally { setBusy(null); }
   }
@@ -137,6 +138,17 @@ export function WhatsappSettings({ editable }: { editable: boolean }) {
             <Field label="Nomor admin" hint="Dikabari tiap ada pendaftar member baru. Satu nomor per baris, maksimal 5. Format 08xx atau 628xx.">
               <Textarea value={numbersText} onChange={(e) => setNumbersText(e.target.value)} placeholder={"08123456789\n08987654321"} className="min-h-[80px]" />
             </Field>
+            <div>
+              <p className="text-xs font-semibold text-ink-700">Jeda antar pesan (detik)</p>
+              <div className="mt-1.5 grid max-w-sm grid-cols-2 gap-3">
+                {([["min", "Paling cepat"], ["max", "Paling lama"]] as const).map(([k, l]) => (
+                  <label key={k} className="text-xs text-slate-500">{l}
+                    <input type="number" min={1} max={300} value={jeda[k]} onChange={(e) => setJeda((x) => ({ ...x, [k]: e.target.value }))} className="mt-1 h-10 w-full rounded-full border border-slate-200 bg-white px-3.5 text-sm text-ink outline-none focus:border-brand-500" />
+                  </label>
+                ))}
+              </div>
+              <p className="mt-1.5 text-xs text-slate-500">Pesan otomatis dikirim bergantian dengan jeda acak di rentang ini. Makin lama makin aman, tetapi pesan sampai lebih lambat.</p>
+            </div>
 
             <div className="space-y-4 border-t border-slate-100 pt-4">
               <p className="text-sm font-semibold text-slate-900">Isi pesan</p>

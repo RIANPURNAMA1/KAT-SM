@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { can, getCurrentAdmin } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { disconnectWhatsApp, getWaSnapshot, hasSavedSession, sendWaText, startWhatsApp } from "@/lib/whatsapp";
+import { rapikanJeda } from "@/lib/wa-antrean";
 import { MAKS_PESAN_WA, TEST_MESSAGE, getWaSettings, parseNumbers, saveWaSettings } from "@/lib/wa-notif";
 import { AFF_EVENT_INFO, MEMBER_EVENT_INFO } from "@/lib/notif-template";
 
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
       if (getWaSnapshot().status !== "connected") return fail("WhatsApp belum terhubung.");
       const numbers = parseNumbers(Array.isArray(body.numbers) ? body.numbers : []);
       if (numbers.length === 0) return fail("Isi minimal satu nomor tujuan yang valid.");
-      const results = await sendWaText(numbers, TEST_MESSAGE);
+      const results = await sendWaText(numbers, TEST_MESSAGE, { langsung: true });
       if (results.every((r) => !r.ok)) return fail("Pesan tes gagal terkirim. Periksa nomor tujuan.", 502);
       return NextResponse.json({ success: true, results });
     }
@@ -86,7 +87,8 @@ export async function PUT(req: NextRequest) {
     }
     if (numbers.length > 5) return fail("Maksimal 5 nomor admin.");
     if (enabled && getWaSnapshot().status !== "connected") return fail("Hubungkan WhatsApp terlebih dahulu sebelum mengaktifkan notifikasi.");
-    await saveWaSettings({ enabled, numbers, memberNotif, messages });
+    const jeda = body.jeda ? rapikanJeda(body.jeda.min, body.jeda.max) : cur.jeda;
+    await saveWaSettings({ enabled, numbers, memberNotif, messages, jeda });
     await audit(g.admin!, "SETTING_CHANGED", "setting", "wa_notif", { enabled: cur.enabled, numbers: cur.numbers, memberNotif: cur.memberNotif }, { enabled, numbers, memberNotif });
     return NextResponse.json({ success: true, settings: await getWaSettings() });
   } catch (e) {
