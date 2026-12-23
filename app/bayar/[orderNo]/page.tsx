@@ -45,6 +45,8 @@ export default async function InvoicePage({ params, searchParams }: {
   // Kode unik transfer manual (bila diaktifkan di Pengaturan), dibuat sekali per invoice yang masih menunggu.
   if (order.status === "PENDING_PAYMENT" && !order.kodeUnik) order.kodeUnik = await pastikanKodeUnik(order.id);
   const bayarManual = nominalTransfer(order);
+  // Total di ringkasan = yang benar-benar ditransfer (sudah termasuk kode unik); lunas lewat gateway tidak memakai kode unik.
+  const totalTampil = order.status === "PAID" && !order.payments.length ? order.totalAmount : bayarManual;
   const settings = await prisma.setting.findMany({ where: { key: { in: ["bank_accounts", "payment_instructions", "company_name", "buyer_group_url"] } } });
   const s: Record<string, string> = Object.fromEntries(settings.map((x) => [x.key, x.value]));
   const banks = parseBanks(s.bank_accounts);
@@ -164,7 +166,7 @@ export default async function InvoicePage({ params, searchParams }: {
                           ? <>{rupiah(bayarManual).slice(0, -String(order.kodeUnik).length)}<span className="rounded bg-amber-100 px-0.5 text-amber-700">{rupiah(bayarManual).slice(-String(order.kodeUnik).length)}</span></>
                           : rupiah(bayarManual)}
                       </p>
-                      {order.kodeUnik > 0 && <p className="text-[11px] text-slate-500">Total {rupiah(order.totalAmount)} + kode unik {rupiah(order.kodeUnik)} — memudahkan kami mencocokkan transfer Anda.</p>}
+                      {order.kodeUnik > 0 && <p className="text-[11px] text-slate-500">Tagihan {rupiah(order.totalAmount)} + kode unik {rupiah(order.kodeUnik)} — memudahkan kami mencocokkan transfer Anda.</p>}
                     </div>
                     <CopyChip text={String(Math.round(bayarManual))} label="Salin nominal" />
                   </div>
@@ -202,11 +204,10 @@ export default async function InvoicePage({ params, searchParams }: {
                 <div className="space-y-1.5 border-t border-slate-100 pt-3">
                   <Row k="Harga" v={rupiah(order.grossAmount)} />
                   {order.discount > 0 && <Row k="Diskon" v={`-${rupiah(order.discount)}`} />}
-                  {order.kodeUnik > 0 && <Row k="Kode unik (transfer manual)" v={`+${rupiah(order.kodeUnik)}`} />}
                 </div>
                 <div className="flex items-center justify-between border-t border-slate-200 pt-3">
                   <span className="font-semibold text-slate-900">Total</span>
-                  <span className="text-xl font-bold text-primary">{rupiah(order.totalAmount)}</span>
+                  <span className="text-xl font-bold text-primary">{rupiah(totalTampil)}</span>
                 </div>
               </div>
               <div className="space-y-1.5 rounded-b-lg bg-slate-50 px-5 py-4 text-xs">
