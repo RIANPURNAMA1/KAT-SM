@@ -72,7 +72,7 @@ export function PriceFields({ isPaid, tickets, capacity, freeStrikePrice = null,
           {useStrike && (
             <div className="mt-3 flex flex-wrap items-end gap-3 pl-6">
               <label className="text-xs font-semibold text-slate-600">Harga coret (Rp)
-                <input type="number" name="freeStrikePrice" min={1000} step={1000} value={strike || ""} onChange={(e) => setStrike(Number(e.target.value))} required className={`${cell} mt-1 w-48`} />
+                <input type="number" name="freeStrikePrice" min={1000} step={1} value={strike || ""} onChange={(e) => setStrike(Number(e.target.value))} required className={`${cell} mt-1 w-48`} />
               </label>
               <p className="pb-2 text-sm">Pratinjau: {strike > 0 && <s className="text-slate-400">{rp(strike)}</s>} <b className="text-emerald-600">Gratis</b></p>
             </div>
@@ -97,10 +97,10 @@ export function PriceFields({ isPaid, tickets, capacity, freeStrikePrice = null,
       {paid && noTicket && (
         <div className="md:col-span-2 grid gap-3 rounded-md border border-slate-200/80 bg-slate-50/60 p-3 sm:grid-cols-2">
           <label className="text-xs font-semibold text-slate-600">Harga per peserta (Rp)
-            <input type="number" name="directPrice" min={1000} step={1000} value={price || ""} onChange={(e) => setPrice(Number(e.target.value))} required className={`${cell} mt-1`} />
+            <input type="number" name="directPrice" min={1000} step={1} value={price || ""} onChange={(e) => setPrice(Number(e.target.value))} required className={`${cell} mt-1`} />
           </label>
           <label className="text-xs font-semibold text-slate-600">Harga coret (Rp) <span className="font-normal text-slate-400">opsional</span>
-            <input type="number" name="directStrikePrice" min={0} step={1000} value={priceStrike || ""} onChange={(e) => setPriceStrike(Number(e.target.value))} placeholder="Kosong = tanpa coret" className={`${cell} mt-1`} />
+            <input type="number" name="directStrikePrice" min={0} step={1} value={priceStrike || ""} onChange={(e) => setPriceStrike(Number(e.target.value))} placeholder="Kosong = tanpa coret" className={`${cell} mt-1`} />
           </label>
           <p className="text-xs text-slate-500 sm:col-span-2">Jumlah peserta mengikuti Kapasitas (0 = tidak dibatasi). Pembayaran diverifikasi admin seperti pembelian tiket biasa.</p>
         </div>
@@ -125,13 +125,13 @@ export function PriceFields({ isPaid, tickets, capacity, freeStrikePrice = null,
                     <input value={r.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="Reguler / VIP" required className={`${cell} mt-1`} />
                   </label>
                   <label className="text-xs font-semibold text-slate-600">Harga normal (Rp)
-                    <input type="number" min={0} step={1000} value={r.normalPrice || ""} onChange={(e) => set(i, { normalPrice: Number(e.target.value) })} required className={`${cell} mt-1`} />
+                    <input type="number" min={0} step={1} value={r.normalPrice || ""} onChange={(e) => set(i, { normalPrice: Number(e.target.value) })} required className={`${cell} mt-1`} />
                   </label>
                   <label className="text-xs font-semibold text-slate-600">Harga coret (Rp) <span className="font-normal text-slate-400">opsional</span>
-                    <input type="number" min={0} step={1000} value={r.strikePrice || ""} onChange={(e) => set(i, { strikePrice: Number(e.target.value) || null })} placeholder="Kosong = tanpa coret" className={`${cell} mt-1`} />
+                    <input type="number" min={0} step={1} value={r.strikePrice || ""} onChange={(e) => set(i, { strikePrice: Number(e.target.value) || null })} placeholder="Kosong = tanpa coret" className={`${cell} mt-1`} />
                   </label>
                   <label className="text-xs font-semibold text-slate-600">Harga affiliate (Rp)
-                    <input type="number" min={0} step={1000} value={r.affiliatePrice || ""} onChange={(e) => set(i, { affiliatePrice: Number(e.target.value) })} required className={`${cell} mt-1`} />
+                    <input type="number" min={0} step={1} value={r.affiliatePrice || ""} onChange={(e) => set(i, { affiliatePrice: Number(e.target.value) })} required className={`${cell} mt-1`} />
                   </label>
                   <label className="text-xs font-semibold text-slate-600">Stok tiket
                     {unlimited ? (
