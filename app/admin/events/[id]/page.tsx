@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarCheck, Pencil, Ticket, Users, Wallet } from "lucide-react";
+import { CalendarCheck, Clock, Pencil, Ticket, Users, Wallet } from "lucide-react";
+import { approvePaymentAction, rejectPaymentAction } from "@/app/admin/payments/actions";
 import { prisma } from "@/lib/db";
 import { can, requirePage } from "@/lib/auth";
 import { fmtDateTime, number, rupiah } from "@/lib/format";
@@ -15,7 +16,7 @@ import { stokLabel } from "@/lib/ticket-stock";
 
 export const metadata = { title: "Detail Event" };
 
-export default async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
+export default async function EventDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tampil?: string }> }) {
   const EVENT_CATEGORY_LABEL = await categoryLabels();
   const admin = await requirePage("event");
   const { id } = await params;
@@ -28,6 +29,16 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
   });
   if (!event) notFound();
   const report = await eventReport(event.id);
+  // Pendaftar yang sudah mengirim bukti transfer dan menunggu diverifikasi.
+  const lihatBayar = can(admin, "payment", "view");
+  const menunggu = lihatBayar
+    ? await prisma.payment.findMany({
+        where: { method: "MANUAL", status: "PENDING_VERIFICATION", order: { status: "PENDING_VERIFICATION", ticketType: { eventId: event.id } } },
+        include: { order: { include: { affiliate: { select: { name: true } } } } },
+        orderBy: { createdAt: "asc" },
+      })
+    : [];
+  const bukaVerifikasi = lihatBayar && (await searchParams).tampil === "verifikasi";
   const canUpdate = can(admin, "event", "update");
 
   const statusBtn = (status: string, label: string, variant: "primary" | "secondary" | "danger" | "success" = "secondary", confirm?: string) => (
@@ -43,6 +54,9 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
         actions={
           <>
             <LinkButton href={`/admin/events/${event.id}/peserta`}><Users className="h-4 w-4" /> Data Pendaftar</LinkButton>
+            {lihatBayar && (
+              <LinkButton href={bukaVerifikasi ? `/admin/events/${event.id}` : `/admin/events/${event.id}?tampil=verifikasi`} variant="secondary"><Clock className="h-4 w-4" /> Belum diverifikasi ({menunggu.length})</LinkButton>
+            )}
             {canUpdate && (
             <>
               <LinkButton href={`/admin/events/${event.id}/edit`} variant="secondary"><Pencil className="h-4 w-4" /> Ubah</LinkButton>
@@ -65,6 +79,40 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
         <StatCard label="Tiket terjual" value={number(report.ticketsSold)} hint={`Member ${number(report.soldAffiliate)} · Pusat ${number(report.soldCentral)}`} tone="cyan" icon={<Ticket className="h-5 w-5" />} />
         <StatCard label="Revenue tiket" value={rupiah(report.revenue)} hint={`Margin member ${rupiah(report.margin)}`} tone="violet" icon={<Wallet className="h-5 w-5" />} />
       </div>
+
+      {bukaVerifikasi && (
+        <Card className="mb-5">
+          <CardHeader title={`Pembayaran belum diverifikasi (${menunggu.length})`} action={<Link href={`/admin/events/${event.id}`} className="text-xs font-semibold text-brand-600">Tutup</Link>} />
+          <div className="p-5">
+            <Table>
+              <THead><tr><Th>Pendaftar</Th><Th>WhatsApp</Th><Th>Invoice</Th><Th>Nominal</Th><Th>Pengirim</Th><Th>Pembawa</Th><Th>Bukti dikirim</Th><Th>Bukti</Th><Th>Aksi</Th></tr></THead>
+              <tbody>
+                {menunggu.length === 0 && <EmptyRow colSpan={9} text="Tidak ada pembayaran yang menunggu verifikasi." />}
+                {menunggu.map((p) => (
+                  <tr key={p.id}>
+                    <Td className="font-semibold text-ink">{p.order.customerName}</Td>
+                    <Td className="whitespace-nowrap font-mono text-xs"><a href={`https://wa.me/${p.order.customerWhatsapp.replace(/\D/g, "").replace(/^0/, "62")}`} target="_blank" rel="noreferrer" className="text-brand-600 hover:underline">{p.order.customerWhatsapp}</a></Td>
+                    <Td className="whitespace-nowrap"><Link href={`/admin/sales/${p.orderId}`} className="font-mono text-xs font-semibold text-brand-600 hover:underline">{p.order.orderNo}</Link></Td>
+                    <Td className="whitespace-nowrap font-semibold">{rupiah(p.amount)}</Td>
+                    <Td className="whitespace-nowrap">{p.senderName ?? "-"}{p.bankName ? <span className="block text-xs text-slate-500">{p.bankName}</span> : null}</Td>
+                    <Td className="whitespace-nowrap">{p.order.affiliate?.name ?? "Pusat"}</Td>
+                    <Td className="whitespace-nowrap">{fmtDateTime(p.createdAt)}</Td>
+                    <Td>{p.proofUrl ? <a href={p.proofUrl} target="_blank" rel="noreferrer" className="text-xs font-semibold text-brand-600 hover:underline">Lihat bukti</a> : "-"}</Td>
+                    <Td>
+                      {can(admin, "payment", "verify") ? (
+                        <div className="flex gap-2">
+                          <ActionButton action={approvePaymentAction} fields={{ id: p.id }} label="Setujui" variant="success" title="Setujui pembayaran?" confirmLabel="Ya, setujui" confirm={`Setujui pembayaran ${rupiah(p.amount)} untuk ${p.order.orderNo}?`} />
+                          <ActionButton action={rejectPaymentAction} fields={{ id: p.id }} label="Tolak" variant="danger" title="Tolak bukti pembayaran?" confirmLabel="Kirim penolakan" reasonPrompt="Alasan penolakan bukti pembayaran" />
+                        </div>
+                      ) : "-"}
+                    </Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </div>
+        </Card>
+      )}
 
       <div className="grid gap-5 xl:grid-cols-3">
         <Card className="xl:col-span-2">
