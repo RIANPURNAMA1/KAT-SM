@@ -6,7 +6,7 @@ import { CopyButton } from "@/components/forms";
 
 /** Link pendaftaran pusat (tanpa ?ref) — pendaftar masuk ke pusat, tanpa komisi affiliate. */
 export function centralRegistrationUrl(slug: string, base: string) {
-  return `${base}/tiket/${slug}`;
+  return `${base}/event/${slug}`;
 }
 
 type LinkState = { tone: string; label: string; note: string; open: boolean };

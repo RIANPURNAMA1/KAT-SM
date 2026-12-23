@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ImageOff, RotateCcw, Trash2, X } from "lucide-react";
 
 /**
- * Poster event: tampil di halaman tiket publik (/tiket/[slug]). Kosong = halaman tiket memakai banner.
+ * Poster event: tampil di halaman tiket publik (/event/[slug]). Kosong = halaman tiket memakai banner.
  * Hapus mengirim removePoster=1; poster benar-benar dikosongkan saat form disimpan.
  */
 export function PosterField({ currentUrl }: { currentUrl: string | null }) {

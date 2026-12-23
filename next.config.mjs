@@ -13,6 +13,9 @@ const nextConfig = {
   async rewrites() { return [{ source: "/uploads/:path*", destination: "/api/uploads/:path*" }]; },
   async redirects() {
     return [
+      // Halaman pendaftaran event dulu di /tiket; link & QR yang sudah tersebar tetap jalan (?ref= ikut terbawa).
+      // 307 dulu (bukan permanen) agar browser tidak menyimpannya selamanya.
+      { source: "/tiket/:slug", destination: "/event/:slug", permanent: false },
       { source: "/daftar-affiliate", destination: "/daftar-member", permanent: true },
       // Portal member dulu di /affiliate; bookmark & link lama tetap jalan.
       { source: "/affiliate", destination: "/member", permanent: true },

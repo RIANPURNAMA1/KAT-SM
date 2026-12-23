@@ -43,7 +43,7 @@ export default async function PublicLandingPage({ params, searchParams }: { para
 
   let action: React.ReactNode;
   if (page.event) {
-    const href = `/tiket/${page.event.slug}${refCode ? `?ref=${refCode}` : ""}`;
+    const href = `/event/${page.event.slug}${refCode ? `?ref=${refCode}` : ""}`;
     action = (
       <Link href={href} className="inline-flex h-12 items-center justify-center rounded-md bg-brand-500 px-7 text-sm font-bold text-white shadow-lg transition hover:bg-brand-600">
         {c.ctaText || "Beli Tiket"}

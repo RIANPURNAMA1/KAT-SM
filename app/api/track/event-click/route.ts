@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const ID_RE = /^[a-f0-9]{32}$/;
 
 /**
- * Beacon klik link promosi event: dipanggil halaman /tiket/{slug} saat dibuka dengan ?ref=KODE.
+ * Beacon klik link promosi event: dipanggil halaman /event/{slug} saat dibuka dengan ?ref=KODE.
  * Visitor ID pseudonim (cookie), tanpa data personal. Selalu 204 agar tidak membocorkan validitas kode.
  */
 export async function POST(req: NextRequest) {

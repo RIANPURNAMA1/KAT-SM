@@ -69,7 +69,7 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
     poolOverview(aff.id, event.id),
     prisma.setting.findUnique({ where: { key: "content_bank_telegram_url" } }),
     prisma.affiliate.findUnique({ where: { id: aff.id }, select: { payoutType: true, payoutProvider: true, payoutAccount: true, payoutName: true } }),
-    // Klik link promosi event milik member ini (dicatat dari halaman /tiket/{slug}?ref=)
+    // Klik link promosi event milik member ini (dicatat dari halaman /event/{slug}?ref=)
     eventClickStats(aff.id, event.id),
   ]);
   // Bank Konten: link Telegram dari Pengaturan (sama dengan tombol Bank Konten di Tools Marketing).
@@ -86,7 +86,7 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
   // Tanpa tiket: peserta bayar langsung, jadi member tidak membeli apa pun dan link selalu terbuka.
   const needsPurchase = !event.directSale && (event.isPaid || event.ticketTypes.some((t) => t.normalPrice > 0));
   const berbayar = needsPurchase || event.directSale;
-  const link = `/tiket/${event.slug}?ref=${aff.code}`;
+  const link = `/event/${event.slug}?ref=${aff.code}`;
   const pending = quotas.filter((q) => q.status === "PENDING_PAYMENT");
   const DAY = 24 * 3600 * 1000;
   const history = quotas.map((q) => {

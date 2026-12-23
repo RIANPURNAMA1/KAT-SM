@@ -78,7 +78,7 @@ export async function PromoLinksCard({ affiliateId, code, single }: { affiliateI
   });
   const evMap = new Map<number, Group>();
   for (const l of elinks) {
-    const base = `/tiket/${l.event.slug}?ref=${code}`;
+    const base = `/event/${l.event.slug}?ref=${code}`;
     const g = evMap.get(l.event.id) ?? { key: `e${l.event.id}`, title: l.event.name, manage: `/member/events/${l.event.id}`, links: [{ label: mainLabel, path: base }] };
     g.links.push({ label: l.label, path: `${base}&utm_source=${encodeURIComponent(l.source)}` });
     evMap.set(l.event.id, g);

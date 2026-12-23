@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Lock, MessageCircle, ShieldCheck, Ticket } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Field, Input, Select, Textarea } from "@/components/ui";
-import { buyTicket, checkFreeEventDuplicate, registerFreeEvent } from "@/app/tiket/[slug]/actions";
+import { buyTicket, checkFreeEventDuplicate, registerFreeEvent } from "@/app/event/[slug]/actions";
 import { cn } from "@/lib/utils";
 import { BUILTIN_META, type FormField } from "@/lib/event-form";
 
