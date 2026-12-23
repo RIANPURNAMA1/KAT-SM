@@ -71,7 +71,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <ActionForm action={saveSettings} className="space-y-4">
               <fieldset disabled={!editable} className="space-y-4">
                 <Field label="Nama perusahaan" required><Input name="company_name" defaultValue={s.company_name ?? ""} /></Field>
-                <Field label="WhatsApp Customer Service" hint="Tujuan tombol Butuh bantuan? di halaman bayar. Kosong = memakai nomor admin pertama di notifikasi WhatsApp."><Input name="cs_whatsapp" defaultValue={s.cs_whatsapp ?? ""} placeholder="08123456789" /></Field>
+                <Field label="WhatsApp Customer Service" hint="Nomor CS yang dipakai untuk tautan chat bantuan. Kosong = memakai nomor admin pertama di notifikasi WhatsApp."><Input name="cs_whatsapp" defaultValue={s.cs_whatsapp ?? ""} placeholder="08123456789" /></Field>
                 <Field label="Rekening pembayaran" hint="Ditampilkan pada halaman invoice/checkout pelanggan.">
                   <BankAccountsField initial={s.bank_accounts ?? ""} />
                 </Field>

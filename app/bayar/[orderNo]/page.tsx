@@ -1,15 +1,13 @@
 import { notFound } from "next/navigation";
-import { CheckCircle2, Clock, XCircle, Hourglass, CreditCard, Landmark, Lock, ShieldCheck, MessageCircle } from "lucide-react";
+import { CheckCircle2, Clock, XCircle, Hourglass, CreditCard, Landmark, ShieldCheck, MessageCircle } from "lucide-react";
 import { parseBanks } from "@/lib/bank";
 import { CopyChip } from "./CopyChip";
 import { Countdown } from "./Countdown";
 import { BankLogo } from "@/components/public/BankLogo";
-import { HelpButton } from "@/components/public/HelpButton";
 import { prisma } from "@/lib/db";
 import { fmtDateTime, rupiah } from "@/lib/format";
 import { gatewayProvider } from "@/lib/services/payment";
 import { nominalTransfer, pastikanKodeUnik } from "@/lib/kode-unik";
-import { Logo } from "@/components/shell/Logo";
 import { Alert, btnClass } from "@/components/ui";
 import { ORDER_TYPE_LABEL } from "@/components/f2/helpers";
 import { payWithGatewayAction } from "./actions";
@@ -47,10 +45,9 @@ export default async function InvoicePage({ params, searchParams }: {
   // Kode unik transfer manual (bila diaktifkan di Pengaturan), dibuat sekali per invoice yang masih menunggu.
   if (order.status === "PENDING_PAYMENT" && !order.kodeUnik) order.kodeUnik = await pastikanKodeUnik(order.id);
   const bayarManual = nominalTransfer(order);
-  const settings = await prisma.setting.findMany({ where: { key: { in: ["bank_accounts", "payment_instructions", "company_name", "cs_whatsapp", "wa_notif_numbers", "buyer_group_url"] } } });
+  const settings = await prisma.setting.findMany({ where: { key: { in: ["bank_accounts", "payment_instructions", "company_name", "buyer_group_url"] } } });
   const s: Record<string, string> = Object.fromEntries(settings.map((x) => [x.key, x.value]));
   const banks = parseBanks(s.bank_accounts);
-  const csWa = (s.cs_whatsapp || (s.wa_notif_numbers ?? "").split(/[\n,;]+/)[0] || "").replace(/\D/g, "").replace(/^0/, "62");
   const view = STATUS_VIEW[order.status] ?? STATUS_VIEW.PENDING_PAYMENT;
   const Icon = view.icon;
   const deadline = order.createdAt.getTime() + 24 * 3600 * 1000;
@@ -70,12 +67,6 @@ export default async function InvoicePage({ params, searchParams }: {
 
   return (
     <div className="min-h-screen bg-slate-50/80">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5">
-          <Logo />
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500"><Lock className="h-3.5 w-3.5 text-emerald-600" /> Pembayaran aman</span>
-        </div>
-      </header>
 
       <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
         {!dead && (
@@ -133,7 +124,6 @@ export default async function InvoicePage({ params, searchParams }: {
                     {!backHref && groupUrl && (
                       <a href={groupUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-emerald-500 text-sm font-semibold text-white hover:bg-emerald-600"><MessageCircle className="h-4 w-4" /> Gabung grup WhatsApp</a>
                     )}
-                    <p className="mt-3 text-center text-xs text-slate-500">Salah mengirim bukti? Hubungi CS lewat tombol <b>Butuh bantuan?</b> di pojok kanan bawah.</p>
                   </section>
                 )}
                 {!verifying && (
@@ -228,7 +218,6 @@ export default async function InvoicePage({ params, searchParams }: {
           </aside>
         </div>
       </div>
-      <HelpButton wa={csWa} company={s.company_name ?? "KAT SM"} topic={`invoice ${order.orderNo}`} code={order.orderNo} />
     </div>
   );
 }
