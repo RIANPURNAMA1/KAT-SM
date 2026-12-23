@@ -10,8 +10,12 @@ export type TicketDraft = { id?: number; name: string; normalPrice: number; stri
 const rp = (n: number) => "Rp" + new Intl.NumberFormat("id-ID").format(n || 0);
 
 /** Pilihan gratis / berbayar. Untuk event berbayar, admin menyusun jenis tiket langsung di sini. */
-export function PriceFields({ isPaid, tickets, capacity, freeStrikePrice = null }: { isPaid: boolean; tickets: TicketDraft[]; capacity: number; freeStrikePrice?: number | null }) {
+export function PriceFields({ isPaid, tickets, capacity, freeStrikePrice = null, direct = null }: { isPaid: boolean; tickets: TicketDraft[]; capacity: number; freeStrikePrice?: number | null; direct?: { price: number; strikePrice: number | null } | null }) {
   const [paid, setPaid] = useState(isPaid);
+  // Berbayar tanpa tiket: cukup satu harga, member hanya membagikan link.
+  const [noTicket, setNoTicket] = useState(!!direct);
+  const [price, setPrice] = useState<number>(direct?.price ?? 150000);
+  const [priceStrike, setPriceStrike] = useState<number>(direct?.strikePrice ?? 0);
   // Event gratis: harga coret opsional (dicentang bila dipakai).
   const [useStrike, setUseStrike] = useState(!!freeStrikePrice);
   const [strike, setStrike] = useState<number>(freeStrikePrice ?? 0);
@@ -26,7 +30,7 @@ export function PriceFields({ isPaid, tickets, capacity, freeStrikePrice = null 
     baca();
     input.addEventListener("input", baca);
     return () => input.removeEventListener("input", baca);
-  }, [paid]);
+  }, [paid, noTicket]);
   const unlimited = cap === 0;
   // Sesuaikan stok saat kapasitas berubah: satu tiket = kapasitas; beberapa tiket dibagi rata bila melebihi kapasitas.
   useEffect(() => {
@@ -77,6 +81,32 @@ export function PriceFields({ isPaid, tickets, capacity, freeStrikePrice = null 
       )}
 
       {paid && (
+        <Field label="Cara jual" required className="md:col-span-2">
+          <div className="grid gap-2 sm:grid-cols-2">
+            {[{ v: false, l: "Pakai tiket member", h: "Member membeli tiket dulu, lalu menjualnya." }, { v: true, l: "Tanpa tiket", h: "Peserta bayar langsung. Member tidak membeli apa pun, tanpa komisi." }].map((o) => (
+              <label key={o.l} className={`cursor-pointer rounded-md border px-3 py-2 ${noTicket === o.v ? "border-primary bg-primary/5" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
+                <input type="radio" name="directSale" value={o.v ? "1" : "0"} checked={noTicket === o.v} onChange={() => setNoTicket(o.v)} className="sr-only" />
+                <span className="block text-sm font-semibold text-slate-800">{o.l}</span>
+                <span className="block text-xs font-normal text-slate-500">{o.h}</span>
+              </label>
+            ))}
+          </div>
+        </Field>
+      )}
+
+      {paid && noTicket && (
+        <div className="md:col-span-2 grid gap-3 rounded-md border border-slate-200/80 bg-slate-50/60 p-3 sm:grid-cols-2">
+          <label className="text-xs font-semibold text-slate-600">Harga per peserta (Rp)
+            <input type="number" name="directPrice" min={1000} step={1000} value={price || ""} onChange={(e) => setPrice(Number(e.target.value))} required className={`${cell} mt-1`} />
+          </label>
+          <label className="text-xs font-semibold text-slate-600">Harga coret (Rp) <span className="font-normal text-slate-400">opsional</span>
+            <input type="number" name="directStrikePrice" min={0} step={1000} value={priceStrike || ""} onChange={(e) => setPriceStrike(Number(e.target.value))} placeholder="Kosong = tanpa coret" className={`${cell} mt-1`} />
+          </label>
+          <p className="text-xs text-slate-500 sm:col-span-2">Jumlah peserta mengikuti Kapasitas (0 = tidak dibatasi). Pembayaran diverifikasi admin seperti pembelian tiket biasa.</p>
+        </div>
+      )}
+
+      {paid && !noTicket && (
         <div className="md:col-span-2" ref={wrap}>
           <input type="hidden" name="tickets" value={JSON.stringify(rows.map((r) => ({ ...r, stock: unlimited ? UNLIMITED_STOCK : r.stock })))} />
           <div className="flex items-center justify-between gap-2">

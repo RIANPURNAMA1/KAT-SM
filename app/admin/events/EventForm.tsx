@@ -13,7 +13,7 @@ import { PromoFields, type PromoDraft } from "./PromoFields";
 import { prisma } from "@/lib/db";
 import { can, getCurrentAdmin } from "@/lib/auth";
 
-export async function EventForm({ event, tickets = [] }: { event?: Event; tickets?: TicketDraft[] }) {
+export async function EventForm({ event, tickets = [], direct = null }: { event?: Event; tickets?: TicketDraft[]; direct?: { price: number; strikePrice: number | null } | null }) {
   const cats = await listEventCategories({ activeOnly: true });
   // Amunisi Promosi event: hanya untuk admin yang boleh mengelola materi promosi (modul affiliate).
   const admin = await getCurrentAdmin();
@@ -58,7 +58,7 @@ export async function EventForm({ event, tickets = [] }: { event?: Event; ticket
           <Field label="Buka pembelian sisa tiket (H-)" hint="Member baru bisa membeli sisa tiket member lain mulai H-sekian sebelum acara dimulai. Contoh 3 = dibuka 3 hari sebelum acara. 0 = selalu dibuka.">
             <Input type="number" min={0} max={365} name="poolOpenDaysBefore" defaultValue={event?.poolOpenDaysBefore ?? 3} />
           </Field>
-          <PriceFields isPaid={event?.isPaid ?? false} tickets={tickets} capacity={event?.capacity ?? 0} freeStrikePrice={event?.strikePrice ?? null} />
+          <PriceFields isPaid={event?.isPaid ?? false} tickets={tickets} capacity={event?.capacity ?? 0} freeStrikePrice={event?.strikePrice ?? null} direct={direct} />
           <FormBuilder initial={fieldsOf(event?.formConfig)} />
           <Field label="Deskripsi" className="md:col-span-2">
             <Textarea name="description" rows={5} defaultValue={event?.description ?? ""} />

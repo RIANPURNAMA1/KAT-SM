@@ -78,7 +78,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
               items={[
                 ["Mulai", fmtDateTime(event.startAt)],
                 ["Selesai", fmtDateTime(event.endAt)],
-                ["Jenis event", event.isPaid ? `Berbayar · ${rupiah(event.price)} per peserta` : "Gratis"],
+                ["Jenis event", event.isPaid ? `Berbayar · ${rupiah(event.price)} per peserta${event.directSale ? " · tanpa tiket member" : ""}` : "Gratis"],
                 ["Lokasi / Platform", event.location ?? "-"],
                 ["Kapasitas", event.capacity ? number(event.capacity) : "Tidak dibatasi"],
                 ["Slug", `/${event.slug}`],
@@ -92,6 +92,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
         <div className="space-y-5">
           <EventRegistrationLink event={event} />
           <EventCheckinCard eventId={event.id} canUpdate={canUpdate} />
+          {!event.directSale && (
           <Card>
             <CardHeader title="Jenis Tiket" action={<Link href={`/admin/tickets?event=${event.id}`} className="text-xs font-semibold text-brand-600">Kelola →</Link>} />
             <div className="space-y-2 p-5">
@@ -106,6 +107,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
               ))}
             </div>
           </Card>
+          )}
           <Card>
             <CardHeader title="Landing Page Terhubung" action={can(admin, "landing", "create") && <Link href={`/admin/landing-pages/new?event=${event.id}`} className="text-xs font-semibold text-brand-600">+ Buat</Link>} />
             <div className="space-y-2 p-5">

@@ -41,10 +41,10 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
   const options = await Promise.all(event.ticketTypes.map(async (t) => {
     const q = quotas.find((x) => x.ticketTypeId === t.id);
     const viaAffiliate = !!q;
-    const available = viaAffiliate ? q!.remaining : validAff ? await waitlistSlot(t.id, validAff.id) : centralAvailable(t);
+    const available = viaAffiliate ? q!.remaining : validAff && !event.directSale ? await waitlistSlot(t.id, validAff.id) : centralAvailable(t);
     return { t, viaAffiliate, available, price: viaAffiliate ? q!.unitSellPrice : t.normalPrice };
   }));
-  const redirectedToCentral = !!validAff && options.some((o) => !o.viaAffiliate);
+  const redirectedToCentral = !event.directSale && !!validAff && options.some((o) => !o.viaAffiliate);
   const anyAvailable = options.some((o) => o.available > 0);
 
   // Event gratis: tidak memakai tiket — cukup isi form pendaftaran peserta.

@@ -39,6 +39,7 @@ export async function createQuotaPurchase(affiliateId: number, ticketTypeId: num
       if (quantity > backlog) throw new Error(`Jumlah melebihi waiting list Anda (${backlog} tiket).`);
       if (quantity > pool) throw new Error(`Sisa tiket member lain tinggal ${pool}.`);
     } else if (centralAvailable(tt) < quantity) throw new Error(`Stok pusat tidak cukup (tersedia ${centralAvailable(tt)}).`);
+    if (tt.event.directSale) throw new Error("Event ini tidak memakai tiket member.");
     const total = tt.affiliatePrice * quantity;
     const order = await tx.order.create({
       data: {
@@ -106,9 +107,12 @@ export async function createTicketOrder(input: PublicTicketInput) {
   let quota: { id: number; affiliateId: number; unitSellPrice: number } | null = null;
   let redirectedToCentral = false;
   let waitlistAffiliateId: number | null = null;
+  // Tanpa tiket member: link hanya mencatat siapa pembawa pesertanya (tanpa kuota, waiting list, atau komisi).
+  let referrerId: number | null = null;
   if (input.ref) {
     const aff = await prisma.affiliate.findUnique({ where: { code: normalizeAffiliateCode(input.ref) } });
-    if (aff && aff.status === "APPROVED") {
+    if (aff && aff.status === "APPROVED" && tt.event.directSale) referrerId = aff.id;
+    else if (aff && aff.status === "APPROVED") {
       quota = await prisma.ticketQuota.findFirst({
         where: { affiliateId: aff.id, ticketTypeId: tt.id, status: "ACTIVE", remaining: { gte: qty } },
         orderBy: { createdAt: "asc" },
@@ -132,7 +136,7 @@ export async function createTicketOrder(input: PublicTicketInput) {
     data: {
       orderNo: newOrderNo("TICKET"),
       type: "TICKET",
-      affiliateId: quota?.affiliateId ?? null,
+      affiliateId: quota?.affiliateId ?? referrerId,
       ticketTypeId: tt.id,
       ticketQuotaId: quota?.id ?? null,
       waitlistAffiliateId,

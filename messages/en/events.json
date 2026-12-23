@@ -71,7 +71,8 @@
       "delete": "Delete",
       "deleteTitle": "Delete link?",
       "deleteConfirm": "Delete link \"{label}\"? Links you have already shared will still credit sign-ups to you.",
-      "confirmLabel": "Yes, continue"
+      "confirmLabel": "Yes, continue",
+      "directDesc": "Share this link. Participants register and pay directly, and are recorded under your name (no commission)."
     },
     "tabs": {
       "buy": "Buy tickets",

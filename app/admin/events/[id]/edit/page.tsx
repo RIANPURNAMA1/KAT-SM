@@ -15,7 +15,8 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
   return (
     <>
       <PageHeader title="Ubah Event" subtitle={event.name} back={{ href: `/admin/events/${event.id}`, label: "Detail event" }} />
-      <EventForm event={event} tickets={tickets} />
+      {/* Tanpa tiket: satu jenis tiket tersembunyi hanya dipakai untuk harga. */}
+      <EventForm event={event} tickets={event.directSale ? [] : tickets} direct={event.directSale ? { price: event.price, strikePrice: tickets[0]?.strikePrice ?? null } : null} />
     </>
   );
 }

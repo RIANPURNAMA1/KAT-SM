@@ -20,6 +20,8 @@ import { uniqueSlug } from "@/lib/services/event";
 import { catatHadirManual, gantiTokenCheckin, setModeCheckin, type CheckinMode } from "@/lib/services/checkin";
 
 
+const DIRECT_TICKET_NAME = "Pendaftaran";
+
 /** EVENT-001/002/005/006/007 */
 export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionState> {
   try {
@@ -39,7 +41,22 @@ export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionSta
     // Event berbayar: jenis tiket disusun di form; harga event = harga normal tiket termurah.
     type TicketIn = { id?: number; name: string; normalPrice: number; strikePrice: number | null; affiliatePrice: number; stock: number };
     let tickets: TicketIn[] = [];
-    if (isPaid) {
+    const directSale = isPaid && str(fd.get("directSale")) === "1";
+    const before = id ? await prisma.event.findUniqueOrThrow({ where: { id } }) : null;
+    // Cara jual mengunci setelah ada pesanan: stok dan kuota member sudah terlanjur dihitung.
+    if (before && before.isPaid && isPaid && before.directSale !== directSale) {
+      const used = await prisma.order.count({ where: { ticketType: { eventId: id }, status: { not: "CANCELLED" } } });
+      if (used) throw new Error("Cara jual tidak bisa diubah karena event ini sudah punya pesanan.");
+    }
+    if (directSale) {
+      const amount = Math.floor(Number(str(fd.get("directPrice"))));
+      const strike = Math.floor(Number(str(fd.get("directStrikePrice"))));
+      if (!(amount >= 1000 && amount <= 100_000_000)) throw new Error("Harga per peserta harus Rp1.000–Rp100.000.000.");
+      if (strike > 0 && !(strike > amount && strike <= 100_000_000)) throw new Error("Harga coret harus lebih besar dari harga per peserta.");
+      // Halaman bayar & persetujuan berbasis tiket, jadi disimpan sebagai satu jenis tiket yang tidak ditampilkan ke member.
+      const own = id ? await prisma.ticketType.findFirst({ where: { eventId: id, name: DIRECT_TICKET_NAME } }) : null;
+      tickets = [{ id: own?.id, name: DIRECT_TICKET_NAME, normalPrice: amount, strikePrice: strike > 0 ? strike : null, affiliatePrice: amount, stock: capacity || UNLIMITED_STOCK }];
+    } else if (isPaid) {
       try { tickets = JSON.parse(str(fd.get("tickets")) || "[]"); } catch { throw new Error("Data tiket tidak valid."); }
       if (!Array.isArray(tickets) || tickets.length === 0) throw new Error("Event berbayar perlu minimal satu jenis tiket.");
       tickets = tickets.map((t) => ({ id: t.id ? Number(t.id) : undefined, name: String(t.name ?? "").trim(), normalPrice: Math.floor(Number(t.normalPrice)), strikePrice: Number(t.strikePrice) > 0 ? Math.floor(Number(t.strikePrice)) : null, affiliatePrice: Math.floor(Number(t.affiliatePrice)), stock: Math.floor(Number(t.stock)) }));
@@ -83,6 +100,7 @@ export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionSta
       capacity,
       poolOpenDaysBefore,
       isPaid,
+      directSale,
       price,
       strikePrice,
       formConfig: (() => { try { return sanitizeFields(JSON.parse(str(fd.get("formConfig")) || "null")) as unknown as Prisma.InputJsonValue; } catch { throw new Error("Susunan form pendaftaran tidak valid."); } })(),
@@ -94,7 +112,6 @@ export async function saveEvent(_: ActionState, fd: FormData): Promise<ActionSta
     };
     let eventId = id;
     if (id) {
-      const before = await prisma.event.findUniqueOrThrow({ where: { id } });
       const after = await prisma.event.update({ where: { id }, data });
       await audit(admin, "EVENT_UPDATED", "event", id, before, after);
     } else {

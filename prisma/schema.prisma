@@ -584,6 +584,7 @@ model Event {
   formConfig    Json?         // susunan form pendaftaran peserta (null = bawaan)
   capacity      Int           @default(0)
   isPaid        Boolean       @default(false) // false = event gratis
+  directSale    Boolean       @default(false) // berbayar tanpa tiket member: peserta bayar langsung ke pusat, tanpa komisi
   price         Int           @default(0) // harga per peserta bila berbayar (rupiah)
   strikePrice   Int?          // event gratis: harga coret opsional (mis. ~~Rp150.000~~ Gratis); null = tanpa coret
   poolOpenDaysBefore Int      @default(3) // pembelian sisa tiket affiliate lain dibuka H-N sebelum acara (0 = selalu dibuka)

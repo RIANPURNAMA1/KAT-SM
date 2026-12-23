@@ -71,7 +71,8 @@
       "delete": "Hapus",
       "deleteTitle": "Hapus link?",
       "deleteConfirm": "Hapus link \"{label}\"? Link yang sudah dibagikan tetap membawa pendaftar atas nama Anda.",
-      "confirmLabel": "Ya, lanjutkan"
+      "confirmLabel": "Ya, lanjutkan",
+      "directDesc": "Bagikan link ini. Peserta mendaftar dan membayar langsung, lalu tercatat atas nama Anda (tanpa komisi)."
     },
     "tabs": {
       "buy": "Beli tiket",
