@@ -9,6 +9,7 @@ import { Alert } from "@/components/ui";
 import { fieldsOf } from "@/lib/event-form";
 import { TicketCheckout } from "@/components/public/TicketCheckout";
 import { normalizeAffiliateCode } from "@/lib/affiliate-code";
+import { usulanKodeUnik } from "@/lib/kode-unik";
 import { EventClickBeacon } from "@/components/public/EventClickBeacon";
 
 export const dynamic = "force-dynamic";
@@ -105,7 +106,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
           <Alert tone="red">{validAff && options.length > 0 ? "Slot kuota sudah penuh pada event ini." : "Tiket belum tersedia atau sudah habis."}</Alert>
         ) : (
           <TicketCheckout
-            options={options.map((o) => ({ id: o.t.id, name: o.t.name, price: o.price, strikePrice: o.t.strikePrice, available: o.available }))}
+            options={await Promise.all(options.map(async (o) => ({ id: o.t.id, name: o.t.name, price: o.price, strikePrice: o.t.strikePrice, available: o.available, kodeUnik: await usulanKodeUnik(o.price) })))}
             fields={fieldsOf(event.formConfig)}
             refCode={validAff?.code ?? ""}
             eventName={event.name}

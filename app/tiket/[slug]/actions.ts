@@ -1,5 +1,6 @@
 "use server";
 
+import { pastikanKodeUnik } from "@/lib/kode-unik";
 import { redirect } from "next/navigation";
 import { type ActionState } from "@/lib/action";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
@@ -177,6 +178,7 @@ export async function buyTicket(_: ActionState, fd: FormData): Promise<ActionSta
       if (e instanceof Error && !e.name.startsWith("PrismaClient")) throw bad(e.message);
       throw e;
     }
+    await pastikanKodeUnik(order.id, Number(fd.get("kodeUnik")));
     orderNo = order.orderNo;
   } catch (e) {
     return publicFail(e);

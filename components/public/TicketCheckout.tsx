@@ -10,7 +10,7 @@ import { BUILTIN_META, type FormField } from "@/lib/event-form";
 
 const rp = (n: number) => "Rp" + new Intl.NumberFormat("id-ID").format(n);
 /** strikePrice: harga coret (tampil dicoret bila lebih besar dari harga jual). */
-type Opt = { id: number; name: string; price: number; strikePrice?: number | null; available: number };
+type Opt = { id: number; name: string; price: number; strikePrice?: number | null; available: number; kodeUnik?: number };
 const hasStrike = (o?: { price: number; strikePrice?: number | null }) => !!o?.strikePrice && o.strikePrice > o.price;
 type Area = { code: string; name: string };
 
@@ -79,7 +79,8 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
   const [sel, setSel] = useState(firstOk?.id);
   const cur = options.find((o) => o.id === sel) ?? firstOk;
   const q = 1; // setiap pembelian = 1 tiket
-  const total = (cur?.price ?? 0) * q;
+  // Total sudah termasuk kode unik; invoice memakai kode yang sama.
+  const total = (cur?.price ?? 0) * q + (cur?.kodeUnik ?? 0);
   const showPicker = !via && options.filter((o) => o.available > 0).length > 1;
   const [gender, setGender] = useState("");
   const [prov, setProv] = useState<Area | null>(null);
@@ -107,6 +108,7 @@ export function TicketCheckout({ options, fields, refCode, eventName, via, notic
       {free ? <input type="hidden" name="eventId" value={free.eventId} /> : <>
         <input type="hidden" name="ticketTypeId" value={sel} />
         <input type="hidden" name="quantity" value={q} />
+        <input type="hidden" name="kodeUnik" value={cur?.kodeUnik ?? 0} />
       </>}
       <input type="hidden" name="gender" value={gender} />
       <input type="hidden" name="province" value={prov?.name ?? ""} />
