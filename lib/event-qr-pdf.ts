@@ -5,7 +5,7 @@ import { jsPDF } from "jspdf";
 
 /**
  * PDF poster QR absensi event (A4 portrait), mengikuti desain cetak "Absensi Peserta":
- * kop dua logo, judul besar, nama event, QR dengan bingkai sudut, link absensi, 3 langkah, dan pita bawah.
+ * kop dua logo, judul besar, nama event, QR dengan bingkai sudut, 3 langkah, dan pita bawah.
  * Koordinat dalam point (A4 = 595,28 x 841,89). QR digambar vektor agar tajam saat dicetak.
  */
 
@@ -121,18 +121,6 @@ export async function buatPdfQrAbsensi(ev: EventQrPdfInput): Promise<Buffer> {
       if (qr.modules.get(r, c)) doc.rect(138 + c * sel, 257.8 + r * sel, sel + 0.08, sel + 0.08, "F");
     }
   }
-
-  // ── Link cadangan bila QR tidak bisa dipindai (bisa diketik, dan bisa diklik di PDF) ──
-  teks("Kode QR tidak bisa dipindai? Buka link ini:", W / 2, 626, "Medium", 9, GREY, "center");
-  let ukuranUrl = 11.5;
-  doc.setFont("SemiBold", "normal");
-  while (doc.setFontSize(ukuranUrl).getTextWidth(ev.url) > 520 && ukuranUrl > 8) ukuranUrl -= 0.5;
-  (doc.splitTextToSize(ev.url, 520) as string[]).slice(0, 2).forEach((t, i) => {
-    const y = 640 + i * ukuranUrl * 1.1;
-    teks(t, W / 2, y, "SemiBold", ukuranUrl, NAVY, "center");
-    const lebar = doc.getTextWidth(t);
-    doc.link((W - lebar) / 2, y - ukuranUrl, lebar, ukuranUrl * 1.25, { url: ev.url });
-  });
 
   // ── Langkah ───────────────────────────────────────────────────
   LANGKAH.forEach((t, i) => {
