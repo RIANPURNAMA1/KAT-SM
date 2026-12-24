@@ -18,6 +18,15 @@
     "category": "Category",
     "startAt": "Starts (WIB)",
     "endAt": "Ends (WIB)",
+    "dt": {
+      "date": "date",
+      "hour": "hour",
+      "minute": "minute",
+      "hourShort": "Hr",
+      "minuteShort": "Min",
+      "clear": "Clear",
+      "hint": "Pick a date, hour, and minute (24-hour format)."
+    },
     "capacity": "Capacity",
     "capacityHint": "Expected number of participants.",
     "submit": "Submit proposal",

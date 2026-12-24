@@ -18,6 +18,15 @@
     "category": "Kategori",
     "startAt": "Mulai (WIB)",
     "endAt": "Selesai (WIB)",
+    "dt": {
+      "date": "tanggal",
+      "hour": "jam",
+      "minute": "menit",
+      "hourShort": "Jam",
+      "minuteShort": "Mnt",
+      "clear": "Kosongkan",
+      "hint": "Pilih tanggal, jam, dan menit (format 24 jam)."
+    },
     "capacity": "Kapasitas",
     "capacityHint": "Perkiraan jumlah peserta.",
     "submit": "Kirim pengajuan",

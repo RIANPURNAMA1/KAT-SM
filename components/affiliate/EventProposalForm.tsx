@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ActionForm, SubmitButton } from "@/components/forms";
+import { DateTimeField } from "@/components/DateTimeField";
 import { Field, Input, Select, Textarea } from "@/components/ui";
 import { submitEventProposal } from "@/app/member/proposal-actions";
 
@@ -26,6 +27,11 @@ function useAreas(path: string | null) {
 
 export function EventProposalForm({ categoryLabel }: { categoryLabel: string }) {
   const t = useTranslations("panitia.form");
+  const locale = useLocale();
+  const dtText = {
+    date: t("dt.date"), hour: t("dt.hour"), minute: t("dt.minute"), hourShort: t("dt.hourShort"),
+    minuteShort: t("dt.minuteShort"), clear: t("dt.clear"), hint: t("dt.hint"),
+  };
   const [prov, setProv] = useState<Area | null>(null);
   const [reg, setReg] = useState<Area | null>(null);
   const provs = useAreas("provinces.json");
@@ -41,12 +47,8 @@ export function EventProposalForm({ categoryLabel }: { categoryLabel: string }) 
       <Field label={t("category")} required>
         <Input value={categoryLabel} readOnly disabled />
       </Field>
-      <Field label={t("startAt")} required>
-        <Input type="datetime-local" name="startAt" required />
-      </Field>
-      <Field label={t("endAt")}>
-        <Input type="datetime-local" name="endAt" />
-      </Field>
+      <DateTimeField label={t("startAt")} name="startAt" required locale={locale} text={dtText} />
+      <DateTimeField label={t("endAt")} name="endAt" locale={locale} text={dtText} />
       <input type="hidden" name="province" value={prov?.name ?? ""} />
       <input type="hidden" name="regency" value={reg?.name ?? ""} />
       <Field label={t("province")} required>

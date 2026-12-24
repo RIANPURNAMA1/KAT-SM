@@ -1,5 +1,6 @@
 import type { Event } from "@prisma/client";
 import { ActionForm, SubmitButton } from "@/components/forms";
+import { DateTimeField } from "@/components/DateTimeField";
 import { Card, Field, Input, Select, Textarea } from "@/components/ui";
 import { toLocalInput } from "@/lib/format";
 import { listEventCategories } from "@/lib/services/event-category";
@@ -40,12 +41,8 @@ export async function EventForm({ event, tickets = [], direct = null }: { event?
               {cats.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
             </Select>
           </Field>
-          <Field label="Mulai (WIB)" required>
-            <Input type="datetime-local" name="startAt" defaultValue={toLocalInput(event?.startAt)} required />
-          </Field>
-          <Field label="Selesai (WIB)">
-            <Input type="datetime-local" name="endAt" defaultValue={toLocalInput(event?.endAt)} />
-          </Field>
+          <DateTimeField label="Mulai (WIB)" name="startAt" defaultValue={toLocalInput(event?.startAt)} required />
+          <DateTimeField label="Selesai (WIB)" name="endAt" defaultValue={toLocalInput(event?.endAt)} />
           <Field label="Lokasi / Platform" hint="Alamat venue atau nama platform online (Zoom, YouTube, dsb).">
             <Input name="location" defaultValue={event?.location ?? ""} />
           </Field>
