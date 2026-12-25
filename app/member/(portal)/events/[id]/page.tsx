@@ -73,6 +73,11 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
     eventClickStats(aff.id, event.id),
   ]);
   // Bank Konten: link Telegram dari Pengaturan (sama dengan tombol Bank Konten di Tools Marketing).
+  // Belum ada poster promosi khusus: poster event sendiri yang ditampilkan agar member bisa langsung mengunduhnya.
+  const posterEvent = event.posterUrl || event.bannerUrl;
+  const amunisi = posterEvent && !promo.some((p) => p.kind === "POSTER")
+    ? [...promo, { id: 0, kind: "POSTER", title: event.name, url: posterEvent, caption: null, description: null }]
+    : promo;
   const bankUrl = bankSetting?.value && /^https?:\/\//i.test(bankSetting.value) ? bankSetting.value : null;
   const quotaLeft = quotas.filter((q) => q.status === "ACTIVE").reduce((s, q) => s + q.remaining, 0);
   const waitPeople = new Set(waitOrders.map((o) => o.customerWhatsapp)).size;
@@ -412,13 +417,13 @@ export default async function AffiliateEventDetail({ params }: { params: Promise
               </Table>
             </Card>
           ) },
-          { key: "amunisi", label: t("detail.tabs.promoKit"), badge: promo.length, node: (
+          { key: "amunisi", label: t("detail.tabs.promoKit"), badge: amunisi.length, node: (
           <div className="space-y-3">
-            {promo.length === 0 ? (
+            {amunisi.length === 0 ? (
               <Card className="p-4 text-center text-xs text-slate-500">{t("detail.promoKit.empty")}</Card>
             ) : (<>
               <p className="text-xs text-slate-500">{t("detail.promoKit.desc")}</p>
-              <PromoMaterialList rows={promo} />
+              <PromoMaterialList rows={amunisi} />
             </>)}
             {bankUrl && (
               <Card className="flex flex-col gap-3 border-sky-100 bg-sky-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
