@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Film, Image as ImageIcon, Megaphone, Send, Trash2 } from "lucide-react";
 import { Button, Field, Input, Textarea } from "@/components/ui";
 
@@ -19,6 +19,7 @@ export type PromoDraft = {
 const fileCls = "text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-600";
 let seq = 0;
 const newKey = () => `n${Date.now().toString(36)}${(seq++).toString(36)}`;
+const JUDUL_UTAMA = "Poster utama event";
 
 /**
  * Daftar materi dikirim sebagai JSON di field "promos"; gambar poster tiap baris
@@ -41,8 +42,55 @@ export function PromoFields({ initial, bankUrl }: { initial: PromoDraft[]; bankU
     return n;
   });
 
-  function pick(key: string, e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
+  // Isi otomatis dari kolom "Poster": baris mana yang terisi, apakah barisnya baru dibuat, dan baris yang gambarnya dipilih sendiri.
+  const wrap = useRef<HTMLDivElement>(null);
+  const terbaru = useRef(rows);
+  terbaru.current = rows;
+  const otomatis = useRef<{ key: string; dibuat: boolean } | null>(null);
+  const manual = useRef(new Set<string>());
+  const [titipan, setTitipan] = useState<{ key: string; file: File | null } | null>(null);
+
+  useEffect(() => {
+    const form = wrap.current?.closest("form");
+    if (!form) return;
+    const terima = (e: Event) => {
+      const file = (e as CustomEvent<File | null>).detail;
+      const lama = otomatis.current;
+      if (!file) {
+        if (!lama) return;
+        otomatis.current = null;
+        if (lama.dibuat) setRows((r) => r.filter((x) => x.key !== lama.key));
+        setTitipan({ key: lama.key, file: null });
+        return;
+      }
+      const posters = terbaru.current.filter((x) => x.kind === "POSTER" && !manual.current.has(x.key));
+      // Tidak menimpa materi lain: pakai baris "Poster utama event" atau baris yang belum ada gambarnya.
+      const target = posters.find((x) => x.key === lama?.key) ?? posters.find((x) => x.title === JUDUL_UTAMA) ?? posters.find((x) => !x.url);
+      const key = target?.key ?? newKey();
+      otomatis.current = { key, dibuat: target ? lama?.key === key && lama.dibuat : true };
+      if (!target) setRows((r) => [{ key, kind: "POSTER", title: JUDUL_UTAMA, url: "", caption: "", description: "", isActive: true }, ...r]);
+      else if (!target.title) setRows((r) => r.map((x) => (x.key === key ? { ...x, title: JUDUL_UTAMA } : x)));
+      setTitipan({ key, file });
+    };
+    form.addEventListener("poster-picked", terima);
+    return () => form.removeEventListener("poster-picked", terima);
+  }, []);
+
+  // Pasang file ke input setelah barisnya tampil.
+  useEffect(() => {
+    if (!titipan) return;
+    const { key, file } = titipan;
+    const input = wrap.current?.querySelector<HTMLInputElement>(`input[name="promoImage_${key}"]`);
+    if (input) {
+      const dt = new DataTransfer();
+      if (file) dt.items.add(file);
+      input.files = dt.files;
+    }
+    tampilkan(key, file);
+    setTitipan(null);
+  }, [titipan]);
+
+  function tampilkan(key: string, f: File | null | undefined) {
     setPreviews((p) => {
       const n = { ...p };
       if (n[key]) URL.revokeObjectURL(n[key]);
@@ -51,8 +99,14 @@ export function PromoFields({ initial, bankUrl }: { initial: PromoDraft[]; bankU
     });
   }
 
+  function pick(key: string, e: React.ChangeEvent<HTMLInputElement>) {
+    manual.current.add(key);
+    if (otomatis.current?.key === key) otomatis.current = null;
+    tampilkan(key, e.target.files?.[0]);
+  }
+
   return (
-    <div className="space-y-3 md:col-span-2">
+    <div ref={wrap} className="space-y-3 md:col-span-2">
       <input type="hidden" name="promos" value={JSON.stringify(rows.map(({ key, id, kind, title, url, caption, description, isActive }) => ({ key, id, kind, title, url: kind === "VIDEO" ? url : "", caption, description, isActive })))} />
       <div className="flex flex-wrap items-end justify-between gap-3 border-t border-slate-100 pt-5">
         <div>

@@ -17,11 +17,16 @@ export function PosterField({ currentUrl }: { currentUrl: string | null }) {
   function pick(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     setPreview(f ? URL.createObjectURL(f) : null);
+    kabari(f ?? null);
   }
+
+  /** Beri tahu Amunisi Promosi (form yang sama) agar gambar poster-nya ikut terisi. */
+  const kabari = (file: File | null) => fileRef.current?.form?.dispatchEvent(new CustomEvent("poster-picked", { detail: file }));
 
   function clearPicked() {
     if (fileRef.current) fileRef.current.value = "";
     setPreview(null);
+    kabari(null);
   }
 
   const shown = preview ?? (removed ? null : currentUrl);
