@@ -11,6 +11,8 @@ import { FilterBar, FilterSelect, Pagination, pageOf, sp1, type SP } from "@/com
 import { Users, CalendarCheck, Ticket, Trash2, Download } from "lucide-react";
 import { addParticipant, deleteParticipant, setParticipantStatus } from "../../actions";
 import { kehadiranPeserta } from "@/lib/services/checkin";
+import { buktiPeserta } from "@/lib/services/event-pendaftar";
+import { BuktiBayarCell } from "@/components/admin/BuktiBayarCell";
 
 export const metadata = { title: "Data Pendaftar Event" };
 export const dynamic = "force-dynamic";
@@ -48,7 +50,10 @@ export default async function EventParticipantsPage({ params, searchParams }: { 
   const canUpdate = can(admin, "event", "update");
   const canDelete = can(admin, "event", "delete");
   const GENDER: Record<string, string> = { L: "Laki-laki", P: "Perempuan" };
-  const colSpan = 14 + customLabels.length;
+  // Bukti bayar hanya untuk admin yang boleh melihat modul pembayaran.
+  const lihatBayar = can(admin, "payment", "view");
+  const buktiMap = lihatBayar ? await buktiPeserta(rows.map((r) => r.ticketCode)) : null;
+  const colSpan = 14 + customLabels.length + (lihatBayar ? 1 : 0);
   // Jam hadir (absensi QR / tombol Hadir admin)
   const hadirMap = await kehadiranPeserta(id);
 
@@ -88,7 +93,7 @@ export default async function EventParticipantsPage({ params, searchParams }: { 
             <tr>
               <Th>Nama</Th><Th>Jenis kelamin</Th><Th>WhatsApp</Th><Th>Email</Th><Th>Provinsi</Th><Th>Kab/Kota</Th><Th>Alamat</Th><Th>Motivasi</Th>
               {customLabels.map((l) => <Th key={l}>{l}</Th>)}
-              <Th>Kode tiket</Th><Th>Dibeli lewat</Th><Th>Terdaftar</Th><Th>Status</Th><Th>Hadir pukul</Th><Th className="text-right">Aksi</Th>
+              <Th>Kode tiket</Th>{lihatBayar && <Th>Bukti bayar</Th>}<Th>Dibeli lewat</Th><Th>Terdaftar</Th><Th>Status</Th><Th>Hadir pukul</Th><Th className="text-right">Aksi</Th>
             </tr>
           </THead>
           <tbody>
@@ -107,6 +112,7 @@ export default async function EventParticipantsPage({ params, searchParams }: { 
                   <Td className="min-w-[200px] max-w-xs text-xs">{p.motivation ?? "-"}</Td>
                   {customLabels.map((l) => <Td key={l} className="min-w-[120px] max-w-xs text-xs">{ex.get(l) ?? "-"}</Td>)}
                   <Td><code className="text-xs">{p.ticketCode ?? "-"}</code></Td>
+                  {buktiMap && <Td><BuktiBayarCell bukti={p.ticketCode ? buktiMap.get(p.ticketCode) : undefined} nama={p.name} /></Td>}
                   <Td className="whitespace-nowrap text-xs">{p.affiliateId ? affName.get(p.affiliateId) ?? `Member #${p.affiliateId}` : "Pusat"}</Td>
                   <Td className="whitespace-nowrap text-xs">{fmtDateTime(p.createdAt)}</Td>
                   <Td><StatusBadge status={p.status === "REGISTERED" ? "BOOKED" : p.status} label={PARTICIPANT_STATUS_LABEL[p.status]} /></Td>
