@@ -7,8 +7,10 @@ import { reviewManualPayment } from "./payment";
  * Screening bukti transfer pembelian tiket (KAT SM) memakai OpenAI vision, sama polanya dengan BDK.
  * AI hanya membaca gambar; keputusan ada di kode. Syarat cocok:
  *  1. gambar adalah bukti transfer, keyakinan >= 0.9
- *  2. nominal = total invoice, persis
+ *  2. nominal >= total invoice + kode unik (lebih boleh, kurang tidak)
  *  3. rekening tujuan = salah satu rekening di Pengaturan (bank_accounts)
+ * Bukti yang nominalnya lebih tapi gambarnya sama dengan bukti pembayaran lain tetap dicek admin,
+ * supaya satu transfer tidak meloloskan beberapa pesanan.
  * Hasilnya jadi catatan "[AI]" di baris pembayaran. Persetujuan otomatis HANYA bila env
  * AI_AUTO_APPROVE=1; selain itu admin tetap menekan Setujui. Nonaktif tanpa OPENAI_API_KEY.
  */
@@ -65,6 +67,22 @@ async function baca(proofUrl: string): Promise<Ekstraksi | null> {
   } catch { return null; }
 }
 
+/** Nomor order lain yang memakai file bukti persis sama (yang ditolak tidak dihitung). */
+async function buktiDipakaiLain(paymentId: number, proofUrl: string): Promise<string | null> {
+  const file = (u: string) => readFile(path.join(process.cwd(), "public", u)).catch(() => null);
+  const ini = await file(proofUrl);
+  if (!ini) return null;
+  const lain = await prisma.payment.findMany({
+    where: { id: { not: paymentId }, proofUrl: { startsWith: "/uploads/proofs/" }, status: { in: ["PENDING_VERIFICATION", "PAID"] } },
+    select: { proofUrl: true, order: { select: { orderNo: true } } }, orderBy: { id: "desc" }, take: 500,
+  });
+  for (const p of lain) {
+    const b = await file(p.proofUrl!);
+    if (b && b.equals(ini)) return p.order.orderNo;
+  }
+  return null;
+}
+
 const note = (id: number, text: string) => prisma.payment.updateMany({ where: { id, status: "PENDING_VERIFICATION" }, data: { aiNote: `[AI] ${text}`.slice(0, 500) } });
 
 async function proses(paymentId: number): Promise<{ hasil: RiwayatAi["hasil"]; catatan: string }> {
@@ -78,7 +96,8 @@ async function proses(paymentId: number): Promise<{ hasil: RiwayatAi["hasil"]; c
     const bukti = e.adalahBuktiTransfer && e.yakin >= MIN_YAKIN;
     // Nominal transfer manual = total + kode unik.
     const harus = pay.order.totalAmount + pay.order.kodeUnik;
-    const cocokNominal = e.nominal === harus && pay.amount === harus;
+    const cocokNominal = e.nominal !== null && e.nominal >= harus && pay.amount === harus;
+    const lebih = cocokNominal ? e.nominal! - harus : 0;
     const cocokTujuan = accounts.length > 0 && !!digits(e.tujuanRekening) && accounts.includes(digits(e.tujuanRekening));
     if (!(bukti && cocokNominal && cocokTujuan)) {
       const alasan: string[] = [];
@@ -89,12 +108,19 @@ async function proses(paymentId: number): Promise<{ hasil: RiwayatAi["hasil"]; c
       await note(pay.id, t);
       return { hasil: "manual", catatan: t };
     }
+    const ganda = lebih > 0 ? await buktiDipakaiLain(pay.id, pay.proofUrl) : null;
+    if (ganda) {
+      const t = `perlu cek manual: nominal lebih (${e.nominal}) dan gambar buktinya sama dengan order ${ganda}.`;
+      await note(pay.id, t);
+      return { hasil: "manual", catatan: t };
+    }
+    const cocok = lebih > 0 ? `nominal lebih Rp${lebih.toLocaleString("id-ID")}, rekening cocok` : "nominal dan rekening cocok";
     if (process.env.AI_AUTO_APPROVE === "1") {
       await reviewManualPayment(pay.id, true, null, { id: 0, name: "AI Screening" });
-      await prisma.payment.update({ where: { id: pay.id }, data: { aiNote: "[AI] Disetujui otomatis: nominal dan rekening cocok." } });
-      return { hasil: "disetujui", catatan: "Nominal dan rekening cocok." };
+      await prisma.payment.update({ where: { id: pay.id }, data: { aiNote: `[AI] Disetujui otomatis: ${cocok}.` } });
+      return { hasil: "disetujui", catatan: `${cocok[0].toUpperCase()}${cocok.slice(1)}.` };
     }
-    const t = "nominal dan rekening cocok, siap disetujui.";
+    const t = `${cocok}, siap disetujui.`;
     await note(pay.id, t);
     return { hasil: "manual", catatan: t };
   } catch (err) {
