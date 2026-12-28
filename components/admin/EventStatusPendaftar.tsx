@@ -29,8 +29,9 @@ function pesanIngatkan(p: Pendaftar, eventName: string, baseUrl: string) {
 }
 
 /** Ringkasan status pendaftar per tahap (bisa diklik) beserta tabel tahap yang dipilih. */
-export function EventStatusPendaftar({ event, data, sp, baseUrl, lihatBayar, bolehVerifikasi, bolehOrder }: {
+export function EventStatusPendaftar({ event, kapasitas, revenue, margin, data, sp, baseUrl, lihatBayar, bolehVerifikasi, bolehOrder }: {
   event: { id: number; name: string; berbayar: boolean };
+  kapasitas: number | null; revenue: number; margin: number;
   data: Record<Tahap, Pendaftar[]>; sp: SP; baseUrl: string; lihatBayar: boolean; bolehVerifikasi: boolean; bolehOrder: boolean;
 }) {
   const adaBayar = lihatBayar && (event.berbayar || data["belum-bayar"].length + data.verifikasi.length > 0);
@@ -45,7 +46,7 @@ export function EventStatusPendaftar({ event, data, sp, baseUrl, lihatBayar, bol
   const info = TAHAP[aktif];
   const lewat = data["belum-bayar"].filter((p) => p.lewatBatas).length;
   const hadir = data.peserta.filter((p) => p.label === "Hadir").length;
-  const ket = (t: Tahap) => (t === "belum-bayar" && lewat ? `${number(lewat)} lewat batas 24 jam` : t === "peserta" && hadir ? `${number(hadir)} sudah hadir` : TAHAP[t].ket);
+  const ket = (t: Tahap) => (t === "belum-bayar" && lewat ? `${number(lewat)} lewat batas 24 jam` : t === "peserta" && hadir ? `${number(hadir)} sudah hadir` : t === "peserta" && kapasitas ? `dari kapasitas ${number(kapasitas)}` : TAHAP[t].ket);
   const denganAksi = aktif === "belum-bayar" || aktif === "verifikasi";
 
   return (
@@ -53,7 +54,17 @@ export function EventStatusPendaftar({ event, data, sp, baseUrl, lihatBayar, bol
       <CardHeader
         title="Status pendaftar"
         subtitle="Klik salah satu tahap untuk melihat datanya."
-        action={<Link href={`${base}/peserta`} className="text-xs font-semibold text-brand-600">Data lengkap peserta →</Link>}
+        action={
+          <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-1">
+            {(event.berbayar || revenue > 0) && (
+              <span className="text-xs text-slate-500">
+                Revenue tiket <span className="ml-1 text-base font-bold text-ink">{rupiah(revenue)}</span>
+                {margin > 0 && <span className="ml-2">Margin member {rupiah(margin)}</span>}
+              </span>
+            )}
+            <Link href={`${base}/peserta`} className="text-xs font-semibold text-brand-600">Data lengkap peserta →</Link>
+          </div>
+        }
       />
       <nav aria-label="Tahap pendaftar" className="flex flex-col gap-2 p-5 lg:flex-row lg:items-stretch">
         {tampil.map((t, i) => {

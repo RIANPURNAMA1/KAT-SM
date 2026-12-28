@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarCheck, Pencil, Ticket, Users, Wallet } from "lucide-react";
+import { Pencil, Users } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { can, requirePage } from "@/lib/auth";
 import { fmtDateTime, number, rupiah } from "@/lib/format";
@@ -8,7 +8,7 @@ import { requestBaseUrl } from "@/lib/app-url";
 import { EVENT_STATUS_LABEL, eventReport } from "@/lib/services/event";
 import { statusPendaftar } from "@/lib/services/event-pendaftar";
 import { categoryLabels } from "@/lib/services/event-category";
-import { Card, CardHeader, DescList, LinkButton, PageHeader, StatCard, StatusBadge } from "@/components/ui";
+import { Card, CardHeader, DescList, LinkButton, PageHeader, StatusBadge } from "@/components/ui";
 import { ActionButton } from "@/components/forms";
 import { deleteEvent, setEventStatus } from "../actions";
 import { EventRegistrationLink } from "@/components/admin/EventRegistrationLink";
@@ -65,15 +65,9 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
         }
       />
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Peserta terdaftar" value={`${number(report.registrants)}${event.capacity ? ` / ${number(event.capacity)}` : ""}`} icon={<Users className="h-5 w-5" />} />
-        <StatCard label="Hadir" value={number(report.attended)} hint={report.registrants ? `${((report.attended / report.registrants) * 100).toFixed(0)}% kehadiran` : "-"} tone="green" icon={<CalendarCheck className="h-5 w-5" />} />
-        <StatCard label="Tiket terjual" value={number(report.ticketsSold)} hint={`Member ${number(report.soldAffiliate)} · Pusat ${number(report.soldCentral)}`} tone="cyan" icon={<Ticket className="h-5 w-5" />} />
-        <StatCard label="Revenue tiket" value={rupiah(report.revenue)} hint={`Margin member ${rupiah(report.margin)}`} tone="violet" icon={<Wallet className="h-5 w-5" />} />
-      </div>
-
       <EventStatusPendaftar
         event={{ id: event.id, name: event.name, berbayar: event.isPaid || event.ticketTypes.some((t) => t.normalPrice > 0) }}
+        kapasitas={event.capacity} revenue={report.revenue} margin={report.margin}
         data={pendaftar} sp={sp} baseUrl={baseUrl} lihatBayar={lihatBayar}
         bolehVerifikasi={can(admin, "payment", "verify")} bolehOrder={can(admin, "sales", "view")}
       />
