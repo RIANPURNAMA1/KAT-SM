@@ -667,6 +667,7 @@ model EventProposal {
   startAt     DateTime
   endAt       DateTime?
   location    String?   @db.VarChar(300)
+  speaker     String?   @db.VarChar(150) // pembicara: dari daftar pusat atau ditulis sendiri
   capacity    Int
   status      String    @default("PENDING") @db.VarChar(12) // PENDING|APPROVED|REJECTED
   reviewNote  String?   @db.VarChar(500)

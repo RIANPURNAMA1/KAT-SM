@@ -6,7 +6,7 @@ import { intlLocale, isLocale } from "@/i18n/config";
 import { loadMessages } from "@/i18n/messages";
 
 /** Jenis notifikasi member (menentukan ikon & warna di UI). */
-export type MemberNotifKind = "lead" | "bp_jadwal" | "bp_hadir" | "bp_absen" | "komisi" | "komisi_batal" | "tiket" | "klaim" | "event";
+export type MemberNotifKind = "lead" | "bp_jadwal" | "bp_hadir" | "bp_absen" | "komisi" | "komisi_batal" | "tiket" | "klaim" | "event" | "panitia";
 export type MemberNotif = { id: string; kind: MemberNotifKind; title: string; message: string; href: string | null; at: string };
 
 const HARI = 30; // rentang notifikasi yang ditampilkan
@@ -14,7 +14,7 @@ const MAKS = 40;
 
 /**
  * Feed notifikasi member, dirangkai dari data yang sudah ada (tanpa tabel baru):
- * pendaftar baru via link, jadwal & absensi BP (BDK), komisi, tiket terjual, klaim saldo event, event baru.
+ * pendaftar baru via link, jadwal & absensi BP (BDK), komisi, tiket terjual, klaim saldo event, event baru, ditunjuk jadi panitia event.
  * Status "sudah dibaca" disimpan di perangkat member (localStorage), bukan di server.
  *
  * `locale` ("id" | "en") menentukan bahasa judul, pesan, dan format tanggal.
@@ -34,13 +34,14 @@ export async function memberNotifications(affiliateId: number, affiliateCode: st
     out.push({ ...n, at: t.toISOString() });
   };
 
-  const [bdkProduct, leads, commissions, sales, claims, events] = await Promise.all([
+  const [bdkProduct, leads, commissions, sales, claims, events, committees] = await Promise.all([
     prisma.affiliateProduct.findFirst({ where: { affiliateId, product: { code: "BDK" } }, select: { productId: true } }),
     prisma.lead.findMany({ where: { affiliateId, createdAt: { gte: sejak } }, orderBy: { createdAt: "desc" }, take: MAKS, select: { id: true, name: true, createdAt: true, productId: true, product: { select: { name: true, code: true } } } }),
     prisma.commission.findMany({ where: { affiliateId, OR: [{ createdAt: { gte: sejak } }, { reversedAt: { gte: sejak } }] }, orderBy: { createdAt: "desc" }, take: MAKS, select: { id: true, amount: true, status: true, createdAt: true, reversedAt: true, reversalReason: true, product: { select: { name: true } }, order: { select: { customerName: true } } } }),
     prisma.ticketSale.findMany({ where: { affiliateId, createdAt: { gte: sejak } }, orderBy: { createdAt: "desc" }, take: MAKS, select: { id: true, buyerName: true, quantity: true, margin: true, createdAt: true, ticketType: { select: { event: { select: { id: true, name: true } } } } } }),
     prisma.ticketClaim.findMany({ where: { affiliateId, reviewedAt: { gte: sejak }, status: { in: ["APPROVED", "REJECTED"] } }, select: { id: true, amount: true, status: true, reviewedAt: true, reviewNote: true } }),
     prisma.event.findMany({ where: { status: "PUBLISHED", publishedAt: { gte: sejak }, startAt: { gte: new Date() } }, orderBy: { publishedAt: "desc" }, take: 10, select: { id: true, name: true, publishedAt: true, startAt: true } }),
+    prisma.eventCommittee.findMany({ where: { affiliateId, createdAt: { gte: sejak }, event: { status: { not: "CANCELLED" } } }, orderBy: { createdAt: "desc" }, take: 10, select: { id: true, createdAt: true, event: { select: { id: true, name: true, startAt: true } } } }),
   ]);
 
   // Pendaftar program non-BDK dari tabel lead (BDK dibaca langsung dari sistem BDK di bawah agar tidak dobel)
@@ -82,6 +83,10 @@ export async function memberNotifications(affiliateId: number, affiliateCode: st
   for (const e of events) {
     const tgl = e.startAt.toLocaleDateString(intlLocale(locale), { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric" });
     push({ id: `ev-${e.id}`, kind: "event", title: tr("event.title"), message: tr("event.message", { name: e.name, date: tgl }), href: `/member/events/${e.id}`, at: e.publishedAt });
+  }
+  for (const c of committees) {
+    const tgl = c.event.startAt.toLocaleDateString(intlLocale(locale), { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric" });
+    push({ id: `pan-${c.id}`, kind: "panitia", title: tr("committee.title"), message: tr("committee.message", { name: c.event.name, date: tgl }), href: `/member/events/${c.event.id}/peserta`, at: c.createdAt });
   }
 
   return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, MAKS);

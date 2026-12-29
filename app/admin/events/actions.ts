@@ -17,7 +17,7 @@ import { normalizeWa, optStr, str, toInt } from "@/lib/utils";
 import { sanitizeFields } from "@/lib/event-form";
 import { UNLIMITED_STOCK } from "@/lib/ticket-stock";
 import { uniqueSlug } from "@/lib/services/event";
-import { anggotaPanitia, hapusAnggota, MAX_ANGGOTA, tambahAnggota } from "@/lib/services/event-proposer";
+import { anggotaPanitia, hapusAnggota, kodeDariPilihan, MAX_ANGGOTA, tambahAnggota } from "@/lib/services/event-proposer";
 import { catatHadirManual, gantiTokenCheckin, setModeCheckin, type CheckinMode } from "@/lib/services/checkin";
 
 
@@ -441,8 +441,7 @@ export async function addCommitteeByAdmin(_: ActionState, fd: FormData): Promise
   try {
     const admin = await requireAction("event", "update");
     const id = toInt(fd.get("id"));
-    const isian = str(fd.get("member"));
-    const code = (isian.match(/\(([^()]+)\)\s*$/)?.[1] ?? isian).trim().toUpperCase();
+    const code = kodeDariPilihan(str(fd.get("member")));
     if (!(await prisma.event.findUnique({ where: { id }, select: { id: true } }))) throw new Error("Event tidak ditemukan.");
     const member = code ? await prisma.affiliate.findFirst({ where: { code, status: "APPROVED" }, select: { id: true, name: true } }) : null;
     if (!member) throw new Error("Member tidak ditemukan. Pilih dari daftar atau ketik kode membernya.");

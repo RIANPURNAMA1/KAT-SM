@@ -14,5 +14,6 @@
     "rejected": "Klaim {amount} ditolak",
     "noteSuffix": " · {note}"
   },
-  "event": { "title": "Event baru dibuka", "message": "{name} · {date}. Ajak calon peserta Anda!" }
+  "event": { "title": "Event baru dibuka", "message": "{name} · {date}. Ajak calon peserta Anda!" },
+  "committee": { "title": "Anda ditunjuk jadi panitia", "message": "{name} · {date}. Ketuk untuk melihat data peserta." }
 }

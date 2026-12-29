@@ -9,7 +9,7 @@ import { notify } from "@/lib/notify";
 import { fromLocalInput } from "@/lib/format";
 import { str, toInt } from "@/lib/utils";
 import { OPEN_PROPOSAL_STATUSES, PROPOSAL_CATEGORY } from "@/lib/services/event-proposal";
-import { aksesPanitia, anggotaPanitia, hapusAnggota, MAX_ANGGOTA, tambahAnggota } from "@/lib/services/event-proposer";
+import { aksesPanitia, anggotaPanitia, hapusAnggota, kodeDariPilihan, MAX_ANGGOTA, tambahAnggota } from "@/lib/services/event-proposer";
 import { catatHadirManual, gantiTokenCheckin, setModeCheckin, type CheckinMode } from "@/lib/services/checkin";
 import { audit } from "@/lib/audit";
 
@@ -27,9 +27,11 @@ export async function submitEventProposal(_: ActionState, fd: FormData): Promise
     const province = str(fd.get("province"));
     const regency = str(fd.get("regency"));
     const address = str(fd.get("address"));
+    const speaker = str(fd.get("speaker")).replace(/\s+/g, " ").trim();
     const capacity = toInt(fd.get("capacity"));
     if (name.length < 3 || name.length > 200) throw new Error(t("errors.name"));
     if (slug.length > 200) throw new Error(t("errors.slug"));
+    if (speaker.length < 3 || speaker.length > 150) throw new Error(t("errors.speaker"));
     if (!startAt) throw new Error(t("errors.start"));
     if (startAt < new Date()) throw new Error(t("errors.past"));
     if (endAt && endAt < startAt) throw new Error(t("errors.end"));
@@ -41,7 +43,7 @@ export async function submitEventProposal(_: ActionState, fd: FormData): Promise
     if (await prisma.eventProposal.count({ where: { affiliateId: aff.id, status: { in: OPEN_PROPOSAL_STATUSES } } })) throw new Error(t("errors.pending"));
 
     await prisma.eventProposal.create({
-      data: { affiliateId: aff.id, name, slug: slug || null, category: PROPOSAL_CATEGORY, startAt, endAt, location, capacity },
+      data: { affiliateId: aff.id, name, slug: slug || null, category: PROPOSAL_CATEGORY, startAt, endAt, location, speaker, capacity },
     });
     await notify("EVENT_PROPOSAL", "Pengajuan event baru", `${aff.name} mengajukan event "${name}".`.slice(0, 500), "/admin/events/pengajuan");
     revalidatePath("/member/events/pengajuan");
@@ -111,11 +113,11 @@ export async function regenerateProposerCheckin(_: ActionState, fd: FormData): P
   }
 }
 
-/** Pengaju menambahkan member lain sebagai panitia dari daftar pilihan (dikirim sebagai kode member). */
+/** Pengaju menambahkan member lain sebagai panitia lewat pencarian nama / kode. Member itu mendapat notifikasi lonceng (lihat member-notif). */
 export async function addCommitteeMember(_: ActionState, fd: FormData): Promise<ActionState> {
   try {
     const eventId = toInt(fd.get("eventId"));
-    const code = str(fd.get("code")).toUpperCase();
+    const code = kodeDariPilihan(str(fd.get("member")));
     const aff = await panitia(eventId, true);
     const t = await getTranslations("panitia.committee");
     const member = code ? await prisma.affiliate.findFirst({ where: { code, status: "APPROVED" }, select: { id: true, name: true } }) : null;

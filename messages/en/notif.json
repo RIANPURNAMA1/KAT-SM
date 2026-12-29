@@ -14,5 +14,6 @@
     "rejected": "Your {amount} claim was rejected",
     "noteSuffix": " · {note}"
   },
-  "event": { "title": "New event open", "message": "{name} · {date}. Invite your prospects!" }
+  "event": { "title": "New event open", "message": "{name} · {date}. Invite your prospects!" },
+  "committee": { "title": "You're on an event committee", "message": "{name} · {date}. Tap to see the participants." }
 }

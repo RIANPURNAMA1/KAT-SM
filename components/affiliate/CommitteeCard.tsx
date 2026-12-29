@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { addCommitteeMember, removeCommitteeMember } from "@/app/member/proposal-actions";
 import { anggotaPanitia } from "@/lib/services/event-proposer";
 import { Panel } from "@/components/affiliate/Panel";
-import { Select } from "@/components/ui";
+import { Input } from "@/components/ui";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
 
 /** Anggota panitia event. Hanya pengaju (owner) yang bisa menambah / menghapus. */
@@ -19,6 +19,7 @@ export async function CommitteeCard({ eventId, owner, selfId }: { eventId: numbe
         orderBy: { name: "asc" },
       })
     : [];
+  const listId = `calon-panitia-${eventId}`;
 
   return (
     <Panel className="p-4">
@@ -29,12 +30,8 @@ export async function CommitteeCard({ eventId, owner, selfId }: { eventId: numbe
         <ActionForm action={addCommitteeMember} resetOnSuccess className="mt-3 space-y-2">
           <input type="hidden" name="eventId" value={eventId} />
           <div className="flex flex-wrap gap-2">
-            <Select name="code" required defaultValue="" aria-label={t("selectLabel")} className="min-w-[180px] flex-1">
-              <option value="" disabled>{options.length ? t("selectPlaceholder") : t("noOptions")}</option>
-              {options.map((o) => (
-                <option key={o.id} value={o.code ?? ""}>{o.name} ({o.code})</option>
-              ))}
-            </Select>
+            <Input name="member" list={listId} required disabled={!options.length} autoComplete="off" aria-label={t("selectPlaceholder")} placeholder={options.length ? t("selectPlaceholder") : t("noOptions")} className="min-w-[180px] flex-1" />
+            <datalist id={listId}>{options.map((o) => <option key={o.id} value={`${o.name} (${o.code})`} />)}</datalist>
             <SubmitButton size="md"><UserPlus className="h-4 w-4" /> {t("add")}</SubmitButton>
           </div>
         </ActionForm>

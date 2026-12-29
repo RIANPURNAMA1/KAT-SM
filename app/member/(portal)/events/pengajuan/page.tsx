@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { fmtDateTime, number } from "@/lib/format";
 import { categoryLabels } from "@/lib/services/event-category";
+import { daftarPembicara } from "@/lib/services/event-speaker";
 import { OPEN_PROPOSAL_STATUSES, PROPOSAL_CATEGORY, type ProposalStatus } from "@/lib/services/event-proposal";
 import { btnClass, Card, PageHeader } from "@/components/ui";
 import { EventProposalForm } from "@/components/affiliate/EventProposalForm";
@@ -28,9 +29,10 @@ export default async function EventProposalPage() {
   if (!aff || aff.status !== "APPROVED") redirect("/member");
   const t = await getTranslations("panitia");
   const locale = await getLocale();
-  const [proposals, labels] = await Promise.all([
+  const [proposals, labels, speakers] = await Promise.all([
     prisma.eventProposal.findMany({ where: { affiliateId: aff.id }, orderBy: { createdAt: "desc" }, take: 20 }),
     categoryLabels(),
+    daftarPembicara(),
   ]);
   const waiting = proposals.some((p) => OPEN_PROPOSAL_STATUSES.includes(p.status as ProposalStatus));
 
@@ -43,7 +45,7 @@ export default async function EventProposalPage() {
         <Card className="p-5">
           <h2 className="text-[16px] font-semibold text-ink">{t("form.title")}</h2>
           <p className="mb-4 mt-0.5 text-xs text-slate-500">{t("form.intro")}</p>
-          <EventProposalForm categoryLabel={labels[PROPOSAL_CATEGORY] ?? "Seminar"} />
+          <EventProposalForm categoryLabel={labels[PROPOSAL_CATEGORY] ?? "Seminar"} speakers={speakers} />
         </Card>
       )}
 
@@ -57,6 +59,7 @@ export default async function EventProposalPage() {
               <p className="font-semibold text-ink">{p.name}</p>
               <p>{t(`status.${status}`)}</p>
               <p className="text-xs text-slate-500">{fmtDateTime(p.startAt, locale)}{p.location ? ` · ${p.location}` : ""} · {t("seats", { count: number(p.capacity, locale) })}</p>
+              {p.speaker && <p className="text-xs text-slate-500">{t("speakerLine", { name: p.speaker })}</p>}
               {p.reviewNote && <p className={`mt-1 ${status === "ON_HOLD" ? "text-violet-700" : "text-rose-600"}`}>{t("adminNote", { note: p.reviewNote })}</p>}
               {status === "APPROVED" && p.eventId && (
                 <Link href={`/member/events/${p.eventId}/peserta`} className={btnClass("primary", "md", "mt-3 max-sm:w-full")}>

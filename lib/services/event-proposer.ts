@@ -10,6 +10,9 @@ import { getCurrentAffiliate } from "../affiliate-auth";
 
 export const MAX_ANGGOTA = 20;
 
+/** Isian pencarian member: "Nama (KODE)" dari daftar pilihan, atau kodenya saja. */
+export const kodeDariPilihan = (isian: string) => (isian.match(/\(([^()]+)\)\s*$/)?.[1] ?? isian).trim().toUpperCase();
+
 /** Akses member login ke event: owner = pengaju yang disetujui, selain itu anggota panitia. Null bila bukan keduanya. */
 export async function aksesPanitia(eventId: number) {
   const aff = await getCurrentAffiliate();
@@ -28,8 +31,9 @@ export async function anggotaPanitia(eventId: number): Promise<AnggotaPanitia[]>
     JOIN affiliates a ON a.id = c.affiliateId WHERE c.eventId = ${eventId} ORDER BY c.createdAt`;
 }
 
+/** createdAt diisi dari aplikasi (UTC, sama dengan Prisma) karena dipakai sebagai waktu notifikasi lonceng member. */
 export async function tambahAnggota(eventId: number, affiliateId: number) {
-  await prisma.$executeRaw`INSERT IGNORE INTO event_committees (eventId, affiliateId) VALUES (${eventId}, ${affiliateId})`;
+  await prisma.$executeRaw`INSERT IGNORE INTO event_committees (eventId, affiliateId, createdAt) VALUES (${eventId}, ${affiliateId}, ${new Date()})`;
 }
 export async function hapusAnggota(eventId: number, affiliateId: number) {
   await prisma.$executeRaw`DELETE FROM event_committees WHERE eventId = ${eventId} AND affiliateId = ${affiliateId}`;

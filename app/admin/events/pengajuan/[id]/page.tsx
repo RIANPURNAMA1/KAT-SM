@@ -58,6 +58,7 @@ export default async function EventProposalDetailPage({ params }: { params: Prom
             ["Nama event", p.name],
             ["Slug URL", p.slug ?? "Otomatis dari nama event"],
             ["Kategori", labels[p.category] ?? p.category],
+            ["Pembicara", p.speaker ?? "-"],
             ["Mulai (WIB)", fmtDateTime(p.startAt)],
             ["Selesai (WIB)", p.endAt ? fmtDateTime(p.endAt) : "-"],
             ["Lokasi", p.location ?? "-"],

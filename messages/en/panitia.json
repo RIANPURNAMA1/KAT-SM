@@ -3,6 +3,7 @@
   "subtitle": "Propose a seminar and run it as its committee",
   "adminNote": "Admin note: {note}",
   "seats": "{count} participants",
+  "speakerLine": "Speaker: {name}",
   "status": {
     "PENDING": "Waiting for admin review.",
     "APPROVED": "Approved, you are this event's committee.",
@@ -16,6 +17,11 @@
     "slug": "URL slug",
     "slugHint": "Leave empty to generate it from the event name.",
     "category": "Category",
+    "speaker": "Speaker",
+    "chooseSpeaker": "Choose a speaker",
+    "writeSpeaker": "Write your own",
+    "speakerName": "Speaker name",
+    "speakerPlaceholder": "Enter the speaker's name",
     "startAt": "Starts (WIB)",
     "endAt": "Ends (WIB)",
     "dt": {
@@ -41,6 +47,7 @@
     "areaError": "Couldn't load the region list. Check your connection and reload the page."
   },
   "errors": {
+    "speaker": "Choose a speaker, or enter a name (3 to 150 characters).",
     "notApproved": "Your member account isn't approved yet.",
     "name": "The event name must be 3 to 200 characters.",
     "slug": "The slug can be at most 200 characters.",
@@ -155,15 +162,14 @@
     "add": "Add",
     "added": "{name} added to the committee.",
     "empty": "No additional committee members yet.",
-    "notFound": "Member not found or the account is not active.",
+    "notFound": "Member not found. Choose from the list or type their member code.",
     "self": "That is your own account.",
     "exists": "{name} is already on the committee.",
     "full": "At most {max} committee members.",
     "remove": "Remove",
     "removeConfirm": "Remove {name} from the committee?",
     "you": "You",
-    "selectLabel": "Member",
-    "selectPlaceholder": "Choose a member (name and code)",
+    "selectPlaceholder": "Search member name or code",
     "noOptions": "No other members to add"
   }
 }

@@ -25,7 +25,10 @@ function useAreas(path: string | null) {
   return { list: ready ? state.list : [], loading: Boolean(path) && !ready, failed: ready && state.failed };
 }
 
-export function EventProposalForm({ categoryLabel }: { categoryLabel: string }) {
+/** Nilai pilihan "tulis sendiri"; diawali spasi supaya tidak mungkin sama dengan nama di daftar. */
+const TULIS = " tulis-sendiri";
+
+export function EventProposalForm({ categoryLabel, speakers }: { categoryLabel: string; speakers: string[] }) {
   const t = useTranslations("panitia.form");
   const locale = useLocale();
   const dtText = {
@@ -34,6 +37,7 @@ export function EventProposalForm({ categoryLabel }: { categoryLabel: string }) 
   };
   const [prov, setProv] = useState<Area | null>(null);
   const [reg, setReg] = useState<Area | null>(null);
+  const [speaker, setSpeaker] = useState("");
   const provs = useAreas("provinces.json");
   const regs = useAreas(prov ? `regencies/${prov.code}.json` : null);
   return (
@@ -47,6 +51,20 @@ export function EventProposalForm({ categoryLabel }: { categoryLabel: string }) 
       <Field label={t("category")} required>
         <Input value={categoryLabel} readOnly disabled />
       </Field>
+      <Field label={t("speaker")} required className="sm:col-span-2">
+        <Select required value={speaker} onChange={(e) => setSpeaker(e.target.value)}>
+          <option value="">{t("chooseSpeaker")}</option>
+          {speakers.map((x) => <option key={x} value={x}>{x}</option>)}
+          <option value={TULIS}>{t("writeSpeaker")}</option>
+        </Select>
+      </Field>
+      {speaker === TULIS ? (
+        <Field label={t("speakerName")} required className="sm:col-span-2">
+          <Input name="speaker" required autoFocus minLength={3} maxLength={150} placeholder={t("speakerPlaceholder")} />
+        </Field>
+      ) : (
+        <input type="hidden" name="speaker" value={speaker} />
+      )}
       <DateTimeField label={t("startAt")} name="startAt" required locale={locale} text={dtText} />
       <DateTimeField label={t("endAt")} name="endAt" locale={locale} text={dtText} />
       <input type="hidden" name="province" value={prov?.name ?? ""} />

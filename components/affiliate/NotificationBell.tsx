@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bell, BellOff, CalendarCheck, CalendarDays, CheckCheck, Coins, RefreshCw, Ticket, UserPlus, UserRoundCheck, UserRoundX, Wallet, X, type LucideIcon } from "lucide-react";
+import { Bell, BellOff, CalendarCheck, CalendarDays, CheckCheck, Coins, RefreshCw, Ticket, UserPlus, UserRoundCheck, UserRoundX, Users, Wallet, X, type LucideIcon } from "lucide-react";
 import type { MemberNotif, MemberNotifKind } from "@/lib/services/member-notif";
 import { cn } from "@/lib/utils";
 import { useLocale, useTranslations } from "next-intl";
@@ -19,6 +19,7 @@ const GAYA: Record<MemberNotifKind, { icon: LucideIcon; tone: string }> = {
   tiket: { icon: Ticket, tone: "bg-fuchsia-100 text-fuchsia-600" },
   klaim: { icon: Wallet, tone: "bg-teal-100 text-teal-600" },
   event: { icon: CalendarDays, tone: "bg-rose-100 text-rose-500" },
+  panitia: { icon: Users, tone: "bg-sky-100 text-sky-600" },
 };
 
 const POLL_MS = 90_000;

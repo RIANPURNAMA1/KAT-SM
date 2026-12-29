@@ -14,9 +14,6 @@ import { setProposerAttendance } from "@/app/member/proposal-actions";
 import { btnClass, Input, Select, Table, Td, Th, THead } from "@/components/ui";
 import { kehadiranPeserta } from "@/lib/services/checkin";
 
-/** Fitur anggota panitia (tambah / hapus panitia) disembunyikan sementara. Ubah ke true untuk menampilkan lagi. */
-const TAMPILKAN_PANITIA = false;
-
 export async function generateMetadata() {
   const t = await getTranslations("panitia.participants");
   return { title: t("title") };
@@ -109,7 +106,7 @@ export default async function ProposerParticipantsPage({ params, searchParams }:
         )}
       </Panel>
 
-      {TAMPILKAN_PANITIA && <CommitteeCard eventId={event.id} owner={akses.owner} selfId={aff.id} />}
+      <CommitteeCard eventId={event.id} owner={akses.owner} selfId={aff.id} />
 
       <Panel className="p-4">
         <h2 className="text-[15px] font-semibold text-slate-900">{t("title")}</h2>

@@ -3,6 +3,7 @@
   "subtitle": "Ajukan seminar dan jadilah panitianya",
   "adminNote": "Catatan admin: {note}",
   "seats": "{count} peserta",
+  "speakerLine": "Pembicara: {name}",
   "status": {
     "PENDING": "Menunggu ditinjau admin.",
     "APPROVED": "Disetujui, Anda panitia event ini.",
@@ -16,6 +17,11 @@
     "slug": "Slug URL",
     "slugHint": "Kosongkan untuk dibuat otomatis dari nama event.",
     "category": "Kategori",
+    "speaker": "Pembicara",
+    "chooseSpeaker": "Pilih pembicara",
+    "writeSpeaker": "Tuliskan sendiri",
+    "speakerName": "Nama pembicara",
+    "speakerPlaceholder": "Tulis nama pembicara",
     "startAt": "Mulai (WIB)",
     "endAt": "Selesai (WIB)",
     "dt": {
@@ -41,6 +47,7 @@
     "areaError": "Daftar wilayah gagal dimuat. Periksa koneksi lalu muat ulang halaman."
   },
   "errors": {
+    "speaker": "Pilih pembicara, atau tuliskan namanya (3 sampai 150 karakter).",
     "notApproved": "Akun member Anda belum disetujui.",
     "name": "Nama event 3 sampai 200 karakter.",
     "slug": "Slug maksimal 200 karakter.",
@@ -155,15 +162,14 @@
     "add": "Tambah",
     "added": "{name} ditambahkan sebagai panitia.",
     "empty": "Belum ada anggota panitia tambahan.",
-    "notFound": "Member tidak ditemukan atau akunnya belum aktif.",
+    "notFound": "Member tidak ditemukan. Pilih dari daftar atau ketik kode membernya.",
     "self": "Itu akun Anda sendiri.",
     "exists": "{name} sudah menjadi panitia.",
     "full": "Maksimal {max} anggota panitia.",
     "remove": "Hapus",
     "removeConfirm": "Keluarkan {name} dari panitia?",
     "you": "Anda",
-    "selectLabel": "Member",
-    "selectPlaceholder": "Pilih member (nama dan kode)",
+    "selectPlaceholder": "Cari nama atau kode member",
     "noOptions": "Tidak ada member lain yang bisa ditambahkan"
   }
 }
