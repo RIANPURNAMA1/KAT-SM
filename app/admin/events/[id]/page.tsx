@@ -15,6 +15,7 @@ import { EventRegistrationLink } from "@/components/admin/EventRegistrationLink"
 import { EventStatusPendaftar } from "@/components/admin/EventStatusPendaftar";
 import type { SP } from "@/components/list";
 import { EventCheckinCard } from "@/components/admin/EventCheckinCard";
+import { EventCommitteeCard } from "@/components/admin/EventCommitteeCard";
 import { stokLabel } from "@/lib/ticket-stock";
 
 export const metadata = { title: "Detail Event" };
@@ -98,6 +99,7 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
         <div className="space-y-5">
           <EventRegistrationLink event={event} />
           <EventCheckinCard eventId={event.id} canUpdate={canUpdate} />
+          <EventCommitteeCard eventId={event.id} canUpdate={canUpdate} />
           {!event.directSale && (
           <Card>
             <CardHeader title="Jenis Tiket" action={<Link href={`/admin/tickets?event=${event.id}`} className="text-xs font-semibold text-brand-600">Kelola →</Link>} />

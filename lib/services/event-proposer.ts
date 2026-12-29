@@ -3,7 +3,7 @@ import { prisma } from "../db";
 import { getCurrentAffiliate } from "../affiliate-auth";
 
 /**
- * Panitia event pengajuan: pengaju (owner) dan anggota yang ia tambahkan.
+ * Panitia event: pengaju (owner, hanya event pengajuan member) dan anggota yang ditambahkan admin pusat atau pengaju.
  * Tabel event_committees dibaca/ditulis dengan SQL langsung supaya tetap jalan walau server dev
  * belum di-restart setelah `prisma generate`.
  */
@@ -15,8 +15,7 @@ export async function aksesPanitia(eventId: number) {
   const aff = await getCurrentAffiliate();
   if (!aff || aff.status !== "APPROVED" || !eventId) return null;
   const p = await prisma.eventProposal.findFirst({ where: { eventId, status: "APPROVED" }, select: { affiliateId: true } });
-  if (!p) return null;
-  if (p.affiliateId === aff.id) return { aff, owner: true };
+  if (p?.affiliateId === aff.id) return { aff, owner: true };
   const rows = await prisma.$queryRaw<{ id: number }[]>`SELECT id FROM event_committees WHERE eventId = ${eventId} AND affiliateId = ${aff.id} LIMIT 1`;
   return rows.length ? { aff, owner: false } : null;
 }
@@ -36,11 +35,10 @@ export async function hapusAnggota(eventId: number, affiliateId: number) {
   await prisma.$executeRaw`DELETE FROM event_committees WHERE eventId = ${eventId} AND affiliateId = ${affiliateId}`;
 }
 
-/** Event tempat member ini menjadi anggota panitia (bukan pengaju). */
+/** Event tempat member ini menjadi anggota panitia (bukan pengaju); event yang dibatalkan tidak ikut. */
 export async function eventDibantu(affiliateId: number) {
   return prisma.$queryRaw<{ id: number; name: string; startAt: Date; location: string | null }[]>`
     SELECT e.id, e.name, e.startAt, e.location FROM event_committees c
     JOIN events e ON e.id = c.eventId
-    JOIN event_proposals p ON p.eventId = e.id AND p.status = 'APPROVED'
-    WHERE c.affiliateId = ${affiliateId} ORDER BY e.startAt DESC LIMIT 20`;
+    WHERE c.affiliateId = ${affiliateId} AND e.status <> 'CANCELLED' ORDER BY e.startAt DESC LIMIT 20`;
 }

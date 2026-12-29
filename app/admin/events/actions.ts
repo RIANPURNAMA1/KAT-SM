@@ -17,6 +17,7 @@ import { normalizeWa, optStr, str, toInt } from "@/lib/utils";
 import { sanitizeFields } from "@/lib/event-form";
 import { UNLIMITED_STOCK } from "@/lib/ticket-stock";
 import { uniqueSlug } from "@/lib/services/event";
+import { anggotaPanitia, hapusAnggota, MAX_ANGGOTA, tambahAnggota } from "@/lib/services/event-proposer";
 import { catatHadirManual, gantiTokenCheckin, setModeCheckin, type CheckinMode } from "@/lib/services/checkin";
 
 
@@ -425,6 +426,48 @@ export async function regenerateCheckinAction(_: ActionState, fd: FormData): Pro
     await audit(admin, "CHECKIN_TOKEN_RESET", "event", id, null, null);
     revalidatePath(`/admin/events/${id}`);
     return { ok: true, message: "QR absensi baru dibuat. Cetak ulang QR-nya." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+const segarkanPanitia = (id: number) => {
+  revalidatePath(`/admin/events/${id}`);
+  revalidatePath("/member/events", "layout");
+};
+
+/** Pusat menunjuk member sebagai panitia event. Isian: "Nama (KODE)" dari daftar pilihan, atau kodenya saja. */
+export async function addCommitteeByAdmin(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const admin = await requireAction("event", "update");
+    const id = toInt(fd.get("id"));
+    const isian = str(fd.get("member"));
+    const code = (isian.match(/\(([^()]+)\)\s*$/)?.[1] ?? isian).trim().toUpperCase();
+    if (!(await prisma.event.findUnique({ where: { id }, select: { id: true } }))) throw new Error("Event tidak ditemukan.");
+    const member = code ? await prisma.affiliate.findFirst({ where: { code, status: "APPROVED" }, select: { id: true, name: true } }) : null;
+    if (!member) throw new Error("Member tidak ditemukan. Pilih dari daftar atau ketik kode membernya.");
+    if (await prisma.eventProposal.count({ where: { eventId: id, status: "APPROVED", affiliateId: member.id } })) throw new Error(`${member.name} adalah pengaju event ini, sudah otomatis menjadi panitia.`);
+    const current = await anggotaPanitia(id);
+    if (current.some((m) => m.affiliateId === member.id)) throw new Error(`${member.name} sudah menjadi panitia.`);
+    if (current.length >= MAX_ANGGOTA) throw new Error(`Panitia maksimal ${MAX_ANGGOTA} orang per event.`);
+    await tambahAnggota(id, member.id);
+    await audit(admin, "COMMITTEE_MEMBER_ADDED", "event", id, null, { member: member.id });
+    segarkanPanitia(id);
+    return { ok: true, message: `${member.name} ditambahkan sebagai panitia.` };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function removeCommitteeByAdmin(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const admin = await requireAction("event", "update");
+    const id = toInt(fd.get("id"));
+    const memberId = toInt(fd.get("memberId"));
+    await hapusAnggota(id, memberId);
+    await audit(admin, "COMMITTEE_MEMBER_REMOVED", "event", id, null, { member: memberId });
+    segarkanPanitia(id);
+    return { ok: true, message: "Panitia dihapus dari event ini." };
   } catch (e) {
     return fail(e);
   }

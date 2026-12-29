@@ -6,7 +6,6 @@ import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { fmtDateTime, number } from "@/lib/format";
 import { categoryLabels } from "@/lib/services/event-category";
-import { eventDibantu } from "@/lib/services/event-proposer";
 import { OPEN_PROPOSAL_STATUSES, PROPOSAL_CATEGORY, type ProposalStatus } from "@/lib/services/event-proposal";
 import { btnClass, Card, PageHeader } from "@/components/ui";
 import { EventProposalForm } from "@/components/affiliate/EventProposalForm";
@@ -29,10 +28,9 @@ export default async function EventProposalPage() {
   if (!aff || aff.status !== "APPROVED") redirect("/member");
   const t = await getTranslations("panitia");
   const locale = await getLocale();
-  const [proposals, labels, helping] = await Promise.all([
+  const [proposals, labels] = await Promise.all([
     prisma.eventProposal.findMany({ where: { affiliateId: aff.id }, orderBy: { createdAt: "desc" }, take: 20 }),
     categoryLabels(),
-    eventDibantu(aff.id),
   ]);
   const waiting = proposals.some((p) => OPEN_PROPOSAL_STATUSES.includes(p.status as ProposalStatus));
 
@@ -48,18 +46,6 @@ export default async function EventProposalPage() {
           <EventProposalForm categoryLabel={labels[PROPOSAL_CATEGORY] ?? "Seminar"} />
         </Card>
       )}
-
-      {helping.map((e) => (
-        <Card key={`h${e.id}`} className="flex items-start gap-3 p-5">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sky-50 text-sky-600"><Users className="h-5 w-5" /></span>
-          <div className="min-w-0 flex-1 text-sm leading-relaxed text-slate-600">
-            <p className="font-semibold text-ink">{e.name}</p>
-            <p>{t("participants.helping")}</p>
-            <p className="text-xs text-slate-500">{fmtDateTime(e.startAt, locale)}{e.location ? ` · ${e.location}` : ""}</p>
-            <Link href={`/member/events/${e.id}/peserta`} className={btnClass("primary", "md", "mt-3 max-sm:w-full")}><Users className="h-4 w-4" /> {t("history.seeParticipants")}</Link>
-          </div>
-        </Card>
-      ))}
 
       {proposals.map((p) => {
         const status = p.status as ProposalStatus;

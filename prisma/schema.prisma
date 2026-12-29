@@ -1110,7 +1110,7 @@ model PosterAiChat {
   @@map("poster_ai_chat")
 }
 
-/// Anggota panitia tambahan sebuah event pengajuan, dipilih oleh member pengaju.
+/// Anggota panitia sebuah event, dipilih oleh admin pusat (atau member pengaju untuk event pengajuan).
 model EventCommittee {
   id          Int       @id @default(autoincrement())
   eventId     Int

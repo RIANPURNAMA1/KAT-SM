@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentAffiliate } from "@/lib/affiliate-auth";
 import { fmtDate, fmtDateTime, number, rupiah } from "@/lib/format";
 import { categoryLabels, listEventCategories } from "@/lib/services/event-category";
+import { eventDibantu } from "@/lib/services/event-proposer";
 import { Panel } from "@/components/affiliate/Panel";
 import { EventFilters } from "@/components/affiliate/EventFilters";
 import { intlLocale } from "@/i18n/config";
@@ -156,7 +157,7 @@ export default async function AffiliateEventsPage({ searchParams }: { searchPara
   const categories = (await listEventCategories({ activeOnly: true })).map((c) => ({ key: c.key, label: c.label }));
   const cat = categories.some((c) => c.key === one("kategori")) ? one("kategori") : "";
   const filtered = !!(q || cat);
-  const [events, history] = await Promise.all([load({ q, cat }), proposalHistory(aff.id, tp, loc)]);
+  const [events, history, helping] = await Promise.all([load({ q, cat }), proposalHistory(aff.id, tp, loc), eventDibantu(aff.id)]);
   const now = new Date();
   // Event yang ditandai Selesai oleh admin masuk "sudah lewat" walau tanggalnya belum tiba.
   const selesai = (e: Ev) => e.status === "COMPLETED" || (e.endAt ?? e.startAt) < now;
@@ -175,6 +176,16 @@ export default async function AffiliateEventsPage({ searchParams }: { searchPara
           {history.length > 0 && <EventProposalHistory items={history} />}
         </div>
       </div>
+      {helping.map((e) => (
+        <Panel key={e.id} className="flex flex-col gap-3 border-sky-100 bg-sky-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs text-slate-600">{tp("participants.helping")}</p>
+            <p className="mt-0.5 text-sm font-semibold text-slate-900">{e.name}</p>
+            <p className="mt-0.5 text-xs text-slate-500">{fmtDateTime(e.startAt, loc)}{e.location ? ` · ${e.location}` : ""}</p>
+          </div>
+          <Link href={`/member/events/${e.id}/peserta`} className={btnClass("primary", "md", "shrink-0")}><Users className="h-4 w-4" /> {tp("history.seeParticipants")}</Link>
+        </Panel>
+      ))}
       <EventFilters q={q} cat={cat} categories={categories} />
       {filtered && <p className="-mt-3 pl-1 text-xs text-ink-500">{t("list.found", { count: events.length })}{q ? t("list.foundFor", { q }) : null}{cat ? <> · {EVENT_CATEGORY_LABEL[cat]}</> : null}</p>}
 
