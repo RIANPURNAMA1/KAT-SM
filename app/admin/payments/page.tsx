@@ -13,10 +13,11 @@ import { ORDER_TYPE_LABEL, PAYMENT_STATUS_LABEL } from "@/components/f2/helpers"
 import { bdkBuktiUrl, bdkConfigured, bdkPayList, bdkPayStats, type BdkPayRow } from "@/lib/bdk";
 import { PayActions } from "@/app/admin/bdk/pembayaran/PayActions";
 import { bdkApi, bdkApiConfigured } from "@/lib/bdk-api";
-import { getKatAiQueue, sweepPendingProofs } from "@/lib/services/ai-screening";
+import { AI_VERIFIER } from "@/lib/ai-verifier";
+import { aiEnabled, getKatAiQueue, sweepPendingProofs } from "@/lib/services/ai-screening";
 import { AiQueueButton, type AiData } from "@/app/admin/bdk/pembayaran/AiQueue";
 import { BdkPayView } from "@/app/admin/bdk/pembayaran/BdkPayView";
-import { approvePaymentAction, rejectPaymentAction } from "./actions";
+import { approvePaymentAction, recheckPaymentAction, rejectPaymentAction } from "./actions";
 
 export const metadata = { title: "Pembayaran" };
 
@@ -32,6 +33,17 @@ const GROUPS: { key: string; label: string; types: ("PRODUCT" | "TICKET_QUOTA" |
   { key: "program", label: "Program Berbayar (BDK)", types: ["PRODUCT"] },
   { key: "tiket", label: "Pembelian Tiket Event", types: ["TICKET_QUOTA", "TICKET"] },
 ];
+
+/** Siapa yang mengonfirmasi transfer: AI (otomatis) atau admin (manual). Belum diproses = transfer biasa. */
+function MetodeTransfer({ oleh, admin }: { oleh: "ai" | "admin" | null; admin?: string | null }) {
+  if (!oleh) return <Badge tone="slate">Transfer</Badge>;
+  return (
+    <>
+      <Badge tone={oleh === "ai" ? "cyan" : "slate"}>{oleh === "ai" ? "AI" : "Manual"}</Badge>
+      <div className="mt-1 whitespace-nowrap text-[11px] text-slate-500">{oleh === "ai" ? "Dikonfirmasi AI" : admin ? `oleh ${admin}` : "oleh admin"}</div>
+    </>
+  );
+}
 
 export default async function PaymentsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const admin = await requirePage("payment");
@@ -185,7 +197,8 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                       <div className="text-xs text-slate-500">{[r.pengirim, r.channel].filter(Boolean).join(" · ") || r.whatsapp}</div>
                     </Td>
                     <Td className="text-right"><div className="font-semibold">{rupiah(r.jumlah)}</div><div className="text-[11px] text-slate-400">invoice {rupiah(r.jumlah)}</div></Td>
-                    <Td><Badge tone="slate">Manual</Badge></Td>
+                    {/* Catatan "[AI] perlu cek manual" bisa tertinggal walau akhirnya admin yang mengonfirmasi. */}
+                    <Td><MetodeTransfer oleh={r.status === "menunggu" ? null : r.status === "dikonfirmasi" && r.catatan?.startsWith("[AI]") && !/manual/i.test(r.catatan) ? "ai" : "admin"} /></Td>
                     <Td>
                       <StatusBadge status={bdkTone[r.status]} label={bdkLabel[r.status]} />
                       {r.catatan && <div className="mt-1 max-w-[180px] text-[11px] text-rose-500">{r.catatan}</div>}
@@ -231,17 +244,17 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                     <div className="text-[11px] text-slate-400">invoice {rupiah(p.order.totalAmount)}{p.order.kodeUnik > 0 && <> + kode unik <b className="text-amber-600">{p.order.kodeUnik}</b></>}</div>
                     {short && <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-rose-500"><AlertTriangle className="h-3 w-3" /> Kurang bayar</div>}
                   </Td>
-                  <Td><Badge tone={p.method === "GATEWAY" ? "violet" : "slate"}>{p.method === "GATEWAY" ? p.gatewayName ?? "Gateway" : "Manual"}</Badge></Td>
+                  <Td>{p.method === "GATEWAY" ? <Badge tone="violet">{p.gatewayName ?? "Gateway"}</Badge> : <MetodeTransfer oleh={!p.verifiedByName ? null : p.verifiedByName === AI_VERIFIER ? "ai" : "admin"} admin={p.verifiedByName} />}</Td>
                   <Td>
                     <StatusBadge status={p.status} label={PAYMENT_STATUS_LABEL[p.status]} />
                     {p.rejectReason && <div className="mt-1 max-w-[180px] text-[11px] text-rose-500">{p.rejectReason}</div>}
                     {p.aiNote && <div className="mt-1 max-w-[220px] text-[11px] text-sky-700">{p.aiNote}</div>}
-                    {p.verifiedByName && <div className="mt-1 text-[11px] text-slate-400">oleh {p.verifiedByName}</div>}
                   </Td>
                   <Td className="whitespace-nowrap text-xs text-slate-500">{fmtDateTime(p.createdAt)}</Td>
                   <Td className="text-right">
                     {p.status === "PENDING_VERIFICATION" && canVerify ? (
-                      <div className="flex justify-end gap-1.5">
+                      <div className="flex flex-wrap justify-end gap-1.5">
+                        {aiEnabled() && p.proofUrl && p.aiNote && <ActionButton action={recheckPaymentAction} fields={{ id: p.id }} label="Cek ulang AI" variant="secondary" />}
                         <ActionButton action={approvePaymentAction} fields={{ id: p.id }} label="Setujui" variant="success" title="Setujui pembayaran?" confirmLabel="Ya, setujui" confirm={`Setujui pembayaran ${rupiah(p.amount)} untuk ${p.order.orderNo}? Proses lanjutan (komisi/tiket) akan berjalan otomatis.`} />
                         <ActionButton action={rejectPaymentAction} fields={{ id: p.id }} label="Tolak" variant="danger" title="Tolak bukti pembayaran?" confirmLabel="Kirim penolakan" reasonPrompt="Alasan penolakan bukti pembayaran" />
                       </div>

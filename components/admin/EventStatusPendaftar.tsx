@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils";
 const TAHAP: Record<Tahap, { label: string; ket: string; kosong: string; waktu: string; icon: typeof Clock; warna: string; aktif: string }> = {
   "belum-bayar": { label: "Belum bayar", ket: "Sudah daftar, belum kirim bukti", kosong: "Tidak ada pendaftar yang belum bayar.", waktu: "Daftar", icon: Wallet, warna: "bg-amber-50 text-amber-600", aktif: "border-amber-400 ring-2 ring-amber-100" },
   verifikasi: { label: "Menunggu verifikasi", ket: "Bukti masuk, perlu dicek admin", kosong: "Tidak ada pembayaran yang menunggu verifikasi.", waktu: "Bukti dikirim", icon: Clock, warna: "bg-violet-50 text-violet-600", aktif: "border-violet-400 ring-2 ring-violet-100" },
-  lunas: { label: "Lunas, belum jadi peserta", ket: "Sudah bayar, perlu dicek", kosong: "Tidak ada data.", waktu: "Lunas", icon: Ticket, warna: "bg-cyan-50 text-cyan-600", aktif: "border-cyan-400 ring-2 ring-cyan-100" },
+  lunas: { label: "Lunas, belum jadi peserta", ket: "Sudah bayar, menunggu tiket", kosong: "Tidak ada data.", waktu: "Lunas", icon: Ticket, warna: "bg-cyan-50 text-cyan-600", aktif: "border-cyan-400 ring-2 ring-cyan-100" },
   peserta: { label: "Sudah jadi peserta", ket: "Terverifikasi dan terdaftar", kosong: "Belum ada peserta.", waktu: "Jadi peserta", icon: BadgeCheck, warna: "bg-emerald-50 text-emerald-600", aktif: "border-emerald-400 ring-2 ring-emerald-100" },
-  batal: { label: "Batal", ket: "Dibatalkan atau di-refund", kosong: "Tidak ada pendaftaran yang batal.", waktu: "Tanggal", icon: CircleX, warna: "bg-slate-100 text-slate-500", aktif: "border-slate-400 ring-2 ring-slate-200" },
+  batal: { label: "Batal", ket: "Dibatalkan, dihapus, atau di-refund", kosong: "Tidak ada pendaftaran yang batal.", waktu: "Tanggal", icon: CircleX, warna: "bg-slate-100 text-slate-500", aktif: "border-slate-400 ring-2 ring-slate-200" },
 };
 const URUTAN: Tahap[] = ["belum-bayar", "verifikasi", "lunas", "peserta", "batal"];
 

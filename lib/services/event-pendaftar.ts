@@ -114,11 +114,10 @@ export function kelompokkanPendaftar(orders: OrderRow[], participants: Participa
       });
     } else if (o.status === "PAID") {
       if (orderBerpeserta.has(o.id)) continue; // sudah tampil sebagai peserta
-      const tunggu = o.ticketSales.length === 0;
-      out.lunas.push({
-        ...base, waktu: o.paidAt ?? o.createdAt, label: tunggu ? "Menunggu tiket" : "Tidak ada di daftar peserta", tone: tunggu ? "amber" : "slate",
-        catatan: tunggu ? "Stok tiket habis saat disetujui" : "Data pesertanya sudah dihapus",
-      });
+      const waktu = o.paidAt ?? o.createdAt;
+      if (o.ticketSales.length === 0) out.lunas.push({ ...base, waktu, label: "Menunggu tiket", tone: "amber", catatan: "Stok tiket habis saat disetujui" });
+      // Tiketnya sudah pernah terbit tetapi pesertanya tidak ada lagi = dihapus admin. Tetap tercatat karena uangnya sudah masuk.
+      else out.batal.push({ ...base, waktu, label: "Peserta dihapus", tone: "slate", catatan: "Sudah lunas, pembayarannya belum di-refund" });
     } else if (!orderBerpeserta.has(o.id)) {
       const refund = o.status === "REFUNDED";
       out.batal.push({
