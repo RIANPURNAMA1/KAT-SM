@@ -9,6 +9,7 @@ import { audit } from "@/lib/audit";
 import { fail, type ActionState } from "@/lib/action";
 import { saveUpload } from "@/lib/upload";
 import { isVideoUrl } from "@/lib/services/onboarding";
+import { PROGRAM_SM_CLASS } from "@/lib/program-sm-class";
 import { FILE_DIR } from "@/lib/course-files";
 import { VIDEO_DIR, VIDEO_URL_PREFIX, isUploadedVideoUrl } from "@/lib/video-storage";
 import { optStr, str, toInt } from "@/lib/utils";
@@ -17,6 +18,7 @@ const done = (message: string, id?: number): ActionState => {
   revalidatePath("/admin/kelas");
   if (id) revalidatePath(`/admin/kelas/${id}`);
   revalidatePath("/member/kelas", "layout");
+  revalidatePath("/member/sm-class", "layout");
   return { ok: true, message };
 };
 
@@ -32,7 +34,7 @@ async function cleanupFile(url: string | null | undefined) {
 function readCourse(fd: FormData) {
   const title = str(fd.get("title"));
   if (title.length < 3) throw new Error("Judul kelas minimal 3 karakter.");
-  return { title: title.slice(0, 150), description: optStr(fd.get("description"))?.slice(0, 1000) ?? null, isActive: fd.get("isActive") === "on", requireSequence: fd.get("requireSequence") === "on" };
+  return { title: title.slice(0, 150), description: optStr(fd.get("description"))?.slice(0, 1000) ?? null, badge: optStr(fd.get("badge"))?.slice(0, 60) ?? null, isActive: fd.get("isActive") === "on", requireSequence: fd.get("requireSequence") === "on" };
 }
 
 export async function createCourse(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -44,6 +46,20 @@ export async function createCourse(_: ActionState, fd: FormData): Promise<Action
     const c = await prisma.course.create({ data: { ...data, coverUrl, sortOrder: (last._max.sortOrder ?? 0) + 1 } });
     await audit(actor, "COURSE_CREATED", "affiliate", c.id, null, c);
     return done("Kelas dibuat.");
+  } catch (e) { return fail(e); }
+}
+
+/** Tambahkan lima program bawaan SM-Class; yang judulnya sudah ada dilewati. */
+export async function createProgramSmClass(_: ActionState): Promise<ActionState> {
+  try {
+    const actor = await requireAction("affiliate", "create");
+    const ada = new Set((await prisma.course.findMany({ select: { title: true } })).map((c) => c.title.trim().toLowerCase()));
+    const baru = PROGRAM_SM_CLASS.filter((p) => !ada.has(p.title.toLowerCase()));
+    if (!baru.length) return { ok: true, message: "Semua program SM-Class sudah ada." };
+    const last = (await prisma.course.aggregate({ _max: { sortOrder: true } }))._max.sortOrder ?? 0;
+    await prisma.course.createMany({ data: baru.map((p, i) => ({ ...p, sortOrder: last + i + 1 })) });
+    await audit(actor, "COURSE_CREATED", "affiliate", null, null, { program: baru.map((p) => p.title) });
+    return done(`${baru.length} program SM-Class ditambahkan.`);
   } catch (e) { return fail(e); }
 }
 
@@ -94,8 +110,9 @@ export async function moveCourse(_: ActionState, fd: FormData): Promise<ActionSt
 function readLesson(fd: FormData) {
   const title = str(fd.get("title"));
   const url = str(fd.get("url"));
-  if (title.length < 3) throw new Error("Judul video minimal 3 karakter.");
-  if (!isVideoUrl(url) || url.length > 500) throw new Error("Isi link video (http/https) atau upload file video.");
+  if (title.length < 3) throw new Error("Judul minimal 3 karakter.");
+  // Tanpa video = topik kurikulum; tampil ke member sebagai bacaan (bila ada deskripsi) atau "Segera terbit".
+  if (url && (!isVideoUrl(url) || url.length > 500)) throw new Error("Link video harus diawali http/https, atau upload file video.");
   const dur = toInt(fd.get("durationMin"));
   return { title: title.slice(0, 150), url, description: optStr(fd.get("description"))?.slice(0, 1000) ?? null, durationMin: dur > 0 ? Math.min(dur, 600) : null, isActive: fd.get("isActive") === "on" };
 }
@@ -108,7 +125,7 @@ export async function createLesson(_: ActionState, fd: FormData): Promise<Action
     const last = await prisma.lesson.aggregate({ where: { courseId }, _max: { sortOrder: true } });
     const l = await prisma.lesson.create({ data: { ...readLesson(fd), courseId, sortOrder: (last._max.sortOrder ?? 0) + 1 } });
     await audit(actor, "LESSON_CREATED", "affiliate", l.id, null, l);
-    return done("Video ditambahkan.", courseId);
+    return done("Materi ditambahkan.", courseId);
   } catch (e) { return fail(e); }
 }
 
@@ -120,7 +137,7 @@ export async function updateLesson(_: ActionState, fd: FormData): Promise<Action
     const after = await prisma.lesson.update({ where: { id }, data: readLesson(fd) });
     if (before.url !== after.url) await cleanupFile(before.url);
     await audit(actor, "LESSON_UPDATED", "affiliate", id, before, after);
-    return done("Video disimpan.", before.courseId);
+    return done("Materi disimpan.", before.courseId);
   } catch (e) { return fail(e); }
 }
 
@@ -132,7 +149,7 @@ export async function deleteLesson(_: ActionState, fd: FormData): Promise<Action
     await prisma.lesson.delete({ where: { id } });
     await cleanupFile(before.url);
     await audit(actor, "LESSON_DELETED", "affiliate", id, before, null);
-    return done("Video dihapus.", before.courseId);
+    return done("Materi dihapus.", before.courseId);
   } catch (e) { return fail(e); }
 }
 

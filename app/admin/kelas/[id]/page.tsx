@@ -29,15 +29,15 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
       <PageHeader title={course.title} subtitle={course.description ?? "Atur video pembelajaran di kelas ini. Urutan dari atas ke bawah."} actions={canCreate ? <CreateLessonButton courseId={course.id} cfg={cfg} /> : undefined} />
       <Card>
         <Table>
-          <THead><tr><Th className="w-14">Urutan</Th><Th>Video</Th><Th>Durasi</Th><Th>Status</Th><Th className="text-right">Selesai ditonton</Th><Th className="text-right">Aksi</Th></tr></THead>
+          <THead><tr><Th className="w-14">Urutan</Th><Th>Materi</Th><Th>Durasi</Th><Th>Status</Th><Th className="text-right">Selesai ditonton</Th><Th className="text-right">Aksi</Th></tr></THead>
           <tbody>
-            {lessons.length === 0 && <EmptyRow colSpan={6} text="Belum ada video. Klik Tambah Video." />}
+            {lessons.length === 0 && <EmptyRow colSpan={6} text="Belum ada materi. Klik Tambah Materi." />}
             {lessons.map((l, i) => (
               <tr key={l.id}>
                 <Td className="text-center font-semibold text-slate-500">{i + 1}</Td>
                 <Td>
                   <span className="block font-semibold text-slate-900">{l.title}</span>
-                  <a href={l.url} target="_blank" rel="noopener noreferrer" className="block max-w-md truncate text-xs text-brand-600 hover:underline">{l.url}</a>
+                  {l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer" className="block max-w-md truncate text-xs text-brand-600 hover:underline">{l.url}</a> : <span className="block text-xs text-amber-700">{l.description ? "Bacaan, tanpa video" : "Belum ada video, tampil sebagai Segera terbit"}</span>}
                   {l.description && <span className="block max-w-md truncate text-xs text-slate-400">{l.description}</span>}
                 </Td>
                 <Td className="text-xs">{l.durationMin ? `${l.durationMin} menit` : "-"}</Td>

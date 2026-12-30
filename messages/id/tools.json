@@ -32,27 +32,18 @@
     "open": "Buka Telegram Bank Konten",
     "notSet": "Link Telegram belum diatur oleh admin."
   },
-  "classes": {
-    "metaTitle": "Kelas Materi",
-    "title": "Kelas Materi",
-    "subtitle": "Video pembelajaran untuk membantu Anda promosi lebih efektif. Progres tonton tersimpan otomatis.",
-    "emptyTitle": "Belum ada kelas",
-    "emptyText": "Kelas materi akan muncul di sini setelah admin menambahkannya.",
-    "completed": "Selesai",
-    "videoCount": "{count} video",
-    "minutesShort": "{count} mnt"
-  },
   "course": {
     "progress": "{done}/{total} selesai · {pct}%",
-    "empty": "Belum ada video di kelas ini.",
-    "videoOf": "Video {n} dari {total}",
+    "empty": "Kurikulum program ini sedang disusun.",
     "alreadyDone": "Sudah selesai",
     "nextVideo": "Video berikutnya",
     "lockedTitle": "Selesaikan video sebelumnya dulu",
     "lockedText": "Terkunci · selesaikan video sebelumnya",
     "minutes": "{count} menit",
     "filesTitle": "Berkas Materi",
-    "filesText": "Unduh dokumen pendukung untuk kelas ini."
+    "filesText": "Unduh dokumen pendukung untuk kelas ini.",
+    "topicOf": "Topik {n} dari {total}",
+    "notPublished": "Segera terbit"
   },
   "smClass": {
     "metaTitle": "SM-Class",
@@ -66,7 +57,18 @@
     "videoN": "Video {n}",
     "watchAgain": "Tonton lagi",
     "watching": "Ditonton",
-    "locked": "Terkunci"
+    "locked": "Terkunci",
+    "watchFirst": "Tonton dulu",
+    "badge": "Learning Center",
+    "heroTop": "Belajar,",
+    "heroBottom": "Bertumbuh, Mendunia.",
+    "heroText": "Pusat pembelajaran untuk perjalanan bisnis member Sukses Mendunia.",
+    "programs": "Program Pembelajaran",
+    "programsText": "Pilih klaster untuk melihat kurikulum.",
+    "programsEmpty": "Program pembelajaran sedang disiapkan.",
+    "topicCount": "{count} topik",
+    "soon": "Segera hadir",
+    "footnote": "Kurikulum dapat dilihat meskipun materi belum terbit."
   },
   "video": {
     "embedHint": "Setelah selesai menonton, tekan tombol di samping untuk lanjut.",

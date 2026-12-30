@@ -1015,6 +1015,7 @@ model Course {
   title       String   @db.VarChar(150)
   description String?  @db.VarChar(1000)
   coverUrl    String?  @db.VarChar(500)
+  badge       String?  @db.VarChar(60) // label isi di kartu SM-Class, mis. "7 bab • 25 artikel"; kosong = dihitung otomatis
   sortOrder   Int      @default(0)
   isActive    Boolean  @default(true)
   requireSequence Boolean @default(true) // true = video wajib ditonton berurutan sampai selesai
@@ -1031,7 +1032,7 @@ model Lesson {
   courseId    Int
   title       String   @db.VarChar(150)
   description String?  @db.VarChar(1000)
-  url         String   @db.VarChar(500) // link YouTube/MP4/embed atau file upload (/api/media/videos/...)
+  url         String   @db.VarChar(500) // link YouTube/MP4/embed atau file upload (/api/media/videos/...); kosong = topik tanpa video
   durationMin Int?
   sortOrder   Int      @default(0)
   isActive    Boolean  @default(true)

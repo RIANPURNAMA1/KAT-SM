@@ -46,7 +46,7 @@ async function PortalShell({ children }: { children: React.ReactNode }) {
           </div>
           <main className="page-in min-w-0 flex-1 pb-32 max-lg:[&_.rounded-md]:rounded-2xl max-lg:[&_[data-card]]:!rounded-3xl max-lg:[&_[data-card]]:!bg-white lg:pb-6">{children}</main>
         </div>
-        <AffiliateBottomNav groupUrl={ob.groupUrl} smClassSoon={ob.videos.length === 0} />
+        <AffiliateBottomNav groupUrl={ob.groupUrl} smClassSoon={!ob.smClassReady} />
       </div>
     </div>
   );

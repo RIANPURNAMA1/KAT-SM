@@ -23,10 +23,11 @@ export function videoKind(url: string): Pick<OnboardingVideo, "kind" | "youtubeI
 
 /** Video aktif untuk affiliate, berurutan. Hanya URL http(s) yang dipakai. */
 export async function getOnboarding(affiliateId: number) {
-  const [rows, vids, done] = await Promise.all([
+  const [rows, vids, done, courseCount] = await Promise.all([
     prisma.setting.findMany({ where: { key: { in: ["affiliate_group_url", "affiliate_materials_url", "affiliate_eform_url", "affiliate_rank_url"] } } }),
     prisma.affiliateVideo.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),
     prisma.affiliateVideoProgress.findMany({ where: { affiliateId }, select: { videoId: true } }),
+    prisma.course.count({ where: { isActive: true } }),
   ]);
   const s = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   const safe = (u?: string) => (u && isHttpUrl(u) ? u.trim() : "");
@@ -37,6 +38,8 @@ export async function getOnboarding(affiliateId: number) {
   return {
     groupUrl: safe(s.affiliate_group_url), materialsUrl: safe(s.affiliate_materials_url), eformUrl: safe(s.affiliate_eform_url), rankUrl: safe(s.affiliate_rank_url),
     videos, doneIds,
+    /** SM-Class sudah ada isinya (video selamat datang atau program pembelajaran). */
+    smClassReady: videos.length > 0 || courseCount > 0,
     doneCount: videos.filter((v) => doneIds.has(v.id)).length,
   };
 }

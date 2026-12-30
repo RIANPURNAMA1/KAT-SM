@@ -32,27 +32,18 @@
     "open": "Open the Content Bank on Telegram",
     "notSet": "The admin hasn't set up the Telegram link yet."
   },
-  "classes": {
-    "metaTitle": "Learning Class",
-    "title": "Learning Class",
-    "subtitle": "Video lessons to help you promote more effectively. Your watch progress is saved automatically.",
-    "emptyTitle": "No classes yet",
-    "emptyText": "Classes will appear here once the admin adds them.",
-    "completed": "Completed",
-    "videoCount": "{count, plural, one {# video} other {# videos}}",
-    "minutesShort": "{count} min"
-  },
   "course": {
     "progress": "{done}/{total} completed · {pct}%",
-    "empty": "There are no videos in this class yet.",
-    "videoOf": "Video {n} of {total}",
+    "empty": "The curriculum for this program is being prepared.",
     "alreadyDone": "Completed",
     "nextVideo": "Next video",
     "lockedTitle": "Finish the previous video first",
     "lockedText": "Locked · finish the previous video",
     "minutes": "{count, plural, one {# minute} other {# minutes}}",
     "filesTitle": "Class Files",
-    "filesText": "Download supporting documents for this class."
+    "filesText": "Download supporting documents for this class.",
+    "topicOf": "Topic {n} of {total}",
+    "notPublished": "Coming soon"
   },
   "smClass": {
     "metaTitle": "SM-Class",
@@ -66,7 +57,18 @@
     "videoN": "Video {n}",
     "watchAgain": "Watch again",
     "watching": "Now watching",
-    "locked": "Locked"
+    "locked": "Locked",
+    "watchFirst": "Watch first",
+    "badge": "Learning Center",
+    "heroTop": "Learn,",
+    "heroBottom": "Grow, Go Global.",
+    "heroText": "The learning hub for every Sukses Mendunia member's business journey.",
+    "programs": "Learning Programs",
+    "programsText": "Choose a cluster to see its curriculum.",
+    "programsEmpty": "Learning programs are being prepared.",
+    "topicCount": "{count, plural, one {# topic} other {# topics}}",
+    "soon": "Coming soon",
+    "footnote": "You can view the curriculum even before the materials are published."
   },
   "video": {
     "embedHint": "When you've finished watching, press the button next to this to continue.",
