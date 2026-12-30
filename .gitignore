@@ -4,6 +4,9 @@ node_modules
 .env.local
 public/uploads/*
 !public/uploads/.gitkeep
+# Video & sampul tutorial member: disalin manual ke server, jangan di-commit
+public/tutorial/*
+!public/tutorial/.gitkeep
 *.tsbuildinfo
 next-env.d.ts
 .wa-session

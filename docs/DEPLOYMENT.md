@@ -411,6 +411,10 @@ pm2 restart katsm --update-env
 pm2 logs katsm --lines 100
 ```
 
+**Video tutorial member** tidak ada di repo. Salin `tutorial-member.mp4` dan `tutorial-member.jpg` ke
+`/var/www/suksesmendunia/public/tutorial/` **sebelum** restart (`next start` hanya melayani file `public/` yang sudah ada saat
+aplikasi dijalankan). Bila file belum ada, halaman tutorial tetap terbuka tetapi videonya tidak bisa diputar.
+
 Setelah mengubah `.env` cukup `pm2 restart katsm --update-env` (kecuali `NEXT_PUBLIC_*` → wajib `npm run build` ulang).
 Bila build gagal, **jangan restart** — versi lama tetap melayani pengunjung.
 
