@@ -4,10 +4,12 @@ import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { prisma } from "@/lib/db";
-import { SESSION_COOKIE, SESSION_TTL_SEC, signSession } from "@/lib/session";
+import { startAdminSession } from "@/lib/auth";
+import { ipDariHeader } from "@/lib/client-ip";
 import { startAffiliateSession } from "@/lib/affiliate-auth";
 import { audit } from "@/lib/audit";
-import type { ActionState } from "@/lib/action";
+import { fail, type ActionState } from "@/lib/action";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { getTranslations } from "next-intl/server";
 
 const MAX_FAIL_PER_EMAIL = 5; // dalam 15 menit
@@ -20,7 +22,7 @@ export async function loginAction(_: unknown, fd: FormData): Promise<{ ok: boole
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   const password = String(fd.get("password") ?? "");
   const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || null;
+  const ip = ipDariHeader(h);
   const ua = h.get("user-agent")?.slice(0, 255) ?? null;
   const t = await getTranslations("auth.login.errors");
   if (!email || !password) return { ok: false, error: t("required") };
@@ -73,26 +75,35 @@ export async function loginAction(_: unknown, fd: FormData): Promise<{ ok: boole
   ]);
   await audit({ id: admin.id, name: admin.name }, "LOGIN", "auth", admin.id);
 
-  const token = await signSession(admin.id);
-  (await cookies()).set(SESSION_COOKIE, token, {
-    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: SESSION_TTL_SEC,
-  });
+  await startAdminSession(admin);
   // Penanda singkat agar dashboard menampilkan popup sambutan sekali setelah login (dihapus klien).
   (await cookies()).set("katsm_welcome", "1", { httpOnly: false, sameSite: "lax", path: "/", maxAge: 120 });
   return { ok: true, redirect: next.startsWith("/admin") ? next : "/admin" };
 }
 
-/** AUTH-006: permintaan reset. Tanpa SMTP, link reset dibuat oleh Super Admin di menu Admin & Role. */
+/**
+ * AUTH-006: permintaan reset untuk akun admin maupun member; admin yang menindaklanjuti (link reset di
+ * Admin & Role, atau atur password di detail member). Email tak terdaftar dijawab jelas, jadi percobaannya dibatasi per IP.
+ */
 export async function requestResetAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   if (!email) return { ok: false, error: "Email wajib diisi." };
-  const admin = await prisma.adminUser.findUnique({ where: { email } });
-  if (admin) {
-    await prisma.notification.create({
-      data: { type: "PASSWORD_RESET", title: "Permintaan reset password", message: `${admin.name} (${email}) meminta reset password.`, link: `/admin/users` },
-    });
+  try {
+    rateLimit(`lupa-password:${await clientIp()}`, 10, 15 * 60_000);
+  } catch (e) {
+    return fail(e);
   }
-  return { ok: true, message: "Jika email terdaftar, Super Admin akan menerima permintaan dan mengirimkan link reset kepada Anda." };
+  const admin = await prisma.adminUser.findUnique({ where: { email }, select: { name: true } });
+  const member = admin ? null : await prisma.affiliate.findFirst({ where: { email }, orderBy: { createdAt: "desc" }, select: { id: true, name: true } });
+  if (!admin && !member) return { ok: false, error: "Email tidak terdaftar. Periksa kembali penulisannya." };
+  await prisma.notification.create({
+    data: {
+      type: "PASSWORD_RESET", title: "Permintaan reset password",
+      message: `${admin ? admin.name : `Member ${member!.name}`} (${email}) meminta reset password.`.slice(0, 500),
+      link: admin ? "/admin/users" : `/admin/affiliates/${member!.id}`,
+    },
+  });
+  return { ok: true, message: "Permintaan terkirim. Admin akan menghubungi Anda untuk mengatur ulang password." };
 }
 
 export async function resetPasswordAction(_: ActionState, fd: FormData): Promise<ActionState> {

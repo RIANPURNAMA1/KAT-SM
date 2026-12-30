@@ -38,7 +38,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
               <ActionButton action={cancelOrderAction} fields={{ id: o.id }} label="Batalkan" variant="danger" reasonPrompt="Alasan pembatalan order:" />
             )}
             {o.status === "PAID" && can(admin, "payment", "approve") && (
-              <ActionButton action={refundOrderAction} fields={{ id: o.id }} label="Refund" variant="danger" reasonPrompt="Alasan refund (komisi terkait akan dibalik):" />
+              <ActionButton action={refundOrderAction} fields={{ id: o.id }} label="Refund" variant="danger" reasonPrompt="Alasan refund (komisi dibalik, peserta tiketnya dibatalkan):" />
             )}
           </>
         }

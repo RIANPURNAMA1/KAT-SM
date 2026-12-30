@@ -3,7 +3,7 @@
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { getCurrentAdmin } from "@/lib/auth";
+import { getCurrentAdmin, startAdminSession } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { fail, type ActionState } from "@/lib/action";
 import { str } from "@/lib/utils";
@@ -61,8 +61,8 @@ export async function changePassword(_: ActionState, fd: FormData): Promise<Acti
     if (pw !== pw2) throw new Error("Konfirmasi password tidak sama.");
     const user = await prisma.adminUser.findUniqueOrThrow({ where: { id: admin.id } });
     if (!(await bcrypt.compare(current, user.passwordHash))) throw new Error("Password saat ini salah.");
-    await prisma.adminUser.update({ where: { id: admin.id }, data: { passwordHash: await bcrypt.hash(pw, 10) } });
+    await startAdminSession(await prisma.adminUser.update({ where: { id: admin.id }, data: { passwordHash: await bcrypt.hash(pw, 10) } }));
     await audit(admin, "PASSWORD_CHANGED", "auth", admin.id);
-    return { ok: true, message: "Password berhasil diubah." };
+    return { ok: true, message: "Password berhasil diubah. Perangkat lain otomatis keluar." };
   } catch (e) { return fail(e); }
 }

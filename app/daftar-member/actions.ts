@@ -9,6 +9,7 @@ import { audit } from "@/lib/audit";
 import { sendAffiliateEmail } from "@/lib/mail";
 import { notifyAdminNewAffiliate, sendAffiliateWa } from "@/lib/wa-notif";
 import { normalizeWa, optStr, str } from "@/lib/utils";
+import { ipDariHeader } from "@/lib/client-ip";
 
 export type RegisterState = { ok?: boolean; error?: string; errors?: Record<string, string>; name?: string } | null;
 
@@ -60,25 +61,17 @@ export async function registerAffiliate(_: RegisterState, fd: FormData): Promise
       where: { status: { in: ["PENDING", "APPROVED", "SUSPENDED"] }, OR: [{ whatsapp }, { email }] },
     });
     if (dups.length) {
-      // Pendaftaran lama (sebelum ada akun) dengan email DAN WhatsApp yang sama persis
-      // bisa diklaim dengan membuat password; data tidak dibuat ganda.
-      const claim = dups.length === 1 && !dups[0].passwordHash && dups[0].email === email && dups[0].whatsapp === whatsapp ? dups[0] : null;
-      if (claim) {
-        await prisma.affiliate.update({ where: { id: claim.id }, data: { passwordHash: await bcrypt.hash(password, 10) } });
-        await audit(null, "AFFILIATE_ACCOUNT_CLAIMED", "affiliate", claim.id, null, { email });
-        affiliateId = claim.id;
-        regName = claim.name;
-      } else {
-        const emailDup = dups.some((d) => d.email === email);
-        const waDup = dups.some((d) => d.whatsapp === whatsapp);
-        const hasAccount = dups.some((d) => d.passwordHash);
-        const sfx = hasAccount ? "HasAccount" : "Registered";
-        const e2: Record<string, string> = {};
-        if (emailDup) e2.email = t(`email${sfx}`);
-        if (waDup) e2.whatsapp = t(`wa${sfx}`);
-        if (!emailDup && !waDup) e2.email = t(`both${sfx}`);
-        return { errors: e2 };
-      }
+      // Akun lama tanpa password TIDAK boleh diklaim dari sini: email & nomor WA bukan rahasia, jadi orang lain
+      // bisa mengambil alih akunnya. Pemiliknya lewat Lupa password, lalu admin yang mengatur password.
+      const emailDup = dups.some((d) => d.email === email);
+      const waDup = dups.some((d) => d.whatsapp === whatsapp);
+      const hasAccount = dups.some((d) => d.passwordHash);
+      const sfx = hasAccount ? "HasAccount" : "Registered";
+      const e2: Record<string, string> = {};
+      if (emailDup) e2.email = t(`email${sfx}`);
+      if (waDup) e2.whatsapp = t(`wa${sfx}`);
+      if (!emailDup && !waDup) e2.email = t(`both${sfx}`);
+      return { errors: e2 };
     }
 
     if (affiliateId === undefined) {
@@ -118,7 +111,7 @@ export async function checkEmailTaken(raw: string): Promise<{ taken: boolean }> 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 190) return { taken: false };
   const { headers } = await import("next/headers");
   const h = await headers();
-  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || "local";
+  const ip = ipDariHeader(h) ?? "local";
   const now = Date.now();
   const rec = hits.get(ip);
   if (!rec || now - rec.t > 60_000) hits.set(ip, { n: 1, t: now });

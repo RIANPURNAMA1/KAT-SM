@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
+import { ipDariHeader } from "@/lib/client-ip";
 import { normalizeAffiliateCode } from "@/lib/affiliate-code";
 import { newId, SESSION_COOKIE_TRACK, VISITOR_COOKIE } from "@/lib/services/tracking";
 import { recordEventVisit } from "@/lib/services/event-tracking";
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
         utmSource: utm,
         referer: req.headers.get("x-page-referrer") || null,
         userAgent: req.headers.get("user-agent"),
-        ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip"),
+        ip: ipDariHeader(req.headers),
       });
     }
   } catch (e) {

@@ -8,7 +8,7 @@ export const metadata = { title: "Lupa Password" };
 
 export default function Page() {
   return (
-    <AuthShell title="Lupa password" subtitle="Masukkan email akun admin Anda.">
+    <AuthShell title="Lupa password" subtitle="Masukkan email akun Anda.">
       <ActionForm action={requestResetAction} className="space-y-4" resetOnSuccess>
         <Field label="Email"><Input name="email" type="email" required /></Field>
         <SubmitButton className="w-full">Kirim permintaan reset</SubmitButton>

@@ -302,6 +302,22 @@ export async function cancelOrder(tx: Tx, orderId: number, reason: string, actor
   return updated;
 }
 
+/** Tiket yang di-refund: peserta yang belum hadir dibatalkan, tiketnya kembali ke stok pusat atau kuota member. */
+async function tarikTiket(tx: Tx, order: { id: number; customerName: string }) {
+  for (const s of await tx.ticketSale.findMany({ where: { orderId: order.id } })) {
+    const kode = { OR: [{ ticketCode: s.ticketCode }, { ticketCode: { startsWith: `${s.ticketCode}-` } }] };
+    await tx.eventParticipant.updateMany({ where: { ...kode, status: "REGISTERED" }, data: { status: "CANCELLED" } });
+    // Yang sudah hadir memakai tiketnya. Jual-beli sisa tiket antar member: tiketnya sudah berada di kuota pembeli.
+    const kembali = s.quantity - (await tx.eventParticipant.count({ where: { ...kode, status: "ATTENDED" } }));
+    if (kembali <= 0 || order.customerName.startsWith("Dibeli member ")) continue;
+    if (s.channel === "CENTRAL") {
+      await tx.$executeRaw`UPDATE ticket_types SET soldCentral = soldCentral - ${kembali} WHERE id = ${s.ticketTypeId} AND soldCentral >= ${kembali}`;
+    } else if (s.ticketQuotaId) {
+      await tx.$executeRaw`UPDATE ticket_quotas SET remaining = remaining + ${kembali}, status = IF(status = 'EXHAUSTED', 'ACTIVE', status) WHERE id = ${s.ticketQuotaId} AND status IN ('ACTIVE','EXHAUSTED')`;
+    }
+  }
+}
+
 /** SALES-010 / PAY-009: refund + pembalikan komisi sesuai kebijakan. */
 export async function refundOrder(tx: Tx, orderId: number, reason: string, actor: Actor) {
   await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
@@ -317,6 +333,7 @@ export async function refundOrder(tx: Tx, orderId: number, reason: string, actor
     await tx.lead.update({ where: { id: order.leadId }, data: { paymentStatus: "REFUNDED" } });
     await tx.leadActivity.create({ data: { leadId: order.leadId, type: "PAYMENT", note: `Order ${order.orderNo} di-refund: ${reason}`, actorName: actor?.name ?? "SYSTEM" } });
   }
+  if (order.type === "TICKET") await tarikTiket(tx, order);
   await reverseCommission(tx, orderId, `Refund order ${order.orderNo}: ${reason}`, actor);
   await audit(actor, "ORDER_REFUNDED", "sales", orderId, { status: order.status }, { status: "REFUNDED", reason }, tx);
   return updated;

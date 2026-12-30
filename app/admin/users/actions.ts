@@ -3,7 +3,7 @@
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import { prisma } from "@/lib/db";
-import { AuthError, requireAction, type CurrentAdmin } from "@/lib/auth";
+import { AuthError, requireAction, startAdminSession, type CurrentAdmin } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { fail, type ActionState } from "@/lib/action";
 import { str, toInt } from "@/lib/utils";
@@ -50,6 +50,7 @@ export async function saveAdmin(_: ActionState, fd: FormData): Promise<ActionSta
         where: { id },
         data: { name, email, roleId, ...(password ? { passwordHash: await bcrypt.hash(password, 10) } : {}) },
       });
+      if (password && id === actor.id) await startAdminSession(after);
       await audit(actor, password ? "ADMIN_UPDATED_WITH_PASSWORD" : "ADMIN_UPDATED", "user", id, before, after);
     } else {
       const created = await prisma.adminUser.create({ data: { name, email, roleId, passwordHash: await bcrypt.hash(password, 10) } });

@@ -2,7 +2,9 @@ import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "./db";
-import { SESSION_COOKIE, verifySession } from "./session";
+import { SESSION_COOKIE, SESSION_TTL_SEC, signSession, verifySession } from "./session";
+import { versiSesi } from "./session-version";
+import { ipDariHeader } from "./client-ip";
 import { SUPER_ADMIN_ROLE, permKey, type Action, type ModuleKey } from "./permissions";
 
 export interface CurrentAdmin {
@@ -16,13 +18,13 @@ export interface CurrentAdmin {
 
 export const getCurrentAdmin = cache(async (): Promise<CurrentAdmin | null> => {
   const jar = await cookies();
-  const id = await verifySession(jar.get(SESSION_COOKIE)?.value);
-  if (!id) return null;
+  const sesi = await verifySession(jar.get(SESSION_COOKIE)?.value);
+  if (!sesi) return null;
   const admin = await prisma.adminUser.findUnique({
-    where: { id },
+    where: { id: sesi.id },
     include: { role: { include: { permissions: true } } },
   });
-  if (!admin || !admin.isActive) return null;
+  if (!admin || !admin.isActive || sesi.ver !== versiSesi(admin.passwordHash)) return null;
   const isSuper = admin.role.name === SUPER_ADMIN_ROLE;
   return {
     id: admin.id,
@@ -33,6 +35,13 @@ export const getCurrentAdmin = cache(async (): Promise<CurrentAdmin | null> => {
     perms: new Set(admin.role.permissions.map((p) => `${p.module}:${p.action}`)),
   };
 });
+
+/** Pasang cookie sesi admin. Dipanggil saat login dan setelah admin mengganti password sendiri (perangkat lain keluar). */
+export async function startAdminSession(admin: { id: number; passwordHash: string }) {
+  (await cookies()).set(SESSION_COOKIE, await signSession(admin.id, versiSesi(admin.passwordHash)), {
+    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: SESSION_TTL_SEC,
+  });
+}
 
 export function can(admin: CurrentAdmin | null, m: ModuleKey, a: Action = "view") {
   if (!admin) return false;
@@ -60,6 +69,5 @@ export async function requireAction(m: ModuleKey, a: Action): Promise<CurrentAdm
 }
 
 export async function clientIp(): Promise<string | null> {
-  const h = await headers();
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || null;
+  return ipDariHeader(await headers());
 }

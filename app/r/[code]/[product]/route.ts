@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
+import { ipDariHeader } from "@/lib/client-ip";
 import { bdkPublicUrl } from "@/lib/bdk";
 import { findEligible, newId, recordVisit, SESSION_COOKIE_TRACK, VISITOR_COOKIE } from "@/lib/services/tracking";
 
@@ -35,7 +36,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ code
         utmMedium: url.searchParams.get("utm_medium"),
         utmCampaign: url.searchParams.get("utm_campaign"),
         userAgent: req.headers.get("user-agent"),
-        ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip"),
+        ip: ipDariHeader(req.headers),
       });
     } catch (e) {
       console.error("[referral] gagal mencatat kunjungan", e); // jangan blokir redirect

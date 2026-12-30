@@ -3,7 +3,7 @@
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { getCurrentAffiliate } from "@/lib/affiliate-auth";
+import { getCurrentAffiliate, startAffiliateSession } from "@/lib/affiliate-auth";
 import { fail, type ActionState } from "@/lib/action";
 import { normalizeWa } from "@/lib/utils";
 import { saveUpload } from "@/lib/upload";
@@ -61,6 +61,7 @@ export async function changeAffiliatePassword(_: ActionState, fd: FormData): Pro
     if (!row.passwordHash || !(await bcrypt.compare(current, row.passwordHash))) throw new Error(t("passwordWrong"));
     if (current === pw) throw new Error(t("passwordSame"));
     await prisma.affiliate.update({ where: { id: aff.id }, data: { passwordHash: await bcrypt.hash(pw, 10) } });
+    await startAffiliateSession(aff.id); // perangkat ini tetap masuk, perangkat lain keluar
     return { ok: true, message: t("passwordChanged") };
   } catch (e) { return fail(e); }
 }

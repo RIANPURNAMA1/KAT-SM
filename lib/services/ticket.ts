@@ -190,6 +190,8 @@ export async function expireQuotas(actor: Actor) {
 /** TICKET-009: buat klaim hasil penjualan dari tiket terjual (lunas) yang belum diklaim pada sebuah kuota. */
 export async function createClaim(quotaId: number, note: string | null, actor: Actor) {
   return prisma.$transaction(async (tx) => {
+    // Kunci kuota dulu: permintaan klaim yang datang bersamaan antre, jadi penjualan yang sama tidak diklaim dua kali.
+    await tx.$queryRaw`SELECT id FROM ticket_quotas WHERE id = ${quotaId} FOR UPDATE`;
     const quota = await tx.ticketQuota.findUniqueOrThrow({ where: { id: quotaId }, include: { affiliate: true } });
     const pending = await tx.ticketClaim.findFirst({ where: { ticketQuotaId: quotaId, status: "PENDING" } });
     if (pending) throw new Error("Masih ada klaim yang menunggu persetujuan untuk kuota ini.");
@@ -214,6 +216,8 @@ export async function createClaim(quotaId: number, note: string | null, actor: A
 
 export async function reviewClaim(claimId: number, approve: boolean, reviewNote: string | null, actor: Actor) {
   return prisma.$transaction(async (tx) => {
+    const kunci = await prisma.ticketClaim.findUnique({ where: { id: claimId }, select: { ticketQuotaId: true } });
+    if (kunci?.ticketQuotaId) await tx.$queryRaw`SELECT id FROM ticket_quotas WHERE id = ${kunci.ticketQuotaId} FOR UPDATE`;
     const claim = await tx.ticketClaim.findUniqueOrThrow({ where: { id: claimId }, include: { affiliate: true } });
     const n = await tx.ticketClaim.updateMany({
       where: { id: claimId, status: "PENDING" },
@@ -221,8 +225,12 @@ export async function reviewClaim(claimId: number, approve: boolean, reviewNote:
     });
     if (n.count === 0) throw new Error("Klaim sudah diproses sebelumnya.");
     if (approve && claim.ticketQuotaId) {
+      const dariKlaim = { ticketQuotaId: claim.ticketQuotaId, claimed: false, channel: "AFFILIATE", createdAt: { lte: claim.createdAt }, order: { status: "PAID" as const } };
+      // Penjualannya sudah dibayar lewat klaim lain atau di-refund setelah klaim diajukan: jangan dibayar.
+      const sah = (await tx.ticketSale.findMany({ where: dariKlaim, select: { salePrice: true, quantity: true } })).reduce((a, s) => a + s.salePrice * s.quantity, 0);
+      if (sah < claim.amount) throw new Error(`Penjualan yang masih bisa dicairkan tinggal Rp${sah.toLocaleString("id-ID")}, kurang dari nilai klaim (sudah dicairkan atau di-refund). Tolak klaim ini, lalu minta member mengajukan lagi.`);
       await tx.ticketSale.updateMany({
-        where: { ticketQuotaId: claim.ticketQuotaId, claimed: false, channel: "AFFILIATE", createdAt: { lte: claim.createdAt }, order: { status: "PAID" } },
+        where: dariKlaim,
         data: { claimed: true },
       });
     }

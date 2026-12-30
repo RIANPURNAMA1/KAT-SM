@@ -27,7 +27,7 @@ export async function refundOrderAction(_: ActionState, fd: FormData): Promise<A
     const reason = str(fd.get("reason"));
     if (!reason) throw new Error("Alasan refund wajib diisi.");
     await prisma.$transaction((tx) => refundOrder(tx, toInt(fd.get("id")), reason, admin), { timeout: 20_000 });
-    return { ok: true, message: "Order di-refund. Komisi terkait (jika ada) telah dibalik." };
+    return { ok: true, message: "Order di-refund. Komisi terkait (jika ada) telah dibalik, dan peserta dari tiketnya dibatalkan." };
   } catch (e) {
     return fail(e);
   }

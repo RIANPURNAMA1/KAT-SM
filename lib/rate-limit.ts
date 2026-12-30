@@ -1,13 +1,13 @@
 import { headers } from "next/headers";
+import { ipDariHeader } from "./client-ip";
 
 // Rate limit sederhana di memori proses (cukup untuk satu instance pm2).
 const hits = new Map<string, number[]>();
 
-/** IP pengunjung dari header proxy (Nginx) — "unknown" bila tidak ada. */
+/** IP pengunjung (lihat lib/client-ip), "unknown" bila tidak ada. */
 export async function clientIp(): Promise<string> {
   try {
-    const h = await headers();
-    return (h.get("x-forwarded-for")?.split(",")[0] || h.get("x-real-ip") || "unknown").trim();
+    return ipDariHeader(await headers()) ?? "unknown";
   } catch {
     return "unknown";
   }
