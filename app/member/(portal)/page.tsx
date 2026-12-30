@@ -92,7 +92,7 @@ export default async function AffiliateHome() {
   };
   const shortcuts: { label: string; icon: LucideIcon; href: string; tone: string; external?: boolean; disabled?: boolean; img?: string; soon?: boolean }[] = [
     { label: t("shortcuts.groupMember"), icon: MessageCircle, href: ob.groupUrl ?? "#", tone: "bg-emerald-500 text-white", external: true, disabled: !ob.groupUrl },
-    // Belum ada video selamat datang maupun program → Coming soon; bila sudah ada, buka halaman SM-Class
+    // Coming soon sampai dibuka admin di Kelas Materi (dan ada isinya)
     { label: t("shortcuts.smClass"), icon: FolderOpen, href: "/member/sm-class", tone: "bg-amber-500 text-white", soon: !ob.smClassReady },
     { label: t("shortcuts.program"), icon: Briefcase, href: "/member/program", tone: "bg-primary text-white" },
     { label: t("shortcuts.event"), icon: CalendarDays, href: "/member/events", tone: "bg-rose-500 text-white" },
@@ -145,7 +145,7 @@ export default async function AffiliateHome() {
       {/* Konten utama */}
       <div className="dash-sheet-root space-y-4 max-lg:!mt-0 max-lg:pb-4">
       <MainDashboardPanel />
-      {!allDone && <NewMemberPopup name={aff.name.split(/\s+/)[0]} href="/member/sm-class/video" />}
+      {!allDone && ob.smClassReady && <NewMemberPopup name={aff.name.split(/\s+/)[0]} href="/member/sm-class" />}
       <div className="!mt-0 space-y-6 lg:hidden">
         {/* Kartu menu: menumpang di atas hero, ikon bulat lembut */}
         <section className="dcard relative -mt-14 rounded-[28px] border border-white/70 bg-white/60 px-4 pb-5 pt-4 shadow-[0_18px_40px_-22px_rgba(15,23,42,.35),inset_0_1px_0_rgba(255,255,255,.9)] backdrop-blur-xl backdrop-saturate-150">

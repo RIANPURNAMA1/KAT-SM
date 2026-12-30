@@ -186,6 +186,7 @@ model Affiliate {
   bpBookings     BpBooking[]
   videoProgress  AffiliateVideoProgress[]
   lessonProgress LessonProgress[]
+  videoPositions VideoPosition[]
   promoLinks     AffiliateLink[]
   eventLinks     EventLink[]
   eventVisits    EventVisit[]
@@ -937,6 +938,7 @@ model AffiliateVideo {
   updatedAt   DateTime @updatedAt
 
   progress    AffiliateVideoProgress[]
+  positions   VideoPosition[]
 
   @@index([sortOrder])
   @@map("affiliate_videos")
@@ -1015,6 +1017,8 @@ model Course {
   title       String   @db.VarChar(150)
   description String?  @db.VarChar(1000)
   coverUrl    String?  @db.VarChar(500)
+  code        String?  @db.VarChar(20) // menu bawaan SM-Class (lib/program-sm-class.ts); null = dibuat admin
+  layout      String   @default("LIST") @db.VarChar(20) // LIST | CHAPTER | LEVEL | CATEGORY | EBOOK | FAQ | GUIDE
   badge       String?  @db.VarChar(60) // label isi di kartu SM-Class, mis. "7 bab • 25 artikel"; kosong = dihitung otomatis
   sortOrder   Int      @default(0)
   isActive    Boolean  @default(true)
@@ -1023,6 +1027,7 @@ model Course {
   updatedAt   DateTime @updatedAt
   lessons     Lesson[]
   files       CourseFile[]
+  sections    CourseSection[]
 
   @@map("courses")
 }
@@ -1030,16 +1035,24 @@ model Course {
 model Lesson {
   id          Int      @id @default(autoincrement())
   courseId    Int
+  sectionId   Int?
+  kind        String   @default("VIDEO") @db.VarChar(10) // VIDEO | ARTICLE | EBOOK | LINK
   title       String   @db.VarChar(150)
   description String?  @db.VarChar(1000)
-  url         String   @db.VarChar(500) // link YouTube/MP4/embed atau file upload (/api/media/videos/...); kosong = topik tanpa video
+  url         String   @db.VarChar(500) // VIDEO: YouTube/MP4/embed/file upload; LINK: tautan; kosong = belum ada
+  body        String?  @db.Text // isi artikel
+  fileId      Int? // PDF e-book
+  isPublished Boolean  @default(true) // false = Coming Soon (menunggu isi / persetujuan PIC)
   durationMin Int?
   sortOrder   Int      @default(0)
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  section     CourseSection? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  file        CourseFile?    @relation(fields: [fileId], references: [id], onDelete: SetNull)
   progress    LessonProgress[]
+  positions   VideoPosition[]
 
   @@index([courseId, sortOrder])
   @@map("lessons")
@@ -1058,6 +1071,43 @@ model LessonProgress {
 }
 
 // Berkas materi kelas (PDF, Word, Excel, PowerPoint) yang bisa diunduh affiliate.
+/// Pengelompokan materi di dalam kelas: bab, level, atau kategori.
+model CourseSection {
+  id           Int      @id @default(autoincrement())
+  courseId     Int
+  title        String   @db.VarChar(150)
+  label        String?  @db.VarChar(60) // teks kecil pada kartu level, mis. "Mulai dari sini"
+  subtitle     String?  @db.VarChar(150)
+  description  String?  @db.VarChar(500)
+  plannedCount Int      @default(0) // jumlah materi yang direncanakan, walau judulnya belum diisi
+  isReference  Boolean  @default(false) // referensi tambahan: tidak dihitung dalam progres
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  course       Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons      Lesson[]
+
+  @@index([courseId, sortOrder])
+  @@map("course_sections")
+}
+
+/// Posisi tonton terakhir per akun, supaya video bisa dilanjutkan. Tepat satu dari videoId / lessonId terisi.
+model VideoPosition {
+  id          Int             @id @default(autoincrement())
+  affiliateId Int
+  videoId     Int?
+  lessonId    Int?
+  seconds     Int
+  updatedAt   DateTime        @updatedAt
+  affiliate   Affiliate       @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  video       AffiliateVideo? @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  lesson      Lesson?         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([affiliateId, videoId])
+  @@unique([affiliateId, lessonId])
+  @@map("video_positions")
+}
+
 model CourseFile {
   id        Int      @id @default(autoincrement())
   courseId  Int
@@ -1066,6 +1116,7 @@ model CourseFile {
   size      Int
   createdAt DateTime @default(now())
   course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons   Lesson[] // e-book yang memakai berkas ini
 
   @@map("course_files")
 }

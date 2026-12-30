@@ -34,9 +34,9 @@ function uploadVideo(file: File, onProgress: (pct: number) => void): { promise: 
   return { promise, abort: () => xhr.abort() };
 }
 
-/** materi = dipakai di Kelas Materi: video boleh kosong (topik kurikulum / bacaan). */
-export function VideoFields({ v, cfg, extra, materi }: { v?: V; cfg: Cfg; extra?: React.ReactNode; materi?: boolean }) {
-  const [url, setUrl] = useState(v?.url ?? "");
+/** Upload file video atau tempel link (input name="url"). */
+export function VideoSource({ awal = "", cfg, wajib }: { awal?: string; cfg: Cfg; wajib?: boolean }) {
+  const [url, setUrl] = useState(awal);
   const [pct, setPct] = useState<number | null>(null);
   const [error, setError] = useState("");
   const abortRef = useRef<(() => void) | null>(null);
@@ -57,11 +57,8 @@ export function VideoFields({ v, cfg, extra, materi }: { v?: V; cfg: Cfg; extra?
   }
 
   return (
-    <div className="space-y-3">
-      <Field label={materi ? "Judul materi" : "Judul video"} required><Input name="title" defaultValue={v?.title} required maxLength={150} placeholder="Mis. Video Pembukaan" /></Field>
-
       <div>
-        <span className="mb-1.5 block text-xs font-semibold text-ink-700">Sumber video {materi ? <span className="font-normal text-slate-400">(boleh dikosongkan bila belum ada)</span> : <span className="text-rose-500">*</span>}</span>
+        <span className="mb-1.5 block text-xs font-semibold text-ink-700">Sumber video {wajib ? <span className="text-rose-500">*</span> : <span className="font-normal text-slate-400">(boleh dikosongkan bila belum ada)</span>}</span>
         <div className="rounded-md border border-slate-200 p-3">
           {cfg.enabled ? (<>
           <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-sm text-slate-600 hover:bg-slate-100 ${uploading ? "pointer-events-none opacity-60" : ""}`}>
@@ -79,16 +76,22 @@ export function VideoFields({ v, cfg, extra, materi }: { v?: V; cfg: Cfg; extra?
           <p className="my-2 text-center text-[11px] uppercase tracking-wide text-slate-400">atau tempel link</p>
           </>) : <p className="mb-2 text-xs text-slate-500">Upload file dinonaktifkan di Pengaturan. Tempel link video.</p>}
           <div className="flex items-center gap-2">
-            <Input name="url" value={url} onChange={(e) => setUrl(e.target.value)} required={!materi} placeholder="https://www.youtube.com/watch?v=..." />
+            <Input name="url" value={url} onChange={(e) => setUrl(e.target.value)} required={wajib} placeholder="https://www.youtube.com/watch?v=..." />
             {url && <button type="button" onClick={() => setUrl("")} aria-label="Kosongkan" className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-slate-200 text-slate-400 hover:text-slate-600"><X className="h-4 w-4" /></button>}
           </div>
           {isUploaded(url) && <p className="mt-2 text-xs text-emerald-600">File terunggah dan siap disimpan. Klik Simpan untuk menerapkannya.</p>}
           <p className="mt-1 text-[11px] text-slate-400">Link YouTube lebih ringan untuk banyak penonton. File upload disimpan di server dan hanya bisa diputar member yang login.</p>
         </div>
       </div>
+  );
+}
 
-      {extra}
-      <Field label={materi ? "Deskripsi / isi bacaan (opsional)" : "Deskripsi (opsional)"}><Textarea name="description" defaultValue={v?.description ?? ""} maxLength={materi ? 1000 : 500} className="min-h-[70px]" /></Field>
+function VideoFields({ v, cfg }: { v?: V; cfg: Cfg }) {
+  return (
+    <div className="space-y-3">
+      <Field label="Judul video" required><Input name="title" defaultValue={v?.title} required maxLength={150} placeholder="Mis. Video Pembukaan" /></Field>
+      <VideoSource awal={v?.url} cfg={cfg} wajib />
+      <Field label="Deskripsi (opsional)"><Textarea name="description" defaultValue={v?.description ?? ""} maxLength={500} className="min-h-[70px]" /></Field>
       <label className="flex items-center gap-2 text-sm text-slate-600">
         <input type="checkbox" name="isActive" defaultChecked={v ? v.isActive : true} className="h-4 w-4 rounded border-slate-300" />
         Tampilkan ke member

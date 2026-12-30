@@ -3,12 +3,15 @@
 import { useState } from "react";
 import { ImageIcon, Pencil, Plus } from "lucide-react";
 import { ActionForm, Modal, SubmitButton } from "@/components/forms";
-import { Button, Field, Input, Textarea } from "@/components/ui";
-import { VideoFields } from "@/components/affiliate/VideoForms";
-import { createCourse, createLesson, updateCourse, updateLesson } from "@/app/admin/kelas/actions";
+import { Button, Field, Input, Select, Textarea } from "@/components/ui";
+import { VideoSource } from "@/components/affiliate/VideoForms";
+import { createCourse, createLesson, createSection, updateCourse, updateLesson, updateSection } from "@/app/admin/kelas/actions";
+import { KINDS, LAYOUTS, type Kind } from "@/lib/sm-class-jenis";
 
-type C = { id: number; title: string; description: string | null; coverUrl: string | null; badge?: string | null; isActive: boolean; requireSequence?: boolean };
-type L = { id: number; title: string; description: string | null; url: string; durationMin: number | null; isActive: boolean };
+type C = { id: number; title: string; description: string | null; coverUrl: string | null; badge?: string | null; layout?: string; isActive: boolean; requireSequence?: boolean };
+type L = { id: number; title: string; kind: string; sectionId: number | null; description: string | null; body: string | null; url: string; fileId: number | null; durationMin: number | null; isActive: boolean; isPublished: boolean };
+type Opsi = { id: number; title: string };
+type B = { id: number; title: string; label: string | null; subtitle: string | null; description: string | null; plannedCount: number; isReference: boolean };
 type Cfg = { enabled: boolean; maxMb: number; exts: string[]; mimes: string[] };
 
 function CourseFields({ c }: { c?: C }) {
@@ -19,7 +22,8 @@ function CourseFields({ c }: { c?: C }) {
     <div className="space-y-3">
       <Field label="Judul kelas" required><Input name="title" defaultValue={c?.title} required maxLength={150} placeholder="Mis. Dasar Promosi untuk Pemula" /></Field>
       <Field label="Deskripsi singkat"><Textarea name="description" defaultValue={c?.description ?? ""} maxLength={1000} className="min-h-[80px]" placeholder="Apa yang akan dipelajari di kelas ini?" /></Field>
-      <Field label="Label isi (opsional)"><Input name="badge" defaultValue={c?.badge ?? ""} maxLength={60} placeholder="Mis. 7 bab • 25 artikel. Kosong = jumlah topik dihitung otomatis" /></Field>
+      <Field label="Susunan halaman" hint="Bab, level, dan kategori dibuat di halaman Kelola Materi."><Select name="layout" defaultValue={c?.layout ?? "LIST"}>{Object.entries(LAYOUTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
+      <Field label="Label isi (opsional)"><Input name="badge" defaultValue={c?.badge ?? ""} maxLength={60} placeholder="Mis. 7 bab • 25 artikel. Kosong = dihitung otomatis" /></Field>
       <div>
         <span className="mb-1.5 block text-xs font-semibold text-ink-700">Sampul kelas (opsional)</span>
         <div className="flex items-center gap-3">
@@ -67,17 +71,39 @@ export function EditCourseButton({ c }: { c: C }) {
   );
 }
 
-const Duration = ({ v }: { v?: number | null }) => (
-  <Field label="Durasi (menit, opsional)"><Input name="durationMin" type="number" min={1} max={600} defaultValue={v ?? ""} placeholder="Mis. 12" /></Field>
+const Centang = ({ name, on, children }: { name: string; on: boolean; children: React.ReactNode }) => (
+  <label className="flex items-start gap-2 text-sm text-slate-600"><input type="checkbox" name={name} defaultChecked={on} className="mt-0.5 h-4 w-4 rounded border-slate-300" /> <span>{children}</span></label>
 );
 
-export function CreateLessonButton({ courseId, cfg }: { courseId: number; cfg: Cfg }) {
+function LessonFields({ l, cfg, bagian, pdf, jenis }: { l?: L; cfg: Cfg; bagian: Opsi[]; pdf: Opsi[]; jenis: Kind }) {
+  const [kind, setKind] = useState<string>(l?.kind ?? jenis);
+  return (
+    <div className="space-y-3">
+      <Field label="Judul materi" required><Input name="title" defaultValue={l?.title} required maxLength={150} placeholder="Mis. Cara Follow-up" /></Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Jenis materi"><Select name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
+        {bagian.length > 0 && <Field label="Bab / level / kategori"><Select name="sectionId" defaultValue={l?.sectionId ?? ""}><option value="">Tanpa kelompok</option>{bagian.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}</Select></Field>}
+      </div>
+      {kind === "VIDEO" && <><VideoSource awal={l?.kind === "VIDEO" ? l.url : ""} cfg={cfg} /><Field label="Durasi (menit, opsional)"><Input name="durationMin" type="number" min={1} max={600} defaultValue={l?.durationMin ?? ""} placeholder="Mis. 12" /></Field></>}
+      {kind === "ARTICLE" && <Field label="Isi artikel" hint="Baris baru dan paragraf ditampilkan apa adanya."><Textarea name="body" defaultValue={l?.body ?? ""} maxLength={20000} className="min-h-[220px]" /></Field>}
+      {kind === "EBOOK" && <Field label="File PDF" hint={pdf.length ? "Daftar ini berasal dari bagian Berkas materi di halaman kelas." : "Belum ada PDF. Unggah dulu di bagian Berkas materi pada halaman kelas ini."}><Select name="fileId" defaultValue={l?.fileId ?? ""}><option value="">Belum ada</option>{pdf.map((f) => <option key={f.id} value={f.id}>{f.title}</option>)}</Select></Field>}
+      {kind === "LINK" && <Field label="Tautan"><Input name="url" type="url" defaultValue={l?.kind === "LINK" ? l.url : ""} maxLength={500} placeholder="https://..." /></Field>}
+      <Field label="Tentang materi (opsional)"><Textarea name="description" defaultValue={l?.description ?? ""} maxLength={1000} className="min-h-[70px]" /></Field>
+      <div className="space-y-2 rounded-md border border-slate-200 p-3">
+        <Centang name="isPublished" on={l?.isPublished ?? false}><b>Terbitkan.</b> Isi, klaim produk/penghasilan, dan izin materi sudah ditinjau dan disetujui PIC. Bila tidak dicentang, member hanya melihat judulnya dengan status Coming Soon.</Centang>
+        <Centang name="isActive" on={l?.isActive ?? true}>Tampilkan judul ke member</Centang>
+      </div>
+    </div>
+  );
+}
+
+export function CreateLessonButton({ courseId, ...f }: { courseId: number; cfg: Cfg; bagian: Opsi[]; pdf: Opsi[]; jenis: Kind }) {
   return (
     <Modal title="Tambah materi" trigger={(open) => <Button onClick={open}><Plus className="h-4 w-4" /> Tambah Materi</Button>}>
       {(close) => (
         <ActionForm action={createLesson} onSuccess={close} className="space-y-4">
           <input type="hidden" name="courseId" value={courseId} />
-          <VideoFields materi cfg={cfg} extra={<Duration />} />
+          <LessonFields {...f} />
           <div className="flex justify-end"><SubmitButton>Simpan</SubmitButton></div>
         </ActionForm>
       )}
@@ -85,14 +111,38 @@ export function CreateLessonButton({ courseId, cfg }: { courseId: number; cfg: C
   );
 }
 
-export function EditLessonButton({ l, cfg }: { l: L; cfg: Cfg }) {
+export function EditLessonButton({ l, ...f }: { l: L; cfg: Cfg; bagian: Opsi[]; pdf: Opsi[]; jenis: Kind }) {
   return (
     <Modal title="Ubah materi" trigger={(open) => <Button variant="secondary" size="sm" onClick={open}><Pencil className="h-3.5 w-3.5" /> Ubah</Button>}>
       {(close) => (
         <ActionForm action={updateLesson} onSuccess={close} className="space-y-4">
           <input type="hidden" name="id" value={l.id} />
-          <VideoFields materi v={l} cfg={cfg} extra={<Duration v={l.durationMin} />} />
+          <LessonFields l={l} {...f} />
           <div className="flex justify-end"><SubmitButton>Simpan perubahan</SubmitButton></div>
+        </ActionForm>
+      )}
+    </Modal>
+  );
+}
+
+/** Tambah atau ubah bab / level / kategori. */
+export function SectionButton({ courseId, b }: { courseId: number; b?: B }) {
+  return (
+    <Modal title={b ? "Ubah kelompok" : "Tambah bab / level / kategori"} trigger={(open) => b ? <Button variant="secondary" size="sm" onClick={open}><Pencil className="h-3.5 w-3.5" /> Ubah</Button> : <Button variant="secondary" onClick={open}><Plus className="h-4 w-4" /> Tambah Kelompok</Button>}>
+      {(close) => (
+        <ActionForm action={b ? updateSection : createSection} onSuccess={close} className="space-y-4">
+          <input type="hidden" name={b ? "id" : "courseId"} value={b?.id ?? courseId} />
+          <div className="space-y-3">
+            <Field label="Nama" required><Input name="title" defaultValue={b?.title} required maxLength={150} placeholder="Mis. Mulai Dari Sini" /></Field>
+            <Field label="Deskripsi (opsional)"><Textarea name="description" defaultValue={b?.description ?? ""} maxLength={500} className="min-h-[70px]" /></Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Teks label (opsional)" hint="Tampil di kartu level."><Input name="label" defaultValue={b?.label ?? ""} maxLength={60} placeholder="Mis. Mulai dari sini" /></Field>
+              <Field label="Subjudul (opsional)"><Input name="subtitle" defaultValue={b?.subtitle ?? ""} maxLength={150} placeholder="Mis. Bekal Member Baru" /></Field>
+            </div>
+            <Field label="Jumlah materi yang direncanakan" hint="Dipakai selama judul materinya belum diisi semua."><Input name="plannedCount" type="number" min={0} max={500} defaultValue={b?.plannedCount ?? 0} /></Field>
+            <Centang name="isReference" on={b?.isReference ?? false}>Referensi tambahan (tidak dihitung dalam progres)</Centang>
+          </div>
+          <div className="flex justify-end"><SubmitButton>Simpan</SubmitButton></div>
         </ActionForm>
       )}
     </Modal>
