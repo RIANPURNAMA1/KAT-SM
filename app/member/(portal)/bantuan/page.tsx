@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, Briefcase, CalendarDays, ChevronDown, GraduationCap, LayoutGrid, Link2, Settings, UserRound, Wallet, Wrench, type LucideIcon } from "lucide-react";
+import { BarChart3, Briefcase, CalendarDays, ChevronDown, GraduationCap, LayoutGrid, Link2, Rocket, Settings, UserRound, Wallet, Wrench, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui";
 import { getTranslations } from "next-intl/server";
 
@@ -33,6 +33,15 @@ export default async function AffiliateHelp() {
         <h1 className="text-[22px] font-bold tracking-tight text-ink lg:text-[28px]">{t("title")}</h1>
         <p className="mt-0.5 text-sm text-ink-500">{t("subtitle")}</p>
       </div>
+
+      <Link href="/member/bantuan/tutorial" className="logo-grad-hero flex items-center gap-3 rounded-2xl p-4 text-white transition active:scale-[.99]">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white/15"><Rocket className="h-5 w-5" strokeWidth={1.9} /></span>
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block text-[15px] font-semibold">{t("tutorial.card.title")}</span>
+          <span className="mt-0.5 block text-xs text-white/80">{t("tutorial.card.desc")}</span>
+        </span>
+        <span className="hidden h-8 shrink-0 items-center rounded-full bg-white px-3 text-xs font-semibold text-[#2A5AAA] sm:inline-flex">{t("tutorial.card.cta")}</span>
+      </Link>
 
       <div className="grid items-start gap-3 xl:grid-cols-2">
         {GUIDES.map((g) => {

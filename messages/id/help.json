@@ -113,5 +113,104 @@
       "q": "Bagaimana kalau lupa password?",
       "a": "Hubungi admin untuk dibuatkan tautan reset, lalu ganti password baru di menu Profil Saya."
     }
+  },
+  "tutorial": {
+    "back": "Bantuan",
+    "title": "Tutorial Affiliate",
+    "subtitle": "Cara mengambil link, membagikannya, dan memantau hasilnya.",
+    "card": {
+      "title": "Baru mulai? Baca Tutorial Affiliate",
+      "desc": "6 langkah: ambil link, bagikan, lalu pantau pendaftar Anda.",
+      "cta": "Buka tutorial"
+    },
+    "yourLink": {
+      "title": "Link Anda untuk {program}",
+      "desc": "Link ini sudah membawa kode member Anda dan bisa langsung dibagikan."
+    },
+    "video": {"title": "Video semua fitur member", "desc": "7 menit, dengan suara dan subtitle. Ketuk bagian yang ingin Anda tonton.", "chaptersTitle": "Isi video", "chapters": {"dashboard": "Dashboard", "class": "SM-Class & Kelas Materi", "program": "Program & link promosi", "event": "Event & tiket", "proposal": "Pengajuan event", "committee": "Tugas panitia", "tools": "Tools Marketing", "account": "Profil, pengaturan & bantuan"}},
+    "stepsTitle": "Langkah promosi program",
+    "steps": {
+      "open": {
+        "title": "Pilih program",
+        "body": "Buka menu <b>Program</b>, lalu ketuk program yang ingin Anda promosikan, misalnya BDK.",
+        "tip": "Di HP, menu Program ada di bar bawah. Di komputer, ada di bagian atas dan di menu kiri.",
+        "cta": "Buka Program"
+      },
+      "main": {
+        "title": "Salin link utama",
+        "body": "Di tab <b>Buat link</b>, cari kotak <b>Link utama</b> lalu tekan <b>Salin</b>. Tombolnya berubah menjadi Tersalin.",
+        "tip": "Cara cepat: di Dashboard, buka kartu <b>Link Promosi Saya</b>.",
+        "cta": "Ambil link"
+      },
+      "platform": {
+        "title": "Buat link untuk tiap platform",
+        "body": "Ketik nama platform, misalnya Facebook, lalu tekan <b>Buat link</b>. Link baru muncul di tabel di bawahnya. Salin dari baris itu dan pakai hanya di platform tersebut.",
+        "tip": "Dengan begitu Anda tahu platform mana yang paling menghasilkan. Maksimal 30 link per program.",
+        "cta": "Buat link platform"
+      },
+      "share": {
+        "title": "Bagikan link",
+        "body": "Tempel link di status WhatsApp, bio Instagram, atau postingan Anda. Poster, video, dan caption siap pakai ada di <b>Tools Marketing</b>, menu <b>Amunisi Promosi</b>.",
+        "tip": "Pakai contoh pesan ini, lalu sesuaikan dengan gaya bicara Anda.",
+        "cta": "Buka Amunisi Promosi"
+      },
+      "monitor": {
+        "title": "Pantau dan hubungi pendaftar",
+        "body": "Buka lagi programnya. Tab <b>Data pendaftar</b> berisi semua yang mendaftar lewat Anda, dan tab <b>Belum bayar</b> berisi yang perlu dihubungi lagi. Ketuk nomor WhatsApp untuk langsung chat.",
+        "tip": "Untuk BDK, tab <b>Tracking peserta</b> menunjukkan sudah sampai tahap mana tiap pendaftar.",
+        "cta": "Lihat pendaftar"
+      },
+      "balance": {
+        "title": "Cek komisi",
+        "body": "Komisi program masuk otomatis ke <b>Saldo Iklan</b> setelah pembayaran pendaftar lunas dan terverifikasi. Persentasenya tertulis di halaman program.",
+        "tip": "Saldo Iklan dipakai untuk beriklan dan tidak bisa dicairkan ke rekening.",
+        "cta": "Lihat saldo"
+      }
+    },
+    "message": {
+      "title": "Contoh pesan",
+      "text": "Halo! Saya mau berbagi info tentang program {program}.\n\nPenjelasan lengkap dan pendaftarannya ada di sini:\n{link}\n\nKalau ada yang ingin ditanyakan, balas pesan ini ya.",
+      "copy": "Salin pesan",
+      "wa": "Kirim lewat WhatsApp"
+    },
+    "event": {
+      "title": "Promosi event",
+      "intro": "Buka menu <b>Event Mendunia</b> dan pilih event. Cara menyalin linknya sama, tetapi syaratnya tergantung jenis event.",
+      "free": {
+        "title": "Event gratis",
+        "body": "Link langsung terbuka. Salin dan bagikan."
+      },
+      "paid": {
+        "title": "Event berbayar dengan tiket member",
+        "body": "Beli tiket dulu di tab <b>Beli tiket</b> dan unggah bukti transfer dalam 24 jam. Link terbuka setelah admin mengonfirmasi. Untung dari tiket yang laku bisa diklaim di tab <b>Saldo & klaim</b> setelah event selesai."
+      },
+      "direct": {
+        "title": "Event yang dibayar langsung oleh peserta",
+        "body": "Link langsung terbuka dan peserta tercatat atas nama Anda, tetapi tanpa komisi."
+      },
+      "cta": "Buka Event Mendunia"
+    },
+    "terms": {
+      "title": "Arti angka di laporan",
+      "click": {
+        "title": "Klik",
+        "body": "Link Anda dibuka. Klik ulang dari orang yang sama dalam 30 menit tidak dihitung."
+      },
+      "signup": {
+        "title": "Pendaftar",
+        "body": "Sudah mengisi form pendaftaran, tetapi belum tentu membayar."
+      },
+      "paid": {
+        "title": "Lunas / Join",
+        "body": "Pembayarannya sudah terverifikasi."
+      }
+    },
+    "tips": {
+      "title": "Supaya pendaftar tercatat atas nama Anda",
+      "t1": "Selalu salin link dengan tombol <b>Salin</b>. Jangan mengetik ulang atau memotong bagian belakangnya.",
+      "t2": "Minta calon peserta mendaftar lewat link Anda, bukan mencari situsnya sendiri.",
+      "t3": "Coba buka link Anda sekali sebelum dibagikan.",
+      "t4": "Pastikan nomor WhatsApp di <b>Profil Saya</b> benar, karena kabar pendaftar baru dikirim ke nomor itu."
+    }
   }
 }

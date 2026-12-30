@@ -113,5 +113,104 @@
       "q": "What if I forget my password?",
       "a": "Contact an admin to get a reset link, then set a new password in My Profile."
     }
+  },
+  "tutorial": {
+    "back": "Help",
+    "title": "Affiliate Tutorial",
+    "subtitle": "How to get your link, share it, and track the results.",
+    "card": {
+      "title": "Just starting? Read the Affiliate Tutorial",
+      "desc": "6 steps: get your link, share it, then track your sign-ups.",
+      "cta": "Open tutorial"
+    },
+    "yourLink": {
+      "title": "Your link for {program}",
+      "desc": "This link already carries your member code and is ready to share."
+    },
+    "video": {"title": "Video: all member features", "desc": "7 minutes, in Indonesian with Indonesian subtitles. Tap the part you want to watch.", "chaptersTitle": "In this video", "chapters": {"dashboard": "Dashboard", "class": "SM-Class & Learning Class", "program": "Programs & promo links", "event": "Events & tickets", "proposal": "Event proposals", "committee": "Committee tasks", "tools": "Marketing Tools", "account": "Profile, settings & help"}},
+    "stepsTitle": "Promoting a program",
+    "steps": {
+      "open": {
+        "title": "Pick a program",
+        "body": "Open the <b>Programs</b> menu, then tap the program you want to promote, such as BDK.",
+        "tip": "On a phone, Programs is in the bottom bar. On a computer, it is at the top and in the left menu.",
+        "cta": "Open Programs"
+      },
+      "main": {
+        "title": "Copy your main link",
+        "body": "In the <b>Create link</b> tab, find the <b>Main link</b> box and press <b>Copy</b>. The button changes to Copied.",
+        "tip": "Shortcut: on the Dashboard, open the <b>My Promo Links</b> card.",
+        "cta": "Get link"
+      },
+      "platform": {
+        "title": "Create a link for each platform",
+        "body": "Type a platform name, such as Facebook, then press <b>Create link</b>. The new link appears in the table below. Copy it from that row and use it only on that platform.",
+        "tip": "This shows you which platform works best. Maximum 30 links per program.",
+        "cta": "Create platform link"
+      },
+      "share": {
+        "title": "Share your link",
+        "body": "Paste the link in your WhatsApp status, Instagram bio, or posts. Ready-made posters, videos, and captions are in <b>Marketing Tools</b>, under <b>Promo Kit</b>.",
+        "tip": "Use this sample message and adapt it to your own voice.",
+        "cta": "Open Promo Kit"
+      },
+      "monitor": {
+        "title": "Track and contact sign-ups",
+        "body": "Open the program again. The <b>Sign-ups</b> tab lists everyone who signed up through you, and the <b>Unpaid</b> tab lists those to follow up with. Tap a WhatsApp number to start a chat.",
+        "tip": "For BDK, the <b>Participant tracking</b> tab shows which stage each person has reached.",
+        "cta": "View sign-ups"
+      },
+      "balance": {
+        "title": "Check your commission",
+        "body": "Program commission goes into your <b>Ad balance</b> automatically once a sign-up's payment is verified. The percentage is shown on the program page.",
+        "tip": "Ad balance is for advertising and can't be withdrawn to a bank account.",
+        "cta": "View balance"
+      }
+    },
+    "message": {
+      "title": "Sample message",
+      "text": "Hi! I'd like to share some information about the {program} program.\n\nFull details and registration are here:\n{link}\n\nIf you have any questions, just reply to this message.",
+      "copy": "Copy message",
+      "wa": "Send on WhatsApp"
+    },
+    "event": {
+      "title": "Promoting events",
+      "intro": "Open <b>Event Mendunia</b> and pick an event. You copy the link the same way, but the requirements depend on the type of event.",
+      "free": {
+        "title": "Free events",
+        "body": "Your link is available right away. Copy and share it."
+      },
+      "paid": {
+        "title": "Paid events with member tickets",
+        "body": "Buy tickets first in the <b>Buy tickets</b> tab and upload your transfer receipt within 24 hours. Your link unlocks once admin confirms. Profit from sold tickets can be claimed in the <b>Balance & claims</b> tab after the event ends."
+      },
+      "direct": {
+        "title": "Events participants pay for directly",
+        "body": "Your link is available right away and participants are recorded under your name, but there is no commission."
+      },
+      "cta": "Open Event Mendunia"
+    },
+    "terms": {
+      "title": "What the numbers mean",
+      "click": {
+        "title": "Clicks",
+        "body": "Your link was opened. Repeat clicks by the same person within 30 minutes aren't counted."
+      },
+      "signup": {
+        "title": "Sign-ups",
+        "body": "They filled in the registration form, but may not have paid yet."
+      },
+      "paid": {
+        "title": "Paid / Joined",
+        "body": "Their payment has been verified."
+      }
+    },
+    "tips": {
+      "title": "Make sure sign-ups are credited to you",
+      "t1": "Always use the <b>Copy</b> button. Don't retype the link or cut off the end.",
+      "t2": "Ask people to register through your link instead of searching for the site themselves.",
+      "t3": "Open your link once yourself before sharing it.",
+      "t4": "Check that the WhatsApp number in <b>My Profile</b> is correct, because new sign-up alerts go to that number."
+    }
   }
 }

@@ -85,6 +85,7 @@
       "saldo": { "label": "Saldo", "hint": "Saldo iklan & event" },
       "profile": { "label": "Profil Saya", "hint": "Foto, data, ganti password" },
       "settings": { "label": "Pengaturan", "hint": "Notifikasi WhatsApp pendaftar" },
+      "tutorial": { "label": "Tutorial Affiliate", "hint": "Cara ambil & bagikan link" },
       "help": { "label": "Bantuan", "hint": "Penjelasan semua fitur" }
     }
   },

@@ -22,6 +22,7 @@ export const FEATURES: F[] = [
   { id: "saldo", label: "Saldo", href: "/member", hint: "Saldo iklan & event", keys: "komisi margin uang balance commission money earnings" },
   { id: "profile", label: "Profil Saya", href: "/member/profil", hint: "Foto, data, ganti password", keys: "akun password foto my profile account photo" },
   { id: "settings", label: "Pengaturan", href: "/member/pengaturan", hint: "Notifikasi WhatsApp pendaftar", keys: "setting setelan notifikasi whatsapp wa pemberitahuan settings notifications language bahasa english" },
+  { id: "tutorial", label: "Tutorial Affiliate", href: "/member/bantuan/tutorial", hint: "Cara ambil & bagikan link", keys: "tutorial cara panduan mulai pemula link affiliate afiliasi referral how to guide start beginner" },
   { id: "help", label: "Bantuan", href: "/member/bantuan", hint: "Penjelasan semua fitur", keys: "help panduan faq tanya guide support question" },
 ];
 

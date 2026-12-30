@@ -85,6 +85,7 @@
       "saldo": { "label": "Balance", "hint": "Ads & event balance" },
       "profile": { "label": "My Profile", "hint": "Photo, details, change password" },
       "settings": { "label": "Settings", "hint": "WhatsApp sign-up notifications" },
+      "tutorial": { "label": "Affiliate Tutorial", "hint": "How to get & share your link" },
       "help": { "label": "Help", "hint": "Every feature explained" }
     }
   },
