@@ -23,6 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   ]);
   const badges = { pendingAffiliates, pendingPayments, unreadNotif, pendingProposals };
   const canSettings = can(admin, "setting");
+  const canKeuangan = can(admin, "bdk_finance");
   const maintenance = await getMaintenance();
 
   return (
@@ -32,14 +33,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <Suspense>
           <Topbar
             admin={{ name: admin.name, email: admin.email, roleName: admin.roleName }}
-            unread={unreadNotif} pendingPayments={pendingPayments} groups={groups} badges={badges} canSettings={canSettings}
+            unread={unreadNotif} pendingPayments={pendingPayments} groups={groups} badges={badges} canSettings={canSettings} canKeuangan={canKeuangan}
           />
         </Suspense>
         <div className="flex gap-4 md:gap-5">
           {/* Rail ikon: lebar 44px, melebar menjadi 230px (melayang di atas konten) saat di-hover */}
           <div className="relative hidden w-11 shrink-0 lg:block">
             <aside className="group/rail sticky top-[4.25rem] z-30 h-[calc(100vh-4.75rem)] w-11 overflow-hidden rounded-md transition-[width,background,box-shadow,padding] duration-200 hover:w-[230px] hover:bg-white/90 hover:p-2 hover:shadow-soft hover:backdrop-blur">
-              <Sidebar groups={groups} badges={badges} canSettings={canSettings} />
+              <Sidebar groups={groups} badges={badges} canSettings={canSettings} canKeuangan={canKeuangan} />
             </aside>
           </div>
           <main className="min-w-0 flex-1 pb-6">

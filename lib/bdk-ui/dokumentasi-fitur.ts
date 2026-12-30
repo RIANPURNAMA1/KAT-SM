@@ -19,6 +19,7 @@ export const MENU_DOKUMENTASI: { nama: string; href: string }[] = [
   { nama: "Dashboard", href: "/admin/bdk" },
   { nama: "Data Pendaftar", href: "/admin/bdk/pendaftar" },
   { nama: "Pembayaran", href: "/admin/bdk/pembayaran" },
+  { nama: "Keuangan", href: "/admin/bdk/keuangan" },
   { nama: "Kupon", href: "/admin/bdk/kupon" },
   { nama: "Business Presentation", href: "/admin/bdk/jadwal" },
   { nama: "Kelola Video", href: "/admin/bdk/video" },
@@ -43,6 +44,9 @@ export const FITUR_DOKUMENTASI: FiturDoc[] = [
   { id: "bayar-daftar", menu: "Pembayaran", fitur: "Daftar bukti pembayaran", penjelasan: "Menampilkan bukti transfer aktivasi dari peserta beserta nominal unik, batas waktu, dan status verifikasi.", diperbarui: "2026-11-25" },
   { id: "bayar-verifikasi", menu: "Pembayaran", fitur: "Verifikasi manual", penjelasan: "Admin menyetujui atau menolak bukti. Saat disetujui, akun peserta aktif dan WA/email konfirmasi terkirim otomatis.", diperbarui: "2026-12-04" },
   { id: "bayar-ai", menu: "Pembayaran", fitur: "Screening bukti oleh AI", penjelasan: "Bukti transfer yang jelas dan sesuai nominal dapat disetujui otomatis oleh screening AI.", diperbarui: "2026-11-25" },
+
+  // Keuangan
+  { id: "keu-lihat", menu: "Keuangan", fitur: "Ringkasan keuangan (baca saja)", penjelasan: "Uang masuk, uang keluar, laba/rugi, saldo rekening, dan daftar transaksi BDK. Hanya untuk admin dengan izin Keuangan BDK. Pencatatan, laporan Excel/PDF, dan Asisten AI ada di admin BDK.", diperbarui: "2026-12-30" },
 
   // Kupon
   { id: "kupon-buat", menu: "Kupon", fitur: "Buat kupon", penjelasan: "Buat kode kupon (otomatis atau manual) dengan kuota dan tanggal berlaku. Peserta yang memakai kupon mendapat akses tanpa membayar.", diperbarui: "2026-12-03" },

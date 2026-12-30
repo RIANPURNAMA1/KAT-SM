@@ -354,6 +354,9 @@ pm2 restart bisnis-korea --update-env
 
 - **Baca**: KAT SM membaca tabel BDK lewat `BDK_DATABASE_URL` (user `katsm_ro`, SELECT saja) untuk halaman Data BDK dan
   perhitungan join/komisi.
+- **Keuangan BDK** (`/admin/bdk/keuangan`): baca saja dari tabel `keuangan_*`. BDK harus sudah memakai versi dengan fitur
+  Keuangan dan migrasinya sudah dijalankan. Aksesnya diatur di Admin & Role lewat modul **Keuangan BDK** (izin Lihat);
+  selain Super Admin, role lain tidak punya izin ini sampai dicentang.
 - **Tulis**: aksi admin (mis. mengelola status/akses) dikirim ke API BDK memakai header `x-katsm-token`
   (`BDK_API_URL` + `BDK_API_TOKEN`). Token ini tidak pernah dikirim ke browser.
 

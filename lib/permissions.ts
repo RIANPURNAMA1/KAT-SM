@@ -13,6 +13,7 @@ export const MODULES = {
   landing: "Landing Page",
   ads: "Iklan",
   bp: "Business Presentation",
+  bdk_finance: "Keuangan BDK",
   notification: "Notifikasi",
   report: "Laporan",
   user: "Admin & Role",
@@ -33,7 +34,7 @@ export const ACTION_LABELS: Record<Action, string> = {
 export const SUPER_ADMIN_ROLE = "Super Admin";
 
 /** Modul sensitif: transaksi, komisi, saldo — hanya boleh diberikan secara eksplisit. */
-export const SENSITIVE_MODULES: ModuleKey[] = ["payment", "commission", "wallet", "sales"];
+export const SENSITIVE_MODULES: ModuleKey[] = ["payment", "commission", "wallet", "sales", "bdk_finance"];
 
 export type PermSet = Set<string>;
 export const permKey = (m: ModuleKey, a: Action) => `${m}:${a}`;

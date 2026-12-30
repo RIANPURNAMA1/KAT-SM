@@ -21,8 +21,8 @@ const ICONS: Record<string, LucideIcon> = {
  * Navigasi gaya "icon rail": ikon bulat, item aktif biru. Pada desktop rail melebar saat
  * kursor diarahkan (label muncul); di drawer mobile selalu dalam mode lebar (`expanded`).
  */
-export function Sidebar({ groups, badges, canSettings, onNavigate, expanded = false }: {
-  groups: NavGroup[]; badges: Record<string, number>; canSettings: boolean; onNavigate?: () => void; expanded?: boolean;
+export function Sidebar({ groups, badges, canSettings, canKeuangan, onNavigate, expanded = false }: {
+  groups: NavGroup[]; badges: Record<string, number>; canSettings: boolean; canKeuangan: boolean; onNavigate?: () => void; expanded?: boolean;
 }) {
   const path = usePathname();
   const isActive = (href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(href + "/"))
@@ -86,7 +86,7 @@ export function Sidebar({ groups, badges, canSettings, onNavigate, expanded = fa
         <div className="scrollbar-none flex-1 space-y-2 overflow-y-auto overflow-x-hidden py-1">
           <Item href="/admin" icon={ArrowLeft} text="Kembali ke KAT SM" />
           <div className="mx-auto h-px w-6 bg-primary-100" style={expanded ? { marginLeft: 8 } : undefined} />
-          {BDK_NAV.map((g) => (
+          {BDK_NAV.map((g) => ({ ...g, items: g.items.filter((it) => !it.keuangan || canKeuangan) })).map((g) => (
             <Group key={g.title} id={`bdk:${g.title}`} title={g.title} suffix=" · Bisnis di Korea" hasActive={g.items.some((it) => on(it.href, it.exact))}>
               {g.items.map((it) => {
                 const Icon = ICONS[it.icon] ?? LayoutGrid;

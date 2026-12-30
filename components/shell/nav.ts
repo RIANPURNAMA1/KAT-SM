@@ -13,13 +13,15 @@ export interface NavGroup {
 }
 
 /** Menu khusus area "Bisnis di Korea" (/admin/bdk/*): menggantikan sidebar utama selama berada di area itu. */
-export const BDK_NAV: { title: string; items: { href: string; label: string; icon: string; exact?: boolean }[] }[] = [
+export const BDK_NAV: { title: string; items: { href: string; label: string; icon: string; exact?: boolean; keuangan?: boolean }[] }[] = [
   {
     title: "Admin Panel",
     items: [
       { href: "/admin/bdk", label: "Ringkasan", icon: "LayoutGrid", exact: true },
       { href: "/admin/bdk/pendaftar", label: "Data Pendaftar", icon: "Users" },
       { href: "/admin/bdk/pembayaran", label: "Pembayaran", icon: "CreditCard" },
+      // Hanya tampil untuk admin dengan izin "Keuangan BDK".
+      { href: "/admin/bdk/keuangan", label: "Keuangan", icon: "Wallet", keuangan: true },
       { href: "/admin/bdk/follow-up", label: "Follow Up", icon: "PhoneCall" },
       { href: "/admin/bdk/jadwal", label: "Business Presentation", icon: "Presentation" },
       { href: "/admin/bdk/absensi", label: "Absensi BP", icon: "ClipboardCheck" },

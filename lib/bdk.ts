@@ -307,6 +307,62 @@ export async function bdkAiQueue() {
   };
 }
 
+// ---------------------------------------------------------------- Keuangan (buku transaksi BDK, baca saja)
+export type BdkKeuTrx = {
+  id: number; tanggal: string; jenis: "masuk" | "keluar"; jumlah: number; kategori: string; rekening: string; keterangan: string;
+  pihak: string; sumber: string; dibuatOleh: string; status: "aktif" | "batal"; alasanBatal: string | null;
+};
+export type BdkKeuFilter = { dari: string; sampai: string; jenis: string; kategori: number; rekening: number; status: string; search: string };
+
+const KEU_SUM = `COALESCE(SUM(CASE WHEN t.jenis='masuk' THEN t.jumlah END),0) AS masuk, COALESCE(SUM(CASE WHEN t.jenis='keluar' THEN t.jumlah END),0) AS keluar`;
+
+/** Total & rincian kategori dalam periode, plus saldo rekening saat ini. Hanya transaksi aktif, sama dengan Ringkasan di BDK. */
+export async function bdkKeuRingkasan(dari: string, sampai: string) {
+  const [[t], kategori, rekening, semuaKategori] = await Promise.all([
+    select<RowDataPacket>(`SELECT ${KEU_SUM}, COUNT(*) AS n FROM keuangan_transaksi t WHERE t.status='aktif' AND t.tanggal BETWEEN ? AND ?`, [dari, sampai]),
+    select<RowDataPacket>(
+      `SELECT k.id, k.nama, t.jenis, SUM(t.jumlah) AS total, COUNT(*) AS n FROM keuangan_transaksi t JOIN keuangan_kategori k ON k.id = t.kategori_id
+       WHERE t.status='aktif' AND t.tanggal BETWEEN ? AND ? GROUP BY k.id, k.nama, t.jenis ORDER BY total DESC`, [dari, sampai]),
+    select<RowDataPacket>(
+      `SELECT r.id, r.nama, r.aktif, r.saldo_awal AS awal, ${KEU_SUM} FROM keuangan_rekening r
+       LEFT JOIN keuangan_transaksi t ON t.rekening_id = r.id AND t.status='aktif'
+       GROUP BY r.id, r.nama, r.aktif, r.saldo_awal, r.utama ORDER BY r.utama DESC, r.aktif DESC, r.id`),
+    select<RowDataPacket>(`SELECT id, nama, jenis FROM keuangan_kategori ORDER BY jenis DESC, nama`),
+  ]);
+  const saldo = rekening.map((r) => ({ id: Number(r.id), nama: String(r.nama), aktif: Boolean(r.aktif), saldo: Number(r.awal) + Number(r.masuk) - Number(r.keluar) }));
+  return {
+    masuk: Number(t.masuk), keluar: Number(t.keluar), laba: Number(t.masuk) - Number(t.keluar), jumlah: Number(t.n),
+    kategori: kategori.map((k) => ({ id: Number(k.id), nama: String(k.nama), jenis: k.jenis as "masuk" | "keluar", total: Number(k.total), jumlah: Number(k.n) })),
+    rekening: saldo, saldo: saldo.reduce((n, r) => n + r.saldo, 0),
+    semuaKategori: semuaKategori.map((k) => ({ id: Number(k.id), nama: String(k.nama), jenis: k.jenis as "masuk" | "keluar" })),
+  };
+}
+
+export async function bdkKeuTransaksi(f: BdkKeuFilter, skip: number, take: number) {
+  const where = ["t.tanggal BETWEEN ? AND ?"];
+  const params: unknown[] = [f.dari, f.sampai];
+  if (f.status !== "semua") { where.push("t.status = ?"); params.push(f.status === "batal" ? "batal" : "aktif"); }
+  if (f.jenis === "masuk" || f.jenis === "keluar") { where.push("t.jenis = ?"); params.push(f.jenis); }
+  if (f.kategori) { where.push("t.kategori_id = ?"); params.push(f.kategori); }
+  if (f.rekening) { where.push("t.rekening_id = ?"); params.push(f.rekening); }
+  if (f.search) { const q = `%${f.search.replace(/[\\%_]/g, "\\$&")}%`; where.push("(t.keterangan LIKE ? OR t.pihak LIKE ?)"); params.push(q, q); }
+  const w = where.join(" AND ");
+  const [[c], rows] = await Promise.all([
+    select<RowDataPacket>(`SELECT COUNT(*) AS n, ${KEU_SUM} FROM keuangan_transaksi t WHERE ${w}`, params),
+    select<RowDataPacket>(
+      `SELECT t.*, k.nama AS kategori, r.nama AS rekening FROM keuangan_transaksi t JOIN keuangan_kategori k ON k.id = t.kategori_id
+       JOIN keuangan_rekening r ON r.id = t.rekening_id WHERE ${w} ORDER BY t.tanggal DESC, t.id DESC LIMIT ? OFFSET ?`, [...params, take, skip]),
+  ]);
+  const out: BdkKeuTrx[] = rows.map((r) => ({
+    id: r.id, tanggal: String(r.tanggal), jenis: r.jenis, jumlah: Number(r.jumlah), kategori: r.kategori, rekening: r.rekening, keterangan: r.keterangan,
+    pihak: r.pihak, sumber: r.sumber, dibuatOleh: r.dibuat_oleh, status: r.status, alasanBatal: r.alasan_batal ?? null,
+  }));
+  return { total: Number(c.n), masuk: Number(c.masuk), keluar: Number(c.keluar), rows: out };
+}
+
+/** Tabel keuangan belum ada: BDK yang terpasang masih versi lama (migrasi belum dijalankan). */
+export const bdkTabelBelumAda = (e: unknown) => (e as { code?: string } | null)?.code === "ER_NO_SUCH_TABLE";
+
 // ---------------------------------------------------------------- Jadwal / Business Presentation (sesi konsultasi lanjutan)
 export type BdkSesiRow = {
   id: number; pendaftaranId: number; nama: string; whatsapp: string; posisi: string | null; tanggal: string; jam: string;

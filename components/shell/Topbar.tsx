@@ -32,9 +32,9 @@ function RoundIcon({ href, title, children, dot }: { href: string; title: string
   );
 }
 
-export function Topbar({ admin, unread, pendingPayments, groups, badges, canSettings }: {
+export function Topbar({ admin, unread, pendingPayments, groups, badges, canSettings, canKeuangan }: {
   admin: { name: string; email: string; roleName: string };
-  unread: number; pendingPayments: number; groups: NavGroup[]; badges: Record<string, number>; canSettings: boolean;
+  unread: number; pendingPayments: number; groups: NavGroup[]; badges: Record<string, number>; canSettings: boolean; canKeuangan: boolean;
 }) {
   const [drawer, setDrawer] = useState(false);
   const path = usePathname();
@@ -115,7 +115,7 @@ export function Topbar({ admin, unread, pendingPayments, groups, badges, canSett
               </div>
             </div>
             <div className="h-[calc(100%-3.5rem)]">
-              <Sidebar groups={groups} badges={badges} canSettings={canSettings} onNavigate={() => setDrawer(false)} expanded />
+              <Sidebar groups={groups} badges={badges} canSettings={canSettings} canKeuangan={canKeuangan} onNavigate={() => setDrawer(false)} expanded />
             </div>
           </div>
         </div>
