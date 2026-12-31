@@ -8,6 +8,7 @@ import { fileExt, fileSize } from "@/lib/format-file";
 import { cn } from "@/lib/utils";
 import { BarisMateri, DaftarMateri, Judul, KepalaSm, ProgresMenu, SisaRencana, Spanduk, StatusMateri, dua, ikonMenu, judulMenu, kartuMenu, kosongSm, labelMenu, pil, teksMenu } from "@/components/smclass/Bagian";
 import { CariTanya } from "@/components/smclass/CariTanya";
+import { DaftarEbook } from "@/components/smclass/Ebook";
 
 export const dynamic = "force-dynamic";
 
@@ -63,33 +64,7 @@ async function Isi({ m }: { m: Menu }) {
     </>
   );
 
-  if (m.layout === "EBOOK") return (
-    <>
-      <section className={bagianSm}>
-        <Judul teks={t("smClass.ebookText")}>{t("smClass.ebookTitle")}</Judul>
-        {m.semua.length === 0 ? (
-          <div className={cn(kartu, "flex flex-col items-center p-5 text-center")}>
-            <span className="flex h-36 w-28 flex-col items-center justify-between rounded-2xl bg-brand-50 pb-3 pt-11 text-brand-600"><BookOpen className="h-6 w-6" strokeWidth={1.8} /><span className="text-[12px] font-bold">E-BOOK</span></span>
-            <p className="mt-3 text-[14.5px] font-semibold text-ink">{t("smClass.ebookLater")}</p>
-            <span className={cn(pil, "mt-2 bg-amber-100 text-amber-800")}>{t("smClass.comingSoon")}</span>
-          </div>
-        ) : (
-          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
-            {m.semua.map((x) => (
-              <li key={x.id}>
-                <Link href={`/member/sm-class/materi/${x.id}`} className={cn(kartu, "flex h-full flex-col p-3 text-center transition hover:shadow-soft active:scale-[.99]")}>
-                  <span className="grid aspect-[4/5] w-full place-items-center rounded-xl bg-brand-50 text-brand-600"><BookOpen className="h-7 w-7" strokeWidth={1.6} /></span>
-                  <span className="mb-2 mt-2.5 text-[13.5px] font-semibold leading-snug text-ink">{x.title}</span>
-                  <span className="mt-auto"><StatusMateri m={x} /></span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <ProgresMenu p={m.progres} judul={t("smClass.readProgress")} />
-    </>
-  );
+  if (m.layout === "EBOOK") return <DaftarEbook m={m} />;
 
   if (m.layout === "GUIDE") return <section className={bagianSm}><Judul>{t("smClass.pickTutorial")}</Judul>{m.semua.length ? <DaftarMateri list={m.semua} /> : kosong}</section>;
 

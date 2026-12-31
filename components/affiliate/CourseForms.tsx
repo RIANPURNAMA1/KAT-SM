@@ -9,7 +9,7 @@ import { createCourse, createLesson, createSection, updateCourse, updateLesson, 
 import { KINDS, LAYOUTS, type Kind } from "@/lib/sm-class-jenis";
 
 type C = { id: number; title: string; description: string | null; coverUrl: string | null; badge?: string | null; layout?: string; isActive: boolean; requireSequence?: boolean; comingSoon?: boolean };
-type L = { id: number; title: string; kind: string; sectionId: number | null; description: string | null; body: string | null; url: string; fileId: number | null; durationMin: number | null; isActive: boolean; isPublished: boolean };
+type L = { id: number; title: string; kind: string; sectionId: number | null; description: string | null; body: string | null; url: string; fileId: number | null; author?: string | null; durationMin: number | null; isActive: boolean; isPublished: boolean };
 type Opsi = { id: number; title: string };
 type B = { id: number; title: string; label: string | null; subtitle: string | null; description: string | null; plannedCount: number; isReference: boolean };
 type Cfg = { enabled: boolean; maxMb: number; exts: string[]; mimes: string[] };
@@ -87,9 +87,10 @@ function LessonFields({ l, cfg, bagian, pdf, jenis }: { l?: L; cfg: Cfg; bagian:
       </div>
       {kind === "VIDEO" && <><VideoSource awal={l?.kind === "VIDEO" ? l.url : ""} cfg={cfg} /><Field label="Durasi (menit, opsional)"><Input name="durationMin" type="number" min={1} max={600} defaultValue={l?.durationMin ?? ""} placeholder="Mis. 12" /></Field></>}
       {kind === "ARTICLE" && <Field label="Isi artikel" hint="Baris baru dan paragraf ditampilkan apa adanya."><Textarea name="body" defaultValue={l?.body ?? ""} maxLength={20000} className="min-h-[220px]" /></Field>}
+      {kind === "EBOOK" && <Field label="Penulis"><Input name="author" defaultValue={l?.author ?? ""} maxLength={100} placeholder="Mis. David J. Schwartz" /></Field>}
       {kind === "EBOOK" && <Field label="File PDF" hint={pdf.length ? "Daftar ini berasal dari bagian Berkas materi di halaman kelas." : "Belum ada PDF. Unggah dulu di bagian Berkas materi pada halaman kelas ini."}><Select name="fileId" defaultValue={l?.fileId ?? ""}><option value="">Belum ada</option>{pdf.map((f) => <option key={f.id} value={f.id}>{f.title}</option>)}</Select></Field>}
       {kind === "LINK" && <Field label="Tautan"><Input name="url" type="url" defaultValue={l?.kind === "LINK" ? l.url : ""} maxLength={500} placeholder="https://..." /></Field>}
-      <Field label="Tentang materi (opsional)"><Textarea name="description" defaultValue={l?.description ?? ""} maxLength={1000} className="min-h-[70px]" /></Field>
+      <Field label={kind === "EBOOK" ? "Deskripsi singkat (tampil di kartu e-book)" : "Tentang materi (opsional)"}><Textarea name="description" defaultValue={l?.description ?? ""} maxLength={1000} className="min-h-[70px]" /></Field>
       <div className="space-y-2 rounded-md border border-slate-200 p-3">
         <Centang name="isPublished" on={l?.isPublished ?? false}><b>Terbitkan.</b> Isi, klaim produk/penghasilan, dan izin materi sudah ditinjau dan disetujui PIC. Bila tidak dicentang, member hanya melihat judulnya dengan status Coming Soon.</Centang>
         <Centang name="isActive" on={l?.isActive ?? true}>Tampilkan judul ke member</Centang>

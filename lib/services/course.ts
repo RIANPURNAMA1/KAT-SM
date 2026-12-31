@@ -8,6 +8,9 @@ export type Materi = {
   terbit: boolean; done: boolean;
   /** Kelas berurutan: materi sebelumnya belum selesai. */
   locked: boolean;
+  /** E-book: penulis, sampul, deskripsi singkat, dan posisi baca terakhir member. */
+  author: string | null; cover: string | null; ringkas: string | null;
+  baca: { page: number; pages: number } | null;
 };
 export type Bagian = { id: number; title: string; label: string | null; subtitle: string | null; description: string | null; isReference: boolean; materi: Materi[]; rencana: number; progres: Progres };
 export type Progres = { done: number; total: number; pct: number };
@@ -37,19 +40,21 @@ const adaIsi = (l: { kind: string; url: string; fileId: number | null }) =>
 
 /** Seluruh isi SM-Class untuk satu member: menu, status materi, progres, dan kunci orientasi. */
 export async function smClass(affiliateId: number) {
-  const [ob, courses, selesai] = await Promise.all([
+  const [ob, courses, selesai, bacaan] = await Promise.all([
     getOnboarding(affiliateId),
     prisma.course.findMany({
       where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
       include: {
         sections: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
         files: { orderBy: { id: "asc" }, include: { _count: { select: { lessons: true } } } },
-        lessons: { where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }], omit: { body: true, description: true } },
+        lessons: { where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }], omit: { body: true } },
       },
     }),
     prisma.lessonProgress.findMany({ where: { affiliateId }, select: { lessonId: true } }),
+    prisma.readPosition.findMany({ where: { affiliateId }, select: { lessonId: true, page: true, pages: true } }),
   ]);
   const doneIds = new Set(selesai.map((d) => d.lessonId));
+  const posisiBaca = new Map(bacaan.map((b) => [b.lessonId, { page: b.page, pages: b.pages }]));
   let nomor = 0;
   const menus = courses.map((c): Menu => {
     const layout = isLayout(c.layout) ? c.layout : "LIST";
@@ -63,7 +68,11 @@ export async function smClass(affiliateId: number) {
       const wajib = c.requireSequence && dilacak && terbit && !(l.sectionId && referensi.has(l.sectionId));
       const locked = wajib && tertahan && !done;
       if (wajib && !done) tertahan = true;
-      return { id: l.id, title: l.title, kind: isKind(l.kind) ? l.kind : "VIDEO", durationMin: l.durationMin, sectionId: l.sectionId, terbit, done: done && dilacak, locked };
+      const ebook = l.kind === "EBOOK";
+      return {
+        id: l.id, title: l.title, kind: isKind(l.kind) ? l.kind : "VIDEO", durationMin: l.durationMin, sectionId: l.sectionId, terbit, done: done && dilacak, locked,
+        author: ebook ? l.author : null, cover: ebook ? l.coverUrl : null, ringkas: ebook ? l.description : null, baca: ebook ? posisiBaca.get(l.id) ?? null : null,
+      };
     });
     const bagian = c.sections.map((s): Bagian => {
       const materi = semua.filter((m) => m.sectionId === s.id);

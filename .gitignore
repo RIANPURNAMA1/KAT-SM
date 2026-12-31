@@ -10,3 +10,6 @@ public/tutorial/*
 *.tsbuildinfo
 next-env.d.ts
 .wa-session
+
+# Berkas materi kelas (PDF e-book, dokumen) disimpan privat di server, bukan di repo
+storage/course-files/

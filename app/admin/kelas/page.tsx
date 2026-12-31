@@ -5,10 +5,10 @@ import { can, requirePage } from "@/lib/auth";
 import { Alert, Card, EmptyRow, PageHeader, StatusBadge, Table, Td, Th, THead } from "@/components/ui";
 import { ActionButton } from "@/components/forms";
 import { CreateCourseButton, EditCourseButton } from "@/components/affiliate/CourseForms";
-import { menuBelumAda } from "@/lib/program-sm-class";
+import { ebookBelumSiap, menuBelumAda } from "@/lib/program-sm-class";
 import { LAYOUTS, isLayout } from "@/lib/sm-class-jenis";
 import { SM_CLASS_SETTING } from "@/lib/services/onboarding";
-import { createProgramSmClass, deleteCourse, moveCourse, setSmClassOpen } from "./actions";
+import { createEbookWajib, createProgramSmClass, deleteCourse, moveCourse, setSmClassOpen } from "./actions";
 
 export const metadata = { title: "Kelas Materi" };
 export const dynamic = "force-dynamic";
@@ -26,11 +26,12 @@ export default async function CoursesPage() {
   const canCreate = can(admin, "affiliate", "create"), canUpdate = can(admin, "affiliate", "update"), canDelete = can(admin, "affiliate", "delete");
 
   const belumAda = (await menuBelumAda()).length;
+  const ebookKurang = await ebookBelumSiap();
   const dibuka = (await prisma.setting.findUnique({ where: { key: SM_CLASS_SETTING } }))?.value === "1";
 
   return (
     <>
-      <PageHeader title="Kelas Materi" subtitle="Susun kelas dan video pembelajaran untuk member." actions={canCreate ? <>{belumAda > 0 && <ActionButton action={createProgramSmClass} fields={{}} label={`Siapkan ${belumAda} menu SM-Class`} title="Siapkan menu SM-Class" confirm="Kerangka enam menu dan panduan sistem dibuat sesuai desain, semua materinya Coming Soon. Kelas yang sudah ada isinya tidak diubah isinya, hanya digeser ke bawah menu bawaan." />}<CreateCourseButton /></> : undefined} />
+      <PageHeader title="Kelas Materi" subtitle="Susun kelas dan video pembelajaran untuk member." actions={canCreate ? <>{belumAda > 0 && <ActionButton action={createProgramSmClass} fields={{}} label={`Siapkan ${belumAda} menu SM-Class`} title="Siapkan menu SM-Class" confirm="Kerangka enam menu dan panduan sistem dibuat sesuai desain, semua materinya Coming Soon. Kelas yang sudah ada isinya tidak diubah isinya, hanya digeser ke bawah menu bawaan." />}{!!ebookKurang && <ActionButton action={createEbookWajib} fields={{}} label="Siapkan 5 e-book wajib baca" title="Siapkan e-book wajib baca" confirm="Lima judul e-book (penulis, sampul, deskripsi) dibuat di menu E-Book Wajib Baca dengan status Coming Soon. PDF-nya diunggah terpisah di Kelola Materi. E-book yang sudah ada tidak diubah isinya." />}<CreateCourseButton /></> : undefined} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">SM-Class untuk member <StatusBadge status={dibuka ? "ACTIVE" : "PENDING"} label={dibuka ? "Dibuka" : "Coming Soon"} /></p>

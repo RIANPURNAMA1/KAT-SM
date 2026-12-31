@@ -9,7 +9,7 @@ import { audit } from "@/lib/audit";
 import { fail, type ActionState } from "@/lib/action";
 import { saveUpload } from "@/lib/upload";
 import { SM_CLASS_SETTING, isHttpUrl, isVideoUrl } from "@/lib/services/onboarding";
-import { siapkanMenuSmClass } from "@/lib/program-sm-class";
+import { siapkanEbookWajib, siapkanMenuSmClass } from "@/lib/program-sm-class";
 import { isKind, isLayout } from "@/lib/sm-class-jenis";
 import { FILE_DIR } from "@/lib/course-files";
 import { VIDEO_DIR, VIDEO_URL_PREFIX, isUploadedVideoUrl } from "@/lib/video-storage";
@@ -66,9 +66,21 @@ export async function createProgramSmClass(_: ActionState): Promise<ActionState>
   try {
     const actor = await requireAction("affiliate", "create");
     const dibuat = await siapkanMenuSmClass();
+    await siapkanEbookWajib();
     if (!dibuat.length) return { ok: true, message: "Semua menu SM-Class sudah ada." };
     await audit(actor, "COURSE_CREATED", "affiliate", null, null, { menu: dibuat });
     return done(`${dibuat.length} menu SM-Class disiapkan. Semua materinya berstatus Coming Soon sampai diisi dan diterbitkan.`);
+  } catch (e) { return fail(e); }
+}
+
+/** Siapkan lima e-book wajib baca di menu SM-05 (judul, penulis, sampul). PDF diunggah terpisah. */
+export async function createEbookWajib(_: ActionState): Promise<ActionState> {
+  try {
+    const actor = await requireAction("affiliate", "create");
+    const { dibuat, dilengkapi } = await siapkanEbookWajib();
+    if (!dibuat && !dilengkapi) return { ok: true, message: "Lima e-book wajib baca sudah siap." };
+    await audit(actor, "COURSE_UPDATED", "affiliate", null, null, { ebookWajib: { dibuat, dilengkapi } });
+    return done(`E-book wajib baca disiapkan (${dibuat} dibuat, ${dilengkapi} dilengkapi). Unggah PDF-nya di Kelola Materi menu E-Book Wajib Baca, lalu terbitkan.`);
   } catch (e) { return fail(e); }
 }
 
@@ -191,7 +203,8 @@ async function readLesson(fd: FormData, courseId: number) {
   const isPublished = fd.get("isPublished") === "on";
   if (isPublished && !(url || body || fileId)) throw new Error("Materi belum ada isinya. Isi dulu, atau simpan tanpa mencentang Terbitkan.");
   const dur = kind === "VIDEO" ? toInt(fd.get("durationMin")) : 0;
-  return { title: title.slice(0, 150), kind, url, body, fileId, sectionId, description: optStr(fd.get("description"))?.slice(0, 1000) ?? null, durationMin: dur > 0 ? Math.min(dur, 600) : null, isActive: fd.get("isActive") === "on", isPublished };
+  const author = kind === "EBOOK" ? optStr(fd.get("author"))?.slice(0, 100) ?? null : null;
+  return { title: title.slice(0, 150), kind, url, body, fileId, author, sectionId, description: optStr(fd.get("description"))?.slice(0, 1000) ?? null, durationMin: dur > 0 ? Math.min(dur, 600) : null, isActive: fd.get("isActive") === "on", isPublished };
 }
 
 export async function createLesson(_: ActionState, fd: FormData): Promise<ActionState> {

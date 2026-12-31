@@ -25,10 +25,56 @@ export const MENU_SM_CLASS: Menu[] = [
     { title: "emGuarde", description: "Materi edukasi produk berdasarkan sumber yang ditinjau.", plannedCount: 6 },
     { title: "Bank konten dan referensi KAT", plannedCount: 3, isReference: true },
   ] },
-  { code: "SM-05", title: "E-Book Wajib Baca", description: "Kumpulan bacaan wajib untuk member Sukses Mendunia.", layout: "EBOOK", kind: "EBOOK" },
+  { code: "SM-05", title: "E-Book Wajib Baca", description: "5 buku pilihan untuk memperkuat wawasan dan karakter bisnis.", layout: "EBOOK", kind: "EBOOK" },
   { code: "SM-06", alias: "e-FAQ", labelLama: "Tanya & Jawab", title: "FQA", description: "Frequent Questions & Answers. Video wawancara bisnis dan produk.", layout: "FAQ", kind: "VIDEO", materi: ["Bagaimana cara memulai bisnis?", "Apa yang perlu diketahui tentang produk?", "Bagaimana cara menyiapkan presentasi produk?"], bagian: [{ title: "Bisnis" }, { title: "Kangen Water" }, { title: "emGuarde" }] },
   { code: "SM-PANDUAN", title: "Tutorial Website Member", description: "Video panduan memakai fitur dan sistem member.", layout: "GUIDE", kind: "VIDEO", materi: ["Cara Login & Mengatur Profil", "Cara Daftar Program dan Event", "Cara Menggunakan Link Referral", "Cara Melihat Laporan dan Analitik", "Cara Menggunakan SM-Class"] },
 ];
+
+/**
+ * Lima e-book wajib baca (menu SM-05), sesuai urutan yang disarankan. Sampul ada di public/sm-class/ebook/.
+ * PDF-nya diunggah admin di Kelola Materi (hanya file yang sudah mendapat izin distribusi), lalu diterbitkan.
+ */
+export const EBOOK_WAJIB = [
+  { title: "Berpikir dan Berjiwa Besar", author: "David J. Schwartz", description: "Pola pikir & tujuan hidup", coverUrl: "/sm-class/ebook/01.jpg" },
+  { title: "Personality Plus", author: "Florence Littauer", description: "Kenali karakter & komunikasi", coverUrl: "/sm-class/ebook/02.jpg" },
+  { title: "Bagaimana Mencari Kawan dan Mempengaruhi Orang", author: "Dale Carnegie", description: "Keterampilan membangun relasi", coverUrl: "/sm-class/ebook/03.jpg" },
+  { title: "Cashflow Quadrant", author: "Robert T. Kiyosaki", description: "Memahami arus kas & aset", coverUrl: "/sm-class/ebook/04.jpg" },
+  { title: "Rich Dad’s Business School", author: "Robert T. Kiyosaki", description: "Fondasi dan wawasan bisnis", coverUrl: "/sm-class/ebook/05.jpg" },
+];
+
+const judulBuku = (s: string) => s.replace(/[’']/g, "'").trim().toLowerCase();
+
+/** Jumlah e-book wajib yang belum ada (atau belum lengkap penulis/sampulnya) di menu SM-05. null = menu SM-05 belum ada. */
+export async function ebookBelumSiap() {
+  const c = await prisma.course.findFirst({ where: { code: "SM-05" }, select: { lessons: { select: { title: true, author: true, coverUrl: true } } } });
+  if (!c) return null;
+  return EBOOK_WAJIB.filter((b) => !c.lessons.some((l) => judulBuku(l.title) === judulBuku(b.title) && l.author && l.coverUrl)).length;
+}
+
+/**
+ * Siapkan lima e-book wajib di menu SM-05. Yang belum ada dibuat sebagai Coming Soon (tanpa PDF); yang sudah ada
+ * hanya dilengkapi penulis, sampul, dan deskripsi yang masih kosong, isi dan status terbitnya tidak diubah.
+ */
+export async function siapkanEbookWajib() {
+  const c = await prisma.course.findFirst({ where: { code: "SM-05" }, select: { id: true, lessons: { select: { id: true, title: true, author: true, coverUrl: true, description: true } } } });
+  if (!c) return { dibuat: 0, dilengkapi: 0 };
+  let dibuat = 0, dilengkapi = 0;
+  await prisma.$transaction(async (tx) => {
+    // Deskripsi bawaan versi lama diganti teks baru; deskripsi buatan admin tidak disentuh.
+    await tx.course.updateMany({ where: { id: c.id, description: "Kumpulan bacaan wajib untuk member Sukses Mendunia." }, data: { description: MENU_SM_CLASS.find((m) => m.code === "SM-05")!.description } });
+    for (const [i, b] of EBOOK_WAJIB.entries()) {
+      const l = c.lessons.find((x) => judulBuku(x.title) === judulBuku(b.title));
+      if (!l) {
+        await tx.lesson.create({ data: { ...b, courseId: c.id, kind: "EBOOK", url: "", isPublished: false, sortOrder: i + 1 } });
+        dibuat++;
+      } else if (!l.author || !l.coverUrl || !l.description) {
+        await tx.lesson.update({ where: { id: l.id }, data: { kind: "EBOOK", author: l.author || b.author, coverUrl: l.coverUrl || b.coverUrl, description: l.description || b.description, sortOrder: i + 1 } });
+        dilengkapi++;
+      }
+    }
+  });
+  return { dibuat, dilengkapi };
+}
 
 /** Menu bawaan yang belum ada di database. */
 export async function menuBelumAda() {

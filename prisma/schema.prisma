@@ -187,6 +187,7 @@ model Affiliate {
   videoProgress  AffiliateVideoProgress[]
   lessonProgress LessonProgress[]
   videoPositions VideoPosition[]
+  readPositions  ReadPosition[]
   promoLinks     AffiliateLink[]
   eventLinks     EventLink[]
   eventVisits    EventVisit[]
@@ -1043,6 +1044,8 @@ model Lesson {
   url         String   @db.VarChar(500) // VIDEO: YouTube/MP4/embed/file upload; LINK: tautan; kosong = belum ada
   body        String?  @db.Text // isi artikel
   fileId      Int? // PDF e-book
+  author      String?  @db.VarChar(100) // penulis e-book
+  coverUrl    String?  @db.VarChar(300) // sampul e-book, mis. /sm-class/ebook/01.jpg
   isPublished Boolean  @default(true) // false = Coming Soon (menunggu isi / persetujuan PIC)
   durationMin Int?
   sortOrder   Int      @default(0)
@@ -1054,6 +1057,7 @@ model Lesson {
   file        CourseFile?    @relation(fields: [fileId], references: [id], onDelete: SetNull)
   progress    LessonProgress[]
   positions   VideoPosition[]
+  reads       ReadPosition[]
 
   @@index([courseId, sortOrder])
   @@map("lessons")
@@ -1107,6 +1111,21 @@ model VideoPosition {
   @@unique([affiliateId, videoId])
   @@unique([affiliateId, lessonId])
   @@map("video_positions")
+}
+
+/// Posisi baca e-book terakhir per member per buku (halaman ke-`page` dari `pages`).
+model ReadPosition {
+  id          Int       @id @default(autoincrement())
+  affiliateId Int
+  lessonId    Int
+  page        Int
+  pages       Int
+  updatedAt   DateTime  @updatedAt
+  affiliate   Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  lesson      Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([affiliateId, lessonId])
+  @@map("read_positions")
 }
 
 model CourseFile {

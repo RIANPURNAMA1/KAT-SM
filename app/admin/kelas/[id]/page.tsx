@@ -78,7 +78,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
                           {canUpdate && (<>
                             {i > 0 && <ActionButton action={moveLesson} fields={{ id: l.id, dir: "up" }} label={<ArrowUp className="h-3.5 w-3.5" />} />}
                             {i < list.length - 1 && <ActionButton action={moveLesson} fields={{ id: l.id, dir: "down" }} label={<ArrowDown className="h-3.5 w-3.5" />} />}
-                            <EditLessonButton {...form} l={{ id: l.id, title: l.title, kind: l.kind, sectionId: l.sectionId, description: l.description, body: l.body, url: l.url, fileId: l.fileId, durationMin: l.durationMin, isActive: l.isActive, isPublished: l.isPublished }} />
+                            <EditLessonButton {...form} l={{ id: l.id, title: l.title, kind: l.kind, sectionId: l.sectionId, description: l.description, body: l.body, url: l.url, fileId: l.fileId, author: l.author, durationMin: l.durationMin, isActive: l.isActive, isPublished: l.isPublished }} />
                           </>)}
                           {canDelete && <ActionButton action={deleteLesson} fields={{ id: l.id }} label="Hapus" variant="danger" confirm={`Hapus materi "${l.title}"? Progres member untuk materi ini ikut terhapus.`} />}
                         </div>
