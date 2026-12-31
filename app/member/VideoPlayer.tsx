@@ -188,8 +188,12 @@ export function VideoPlayer({ videoId, kind, url, youtubeId, title, replay, noSk
 
   return (
     <div>
-      <div ref={box} className={cn("group relative w-full select-none overflow-hidden bg-black", penuh ? (asli ? "h-full" : "fixed inset-0 z-[120]") : "aspect-video rounded-2xl")}>
-        {kind === "youtube" && <div ref={holder} aria-hidden className="pointer-events-none absolute inset-0 [&_iframe]:h-full [&_iframe]:w-full" />}
+      <div ref={box} className={cn("w-full select-none overflow-hidden bg-black", penuh ? cn("flex items-center justify-center", asli ? "h-full" : "fixed inset-0 z-[120]") : "rounded-2xl")}>
+      {/* Panggung selalu 16:9, juga saat layar penuh, supaya pemotongan bilah YouTube di bawah tetap pas. */}
+      <div className="group relative aspect-video w-full overflow-hidden" style={penuh ? { maxWidth: "calc(100dvh * 16 / 9)" } : undefined}>
+        {/* Bingkai YouTube dibuat 72px lebih tinggi di atas & bawah: video tetap mengisi panggung, sedangkan bilah
+            judul + nama channel (atas) dan logo YouTube (bawah) berada di area hitam yang terpotong. */}
+        {kind === "youtube" && <div ref={holder} aria-hidden className="pointer-events-none absolute inset-x-0 -bottom-[72px] -top-[72px] [&_iframe]:h-full [&_iframe]:w-full" />}
         {kind === "file" && <video ref={video} src={url} preload="metadata" playsInline autoPlay={dimulai} disablePictureInPicture disableRemotePlayback controlsList="nodownload noplaybackrate nofullscreen"
           onLoadedMetadata={(e) => { const v = e.currentTarget, s = kini.current; setDurasi(v.duration); v.currentTime = s > 0 && s < v.duration - 1 ? s : 0.1; }}
           onPlay={() => { if (!dimulai) setDimulai(true); setMain(true); setHabis(false); }} onPause={() => { setMain(false); kirim(); }} onEnded={selesai}
@@ -208,7 +212,7 @@ export function VideoPlayer({ videoId, kind, url, youtubeId, title, replay, noSk
             {/* YouTube saat berhenti menampilkan judul, channel, dan video lain: ditutup penuh dengan thumbnail. */}
             {kind === "youtube" && (thumb
               // eslint-disable-next-line @next/next/no-img-element
-              ? <img src={thumb} alt="" className={cn("absolute inset-0 h-full w-full", penuh ? "object-contain" : "object-cover")} />
+              ? <img src={thumb} alt="" className={cn("absolute inset-0 h-full w-full", "object-cover")} />
               : <span className="absolute inset-0 bg-[#173A5E]" />)}
             {(kind === "file" || dimulai) && <span className="absolute inset-0 bg-black/30" />}
             <span className="relative flex flex-col items-center gap-2.5 px-4 text-center">
@@ -246,6 +250,7 @@ export function VideoPlayer({ videoId, kind, url, youtubeId, title, replay, noSk
             </div>
           </div>
         )}
+      </div>
       </div>
       {!replay && !polos && <p className="mt-2.5 text-xs text-slate-500">{noSkip ? t("video.noSkipHint") : t("video.autoHint")}</p>}
     </div>
