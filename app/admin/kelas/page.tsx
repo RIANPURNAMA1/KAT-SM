@@ -60,7 +60,7 @@ export default async function CoursesPage() {
                   </Link>
                 </Td>
                 <Td className="text-right">{c._count.lessons}<span className="block text-xs text-slate-400">{c.lessons.length} terbit</span></Td>
-                <Td><StatusBadge status={c.isActive ? "ACTIVE" : "INACTIVE"} label={c.isActive ? "Tampil" : "Disembunyikan"} /></Td>
+                <Td><StatusBadge status={c.isActive ? "ACTIVE" : "INACTIVE"} label={c.isActive ? "Tampil" : "Disembunyikan"} />{c.isActive && c.comingSoon && <span className="ml-1.5"><StatusBadge status="PENDING" label="Coming Soon" /></span>}</Td>
                 <Td className="text-right text-xs">{doneBy.get(c.id) ?? 0}</Td>
                 <Td>
                   <div className="flex items-center justify-end gap-1.5">
@@ -68,7 +68,7 @@ export default async function CoursesPage() {
                     {canUpdate && (<>
                       {i > 0 && <ActionButton action={moveCourse} fields={{ id: c.id, dir: "up" }} label={<ArrowUp className="h-3.5 w-3.5" />} />}
                       {i < courses.length - 1 && <ActionButton action={moveCourse} fields={{ id: c.id, dir: "down" }} label={<ArrowDown className="h-3.5 w-3.5" />} />}
-                      <EditCourseButton c={{ id: c.id, title: c.title, description: c.description, coverUrl: c.coverUrl, badge: c.badge, layout: c.layout, isActive: c.isActive, requireSequence: c.requireSequence }} />
+                      <EditCourseButton c={{ id: c.id, title: c.title, description: c.description, coverUrl: c.coverUrl, badge: c.badge, layout: c.layout, isActive: c.isActive, requireSequence: c.requireSequence, comingSoon: c.comingSoon }} />
                     </>)}
                     {canDelete && <ActionButton action={deleteCourse} fields={{ id: c.id }} label="Hapus" variant="danger" confirm={`Hapus kelas "${c.title}"? Semua video di dalamnya dan progres tonton member ikut terhapus.`} />}
                   </div>

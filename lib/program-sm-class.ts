@@ -2,15 +2,15 @@ import { prisma } from "./db";
 import type { Kind, Layout } from "./sm-class-jenis";
 
 type Bagian = { title: string; label?: string; subtitle?: string; description?: string; plannedCount?: number; isReference?: boolean; materi?: string[] };
-type Menu = { code: string; alias?: string; labelLama?: string; title: string; description: string; layout: Layout; kind: Kind; materi?: string[]; bagian?: Bagian[] };
+type Menu = { code: string; alias?: string; labelLama?: string; title: string; description: string; layout: Layout; kind: Kind; materi?: string[]; bagian?: Bagian[]; comingSoon?: boolean };
 
 /**
  * Kerangka SM-Class sesuai dokumen desain 30 Des 2026. Hanya judul yang memang tertulis di dokumen;
  * bab/kategori yang judul materinya belum ada cukup diberi jumlah rencana.
  */
 export const MENU_SM_CLASS: Menu[] = [
-  { code: "SM-01", labelLama: "5 topik", title: "Fundamental Bisnis Sukses Mendunia", description: "Visi, misi, nilai dan budaya bisnis.", layout: "LIST", kind: "ARTICLE", materi: ["Visi", "Misi", "Values", "Think Global, Act Local", "Start Local, Act Global"] },
-  { code: "SM-02", labelLama: "7 bab • 25 artikel", title: "Sukses Mendunia Learning Program", description: "Mindset, perjalanan dan pengembangan bisnis.", layout: "CHAPTER", kind: "ARTICLE", bagian: [
+  { code: "SM-01", comingSoon: true, labelLama: "5 topik", title: "Fundamental Bisnis Sukses Mendunia", description: "Visi, misi, nilai dan budaya bisnis.", layout: "LIST", kind: "ARTICLE", materi: ["Visi", "Misi", "Values", "Think Global, Act Local", "Start Local, Act Global"] },
+  { code: "SM-02", comingSoon: true, labelLama: "7 bab • 25 artikel", title: "Sukses Mendunia Learning Program", description: "Mindset, perjalanan dan pengembangan bisnis.", layout: "CHAPTER", kind: "ARTICLE", bagian: [
     { title: "Mulai Dari Sini", plannedCount: 4, materi: ["Pentingnya Niat Dalam Bisnis", "Bisnisku adalah Dakwahku", "Strong WHY Berbisnis", "Jual Beli Nilai"] },
     { title: "Mau Kemana", plannedCount: 2 }, { title: "Pejuang Impian", plannedCount: 3 }, { title: "Bisnis Kesehatan", plannedCount: 3 },
     { title: "Memulai Bisnis", plannedCount: 5 }, { title: "Penguat Bisnis", plannedCount: 4 }, { title: "Akselerasi Bisnis", plannedCount: 4 },
@@ -53,7 +53,7 @@ export async function siapkanMenuSmClass() {
       const judulBawaan = new Set([...(m.materi ?? []), ...(m.bagian ?? []).flatMap((b) => [b.title, ...(b.materi ?? [])])].map(kunci));
       const susun = !lama?._count.sections && (!sisa.length || sisa.some((l) => judulBawaan.has(kunci(l.title))));
       const data = { code: m.code, title: m.title, layout: m.layout, ...(susun ? { description: m.description, requireSequence: false } : {}), ...(lama?.badge && lama.badge === m.labelLama ? { badge: null } : {}) };
-      const c = lama ? await tx.course.update({ where: { id: lama.id }, data }) : await tx.course.create({ data: { ...data, description: m.description } });
+      const c = lama ? await tx.course.update({ where: { id: lama.id }, data }) : await tx.course.create({ data: { ...data, description: m.description, comingSoon: m.comingSoon ?? false } });
       if (!susun) continue;
 
       const ambil = (judul: string) => { const i = sisa.findIndex((l) => kunci(l.title) === kunci(judul)); return i < 0 ? null : sisa.splice(i, 1)[0]; };

@@ -30,14 +30,14 @@ export function BacaPdf({ url, title }: { url: string; title: string }) {
   }, [url, coba]);
 
   if (gagal) return (
-    <div className="rounded-[20px] border border-slate-200/80 bg-white p-8 text-center shadow-card">
+    <div className="rounded-[18px] border border-slate-200/80 bg-white p-6 text-center shadow-card">
       <p className="text-sm text-ink-500">{t("ebookFailed")}</p>
       <button type="button" onClick={() => { setGagal(false); setCoba((n) => n + 1); }} className="mt-3 h-10 rounded-full bg-primary px-5 text-sm font-semibold text-white">{t("retry")}</button>
     </div>
   );
-  if (!doc) return <div className="grid h-64 place-items-center rounded-[20px] border border-slate-200/80 bg-white text-ink-500"><span className="flex items-center gap-2 text-sm"><Loader2 className="h-5 w-5 animate-spin" /> {t("ebookLoading")}</span></div>;
+  if (!doc) return <div className="grid h-64 place-items-center rounded-[18px] border border-slate-200/80 bg-white text-ink-500"><span className="flex items-center gap-2 text-sm"><Loader2 className="h-5 w-5 animate-spin" /> {t("ebookLoading")}</span></div>;
   return (
-    <div className="overflow-hidden rounded-[20px] border border-slate-200/80 bg-white shadow-card">
+    <div className="overflow-hidden rounded-[18px] border border-slate-200/80 bg-white shadow-card">
       <p aria-live="polite" className="border-b border-slate-200/80 px-4 py-2.5 text-center text-xs font-semibold text-ink-500">{t("page", { n: hal, total: doc.numPages })}</p>
       <div ref={wadah} role="region" aria-label={title} tabIndex={0} className="max-h-[75vh] space-y-2 overflow-y-auto bg-slate-100 p-2">
         {Array.from({ length: doc.numPages }, (_, i) => <Halaman key={i} doc={doc} n={i + 1} rasio={rasio} wadah={wadah} onLihat={setHal} />)}

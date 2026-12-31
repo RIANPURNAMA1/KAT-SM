@@ -17,6 +17,8 @@ export type Menu = {
   nomor: number | null;
   /** FQA dan panduan hanya referensi: tidak masuk progres. */
   dilacak: boolean;
+  /** Ditandai admin Coming Soon: kartu tidak bisa dibuka dan tidak masuk progres. */
+  segera: boolean;
   bagian: Bagian[]; tanpaBagian: Materi[];
   /** Semua materi sesuai urutan tampil. */
   semua: Materi[];
@@ -51,7 +53,7 @@ export async function smClass(affiliateId: number) {
   let nomor = 0;
   const menus = courses.map((c): Menu => {
     const layout = isLayout(c.layout) ? c.layout : "LIST";
-    const dilacak = layout !== "FAQ" && layout !== "GUIDE";
+    const dilacak = layout !== "FAQ" && layout !== "GUIDE" && !c.comingSoon;
     const referensi = new Set(c.sections.filter((s) => s.isReference).map((s) => s.id));
     const urutBagian = new Map(c.sections.map((s, i) => [s.id, i]));
     const kunci = (id: number | null) => (id === null ? c.sections.length : urutBagian.get(id) ?? c.sections.length);
@@ -70,7 +72,7 @@ export async function smClass(affiliateId: number) {
     const tanpaBagian = semua.filter((m) => m.sectionId === null);
     return {
       id: c.id, title: c.title, description: c.description, badge: c.badge, layout, requireSequence: c.requireSequence,
-      nomor: layout === "GUIDE" ? null : ++nomor, dilacak, bagian, tanpaBagian, semua,
+      nomor: layout === "GUIDE" ? null : ++nomor, dilacak, segera: c.comingSoon, bagian, tanpaBagian, semua,
       rencana: tanpaBagian.length + bagian.filter((b) => !b.isReference).reduce((a, b) => a + b.rencana, 0),
       progres: hitung(dilacak ? semua.filter((m) => !(m.sectionId && referensi.has(m.sectionId))) : []),
       // Berkas yang dipakai e-book dibaca lewat materinya, bukan diunduh dari daftar berkas.
@@ -90,7 +92,7 @@ export async function materiFor(affiliateId: number, id: number) {
   const urutan = menu.semua.findIndex((x) => x.id === id), materi = menu.semua[urutan];
   const bagian = menu.bagian.find((b) => b.id === materi.sectionId) ?? null;
   const satuBagian = bagian ? bagian.materi : menu.tanpaBagian;
-  const boleh = data.terbuka && materi.terbit && !materi.locked;
+  const boleh = data.terbuka && !menu.segera && materi.terbit && !materi.locked;
   const [row, pos] = boleh
     ? await Promise.all([
         prisma.lesson.findUnique({ where: { id }, select: { url: true, body: true, description: true, file: { select: { stored: true, name: true } } } }),

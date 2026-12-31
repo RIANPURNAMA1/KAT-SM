@@ -8,7 +8,7 @@ import { VideoSource } from "@/components/affiliate/VideoForms";
 import { createCourse, createLesson, createSection, updateCourse, updateLesson, updateSection } from "@/app/admin/kelas/actions";
 import { KINDS, LAYOUTS, type Kind } from "@/lib/sm-class-jenis";
 
-type C = { id: number; title: string; description: string | null; coverUrl: string | null; badge?: string | null; layout?: string; isActive: boolean; requireSequence?: boolean };
+type C = { id: number; title: string; description: string | null; coverUrl: string | null; badge?: string | null; layout?: string; isActive: boolean; requireSequence?: boolean; comingSoon?: boolean };
 type L = { id: number; title: string; kind: string; sectionId: number | null; description: string | null; body: string | null; url: string; fileId: number | null; durationMin: number | null; isActive: boolean; isPublished: boolean };
 type Opsi = { id: number; title: string };
 type B = { id: number; title: string; label: string | null; subtitle: string | null; description: string | null; plannedCount: number; isReference: boolean };
@@ -40,6 +40,7 @@ function CourseFields({ c }: { c?: C }) {
       </div>
       <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" name="isActive" defaultChecked={c ? c.isActive : true} className="h-4 w-4 rounded border-slate-300" /> Tampilkan ke member</label>
       <label className="flex items-start gap-2 text-sm text-slate-600"><input type="checkbox" name="requireSequence" defaultChecked={c ? c.requireSequence !== false : true} className="mt-0.5 h-4 w-4 rounded border-slate-300" /> <span>Wajib berurutan<span className="block text-xs text-slate-400">Member harus menonton video sampai selesai sebelum video berikutnya terbuka. Urutan mengikuti daftar video di bawah.</span></span></label>
+      <label className="flex items-start gap-2 text-sm text-slate-600"><input type="checkbox" name="comingSoon" defaultChecked={c?.comingSoon ?? false} className="mt-0.5 h-4 w-4 rounded border-slate-300" /> <span>Coming Soon<span className="block text-xs text-slate-400">Kartu menu tampil abu dengan badge kuning Coming Soon, tidak bisa diklik member, dan tidak dihitung dalam progres belajar. Hapus centang bila materinya sudah siap.</span></span></label>
     </div>
   );
 }

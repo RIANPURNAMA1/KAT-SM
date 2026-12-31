@@ -136,7 +136,8 @@
     "soonTitle": "This material is coming soon",
     "soonText": "The content is being prepared and will be published after review.",
     "lockedMateri": "This material is still locked",
-    "lockedMateriText": "Finish the previous material in this menu first."
+    "lockedMateriText": "Finish the previous material in this menu first.",
+    "autoDone": "Watch the video to the end. It is marked as done automatically."
   },
   "video": {
     "embedHint": "When you've finished watching, press the button next to this to continue.",
@@ -146,7 +147,12 @@
     "done": "Done",
     "rewatch": "Rewatch: {title}",
     "disconnected": "Connection lost. Your position has been saved.",
-    "resume": "Resume"
+    "resume": "Resume",
+    "play": "Play",
+    "pause": "Pause",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
+    "replay": "Replay"
   },
   "ads": {
     "metaTitle": "Ads Report",

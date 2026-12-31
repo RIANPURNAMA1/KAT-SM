@@ -1023,6 +1023,7 @@ model Course {
   sortOrder   Int      @default(0)
   isActive    Boolean  @default(true)
   requireSequence Boolean @default(true) // true = video wajib ditonton berurutan sampai selesai
+  comingSoon  Boolean  @default(false) // true = kartu menu berlabel Coming Soon, tidak bisa dibuka, tidak masuk progres
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   lessons     Lesson[]

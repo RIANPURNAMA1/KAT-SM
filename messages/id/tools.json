@@ -136,7 +136,8 @@
     "soonTitle": "Materi ini segera hadir",
     "soonText": "Isi materi sedang disiapkan dan akan terbit setelah ditinjau.",
     "lockedMateri": "Materi masih terkunci",
-    "lockedMateriText": "Selesaikan materi sebelumnya di menu ini terlebih dahulu."
+    "lockedMateriText": "Selesaikan materi sebelumnya di menu ini terlebih dahulu.",
+    "autoDone": "Tonton video sampai habis. Materi otomatis tercatat selesai."
   },
   "video": {
     "embedHint": "Setelah selesai menonton, tekan tombol di samping untuk lanjut.",
@@ -146,7 +147,12 @@
     "done": "Selesai",
     "rewatch": "Tonton ulang: {title}",
     "disconnected": "Koneksi terputus. Posisi tonton Anda tersimpan.",
-    "resume": "Lanjutkan"
+    "resume": "Lanjutkan",
+    "play": "Putar",
+    "pause": "Jeda",
+    "fullscreen": "Layar penuh",
+    "exitFullscreen": "Keluar layar penuh",
+    "replay": "Putar ulang"
   },
   "ads": {
     "metaTitle": "Ads Report",
