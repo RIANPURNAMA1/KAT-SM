@@ -141,6 +141,29 @@ export async function sendAffiliateEmail(event: AffEvent, aff: AffMail) {
   }
 }
 
+/**
+ * Email link reset password (lupa password). Tidak pernah melempar error; mengembalikan true bila terkirim.
+ * Dikirim walaupun notifikasi email umum dimatikan, asalkan SMTP sudah diisi: reset password adalah email akun, bukan promosi.
+ */
+export async function sendPasswordResetEmail(to: string, name: string, url: string, menit: number) {
+  try {
+    const title = "Atur ulang password Anda";
+    const message = [
+      "Kami menerima permintaan untuk mengatur ulang password akun Digital Support System Sukses Mendunia Anda.",
+      `Klik tombol di bawah untuk membuat password baru. Link ini hanya bisa dipakai satu kali dan berlaku ${menit} menit.`,
+      "Jika Anda tidak meminta reset password, abaikan email ini. Password Anda tidak berubah dan akun tetap aman.",
+    ].join("\n\n");
+    const cta = { label: "Atur ulang password", url };
+    await deliver(to, "Atur ulang password akun Digital Support System Sukses Mendunia",
+      `Halo ${name},\n\n${message}\n\nAtur ulang password: ${url}\n\nDigital Support System Sukses Mendunia`,
+      buildHtml(title, name, message, cta));
+    return true;
+  } catch (e) {
+    console.error("[email] gagal kirim reset password:", e instanceof Error ? e.message : e);
+    return false;
+  }
+}
+
 /** Email bebas (notifikasi pesanan). Tidak pernah melempar error; mengembalikan true bila terkirim. */
 export async function sendNotifEmail(to: string | string[], subject: string, title: string, name: string, message: string, cta?: { label: string; url: string }) {
   try {

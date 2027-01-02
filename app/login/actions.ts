@@ -11,6 +11,7 @@ import { audit } from "@/lib/audit";
 import { fail, type ActionState } from "@/lib/action";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { getTranslations } from "next-intl/server";
+import { sendPasswordResetEmail } from "@/lib/mail";
 
 const MAX_FAIL_PER_EMAIL = 5; // dalam 15 menit
 const MAX_FAIL_PER_IP = 20; // dalam 15 menit
@@ -81,29 +82,56 @@ export async function loginAction(_: unknown, fd: FormData): Promise<{ ok: boole
   return { ok: true, redirect: next.startsWith("/admin") ? next : "/admin" };
 }
 
+const RESET_MENIT = 60;
+const MAX_RESET_PER_AKUN = 3; // link per 15 menit
+/** Jawaban sama untuk email terdaftar maupun tidak, supaya halaman ini tidak bisa dipakai menebak email member. */
+const RESET_TERKIRIM = "Jika email tersebut terdaftar, link untuk mengatur ulang password sudah kami kirim. Cek Kotak Masuk atau folder Spam. Link berlaku 1 jam.";
+
 /**
- * AUTH-006: permintaan reset untuk akun admin maupun member; admin yang menindaklanjuti (link reset di
- * Admin & Role, atau atur password di detail member). Email tak terdaftar dijawab jelas, jadi percobaannya dibatasi per IP.
+ * AUTH-006: lupa password untuk akun admin maupun member. Sistem mengirim link reset sekali pakai (berlaku 1 jam) ke email akun.
+ * Bila email gagal terkirim (SMTP belum diatur/bermasalah), permintaan diteruskan ke notifikasi admin sebagai cadangan.
  */
 export async function requestResetAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   if (!email) return { ok: false, error: "Email wajib diisi." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 190) return { ok: false, error: "Format email tidak valid." };
   try {
     rateLimit(`lupa-password:${await clientIp()}`, 10, 15 * 60_000);
   } catch (e) {
     return fail(e);
   }
-  const admin = await prisma.adminUser.findUnique({ where: { email }, select: { name: true } });
-  const member = admin ? null : await prisma.affiliate.findFirst({ where: { email }, orderBy: { createdAt: "desc" }, select: { id: true, name: true } });
-  if (!admin && !member) return { ok: false, error: "Email tidak terdaftar. Periksa kembali penulisannya." };
-  await prisma.notification.create({
-    data: {
-      type: "PASSWORD_RESET", title: "Permintaan reset password",
-      message: `${admin ? admin.name : `Member ${member!.name}`} (${email}) meminta reset password.`.slice(0, 500),
-      link: admin ? "/admin/users" : `/admin/affiliates/${member!.id}`,
-    },
-  });
-  return { ok: true, message: "Permintaan terkirim. Admin akan menghubungi Anda untuk mengatur ulang password." };
+  const admin = await prisma.adminUser.findUnique({ where: { email }, select: { id: true, name: true, isActive: true } });
+  // Akun member yang dipakai login: yang terbaru dan sudah punya password; bila tidak ada, yang terbaru.
+  const member = admin ? null
+    : (await prisma.affiliate.findFirst({ where: { email, passwordHash: { not: null } }, orderBy: { createdAt: "desc" }, select: { id: true, name: true } }))
+      ?? (await prisma.affiliate.findFirst({ where: { email }, orderBy: { createdAt: "desc" }, select: { id: true, name: true } }));
+  if ((!admin || !admin.isActive) && !member) return { ok: true, message: RESET_TERKIRIM };
+
+  const pemilik = admin ? { adminId: admin.id } : { affiliateId: member!.id };
+  const nama = admin ? admin.name : member!.name;
+  // Batasi jumlah link per akun supaya kotak masuk member tidak dibanjiri.
+  const baru = await prisma.passwordResetToken.count({ where: { ...pemilik, createdAt: { gte: new Date(Date.now() - 15 * 60_000) } } });
+  if (baru >= MAX_RESET_PER_AKUN) return { ok: true, message: RESET_TERKIRIM };
+
+  const token = crypto.randomBytes(32).toString("base64url");
+  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+  await prisma.$transaction([
+    // Link lama yang belum dipakai langsung tidak berlaku lagi.
+    prisma.passwordResetToken.updateMany({ where: { ...pemilik, usedAt: null }, data: { usedAt: new Date() } }),
+    prisma.passwordResetToken.create({ data: { ...pemilik, tokenHash, expiresAt: new Date(Date.now() + RESET_MENIT * 60_000) } }),
+  ]);
+  const base = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3100").replace(/\/+$/, "");
+  const terkirim = await sendPasswordResetEmail(email, nama, `${base}/reset-password/${token}`, RESET_MENIT);
+  if (!terkirim) {
+    await prisma.notification.create({
+      data: {
+        type: "PASSWORD_RESET", title: "Permintaan reset password (email gagal terkirim)",
+        message: `${admin ? admin.name : `Member ${nama}`} (${email}) meminta reset password, tetapi email link reset gagal terkirim. Periksa Pengaturan Email, atau atur ulang password secara manual.`.slice(0, 500),
+        link: admin ? "/admin/users" : `/admin/affiliates/${member!.id}`,
+      },
+    });
+  }
+  return { ok: true, message: RESET_TERKIRIM };
 }
 
 export async function resetPasswordAction(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -113,12 +141,19 @@ export async function resetPasswordAction(_: ActionState, fd: FormData): Promise
   if (pw.length < 8) return { ok: false, error: "Password minimal 8 karakter." };
   if (pw !== pw2) return { ok: false, error: "Konfirmasi password tidak sama." };
   const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
-  const rec = await prisma.passwordResetToken.findUnique({ where: { tokenHash }, include: { admin: true } });
-  if (!rec || rec.usedAt || rec.expiresAt < new Date()) return { ok: false, error: "Link reset tidak valid atau sudah kedaluwarsa." };
-  await prisma.$transaction([
-    prisma.adminUser.update({ where: { id: rec.adminId }, data: { passwordHash: await bcrypt.hash(pw, 10) } }),
-    prisma.passwordResetToken.update({ where: { id: rec.id }, data: { usedAt: new Date() } }),
-  ]);
-  await audit({ id: rec.admin.id, name: rec.admin.name }, "PASSWORD_RESET", "auth", rec.adminId);
-  return { ok: true, message: "Password berhasil diubah. Silakan login." };
+  const rec = await prisma.passwordResetToken.findUnique({ where: { tokenHash }, include: { admin: true, affiliate: { select: { id: true, name: true } } } });
+  if (!rec || rec.usedAt || rec.expiresAt < new Date() || (!rec.admin && !rec.affiliate)) return { ok: false, error: "Link reset tidak valid atau sudah kedaluwarsa. Minta link baru di halaman Lupa Password." };
+  const passwordHash = await bcrypt.hash(pw, 10);
+  // Tandai terpakai dulu (hanya bila belum terpakai) supaya link yang sama tidak bisa dipakai dua kali bersamaan.
+  const klaim = await prisma.passwordResetToken.updateMany({ where: { id: rec.id, usedAt: null }, data: { usedAt: new Date() } });
+  if (!klaim.count) return { ok: false, error: "Link reset tidak valid atau sudah kedaluwarsa. Minta link baru di halaman Lupa Password." };
+  // Password baru mengubah versi sesi, jadi semua sesi login lama otomatis keluar.
+  if (rec.admin) {
+    await prisma.adminUser.update({ where: { id: rec.admin.id }, data: { passwordHash } });
+    await audit({ id: rec.admin.id, name: rec.admin.name }, "PASSWORD_RESET", "auth", rec.admin.id);
+  } else {
+    await prisma.affiliate.update({ where: { id: rec.affiliate!.id }, data: { passwordHash } });
+    await audit(null, "PASSWORD_RESET", "affiliate", rec.affiliate!.id, undefined, { via: "lupa-password" });
+  }
+  return { ok: true, message: "Password berhasil diubah. Silakan login dengan password baru." };
 }

@@ -70,14 +70,17 @@ model LoginLog {
   @@map("login_logs")
 }
 
+/// Link reset password sekali pakai (berlaku 1 jam), untuk akun admin ATAU member (salah satu terisi).
 model PasswordResetToken {
-  id        Int       @id @default(autoincrement())
-  adminId   Int
-  tokenHash String    @unique @db.VarChar(128)
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-  admin     AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  id          Int        @id @default(autoincrement())
+  adminId     Int?
+  affiliateId Int?
+  tokenHash   String     @unique @db.VarChar(128)
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime   @default(now())
+  admin       AdminUser? @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  affiliate   Affiliate? @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
 
   @@map("password_reset_tokens")
 }
@@ -188,6 +191,7 @@ model Affiliate {
   lessonProgress LessonProgress[]
   videoPositions VideoPosition[]
   readPositions  ReadPosition[]
+  resetTokens    PasswordResetToken[]
   promoLinks     AffiliateLink[]
   eventLinks     EventLink[]
   eventVisits    EventVisit[]
